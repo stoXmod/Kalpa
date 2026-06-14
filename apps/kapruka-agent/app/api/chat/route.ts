@@ -1,4 +1,4 @@
-import { createMCPClient } from '@ai-sdk/mcp'
+import { getKaprukaMCPClient } from '@kapruka/mcp-client'
 import { groq } from '@ai-sdk/groq'
 import {
   convertToModelMessages,
@@ -59,15 +59,10 @@ export async function POST(req: Request) {
   }
 
   // 4. Connect to Kapruka MCP
-  let mcpClient: Awaited<ReturnType<typeof createMCPClient>> | null = null
+  let mcpClient: Awaited<ReturnType<typeof getKaprukaMCPClient>> | null = null
 
   try {
-    mcpClient = await createMCPClient({
-      transport: {
-        type: 'http',
-        url: 'https://mcp.kapruka.com/mcp',
-      },
-    })
+    mcpClient = await getKaprukaMCPClient()
 
     const tools = await mcpClient.tools()
 
