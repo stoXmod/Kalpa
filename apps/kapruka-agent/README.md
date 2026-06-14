@@ -1,36 +1,68 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Kavi — Your Kapruka AI Shopping Guide 🌳
 
-## Getting Started
+Kavi is a next-generation AI shopping assistant built for Kapruka.com. It allows users to find, compare, and order gifts, cakes, and flowers anywhere in Sri Lanka through a natural, real-time conversation.
 
-First, run the development server:
+## 🚀 Features
+
+- **AI Shopping Guide:** Powered by Groq (Llama 3.3) for fast, natural responses.
+- **Real-time MCP Tools:** Directly connected to Kapruka's product catalog, search, and delivery engines.
+- **Visual Richness:** Custom components for product carousels, side-by-side comparisons, and order tracking.
+- **Multilingual Support:** Converses naturally in English, Sinhala, and Tamil (including Tanglish mix).
+- **Voice Input:** Native Web Speech API integration for hands-free shopping.
+- **Persistent Sessions:** Your cart and chat history survive page refreshes via `sessionStorage`.
+- **Security First:** Robust input sanitization, rate limiting, and off-topic guards.
+
+## 🛠️ Tech Stack
+
+- **Framework:** Next.js 16 (App Router)
+- **AI Integration:** Vercel AI SDK v6
+- **LLM Provider:** Groq (openai/gpt-oss-120b)
+- **Tooling:** Model Context Protocol (MCP)
+- **State:** Zustand
+- **UI:** Radix UI + Tailwind CSS
+
+## 🏁 Getting Started
+
+### 1. Prerequisites
+
+- [Bun](https://bun.sh/) (preferred) or Node.js
+- A Groq API Key ([Get one here](https://console.groq.com/))
+
+### 2. Environment Setup
+
+Create an `.env.local` file in `apps/kapruka-agent/`:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+GROQ_API_KEY=gsk_your_key_here
+KAPRUKA_MCP_URL=https://mcp.kapruka.com/mcp
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 3. Installation & Run
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+# Install dependencies
+bun install
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+# Start development server
+cd apps/kapruka-agent
+bun run dev
+```
 
-## Learn More
+Open [http://localhost:4137](http://localhost:4137) to start shopping with Kavi!
 
-To learn more about Next.js, take a look at the following resources:
+## 🧪 Testing
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The project includes unit tests for security and session logic:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+# Run all tests
+bun run test
 
-## Deploy on Vercel
+# Run specific package tests
+cd packages/security && bun test
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Built for the Kapruka Agent Challenge 2026.
+🌳 Kavi — helping your wishes blossom.
