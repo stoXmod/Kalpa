@@ -1,4 +1,4 @@
-import { getKaprukaMCPClient } from '@kapruka/mcp-client'
+import { createKaprukaClient } from '@kapruka/mcp-client'
 import { groq } from '@ai-sdk/groq'
 import {
   convertToModelMessages,
@@ -17,7 +17,6 @@ export const runtime = 'nodejs'
 
 export async function POST(req: Request) {
   // 1. Rate limiting
-  // SECURITY: Take the LAST x-forwarded-for value (Railway's trusted real IP).
   const forwarded = req.headers.get('x-forwarded-for') ?? ''
   const ip = forwarded.split(',').at(-1)?.trim() || 'unknown'
   if (!checkRateLimit(ip)) {
@@ -31,16 +30,15 @@ export async function POST(req: Request) {
   try {
     const body = await req.json()
     session = SessionSchema.parse(body.session) as ShoppingSession
-    messages = body.messages as UIMessage[] // Simplified for internal use, though Zod is better
+    messages = body.messages as UIMessage[]
   } catch (err) {
     if (err instanceof ZodError) {
-      console.error('[Validation error]', err.issues)
       return new Response('Invalid request format', { status: 400 })
     }
     return new Response('Bad request', { status: 400 })
   }
 
-  // 3. Off-topic pre-check (saves a Groq API call)
+  // 3. Off-topic pre-check
   const lastUserText =
     messages
       .filter((m) => m.role === 'user')
@@ -59,12 +57,24 @@ export async function POST(req: Request) {
   }
 
   // 4. Connect to Kapruka MCP
-  let mcpClient: Awaited<ReturnType<typeof getKaprukaMCPClient>> | null = null
+  const kaviClient = createKaprukaClient()
 
   try {
-    mcpClient = await getKaprukaMCPClient()
+    const sdkClient = await kaviClient.getSDKClient()
+    const rawTools = await sdkClient.tools()
 
-    const tools = await mcpClient.tools()
+    // Wrap tools to use our robust stateful caller
+    const tools: any = {}
+    for (const [name, tool] of Object.entries(rawTools)) {
+      tools[name] = {
+        ...tool,
+        execute: async (args: any) => {
+          // 'args' will already be { params: { ... } } from the LLM based on schema
+          // kaviClient.callTool expects the inner params
+          return await kaviClient.callTool(name, args.params || args)
+        },
+      }
+    }
 
     const result = streamText({
       model: groq('llama-3.3-70b-versatile'),
@@ -76,7 +86,7 @@ export async function POST(req: Request) {
         groq: { parallelToolCalls: true },
       },
       onFinish: async () => {
-        await mcpClient?.close()
+        // cleanup if needed
       },
       onError: (error) => {
         console.error('[Stream error]', error)
@@ -91,7 +101,6 @@ export async function POST(req: Request) {
     })
   } catch (err) {
     console.error('[Route error]', err)
-    await mcpClient?.close()
     return new Response('Service unavailable — MCP connection failed', { status: 503 })
   }
 }
