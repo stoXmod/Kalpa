@@ -1,0 +1,134 @@
+import { useEffect, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { byId } from '@/data/catalog'
+import { ProductCard } from './ProductCard'
+import { ProductDetailPopup } from './ProductDetailPopup'
+
+export function ProductCarousel({ ids }: { ids: string[] }) {
+  const [openId, setOpenId] = useState<string | null>(null)
+  const products = ids.map(byId).filter((p): p is NonNullable<typeof p> => !!p)
+  const scrollerRef = useRef<HTMLDivElement | null>(null)
+  const [canPrev, setCanPrev] = useState(false)
+  const [canNext, setCanNext] = useState(false)
+
+  const update = () => {
+    const el = scrollerRef.current
+    if (!el) return
+    setCanPrev(el.scrollLeft > 4)
+    setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 4)
+  }
+
+  useEffect(() => {
+    const el = scrollerRef.current
+    if (!el) return
+    update()
+    el.addEventListener('scroll', update, { passive: true })
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => {
+      el.removeEventListener('scroll', update)
+      ro.disconnect()
+    }
+  }, [ids.length])
+
+  // Mouse drag-to-swipe (touch swipe already works natively)
+  useEffect(() => {
+    const el = scrollerRef.current
+    if (!el) return
+    let isDown = false
+    let startX = 0
+    let startScroll = 0
+    let moved = false
+
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return
+      isDown = true
+      moved = false
+      startX = e.clientX
+      startScroll = el.scrollLeft
+      el.style.cursor = 'grabbing'
+    }
+    const onMove = (e: PointerEvent) => {
+      if (!isDown) return
+      const dx = e.clientX - startX
+      if (Math.abs(dx) > 4) moved = true
+      el.scrollLeft = startScroll - dx
+    }
+    const onUp = () => {
+      isDown = false
+      el.style.cursor = ''
+      if (moved) {
+        const block = (ev: Event) => {
+          ev.stopPropagation()
+          ev.preventDefault()
+          el.removeEventListener('click', block, true)
+        }
+        el.addEventListener('click', block, true)
+      }
+    }
+
+    el.addEventListener('pointerdown', onDown)
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    return () => {
+      el.removeEventListener('pointerdown', onDown)
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+    }
+  }, [])
+
+  const scrollBy = (dir: 1 | -1) => {
+    const el = scrollerRef.current
+    if (!el) return
+    const amount = Math.max(192, Math.floor(el.clientWidth * 0.8)) * dir
+    el.scrollBy({ left: amount, behavior: 'smooth' })
+  }
+
+  const arrowBase =
+    'absolute top-1/2 -translate-y-1/2 z-10 h-9 w-9 rounded-full bg-white shadow-[var(--shadow-kavi-hover)] flex items-center justify-center transition-opacity hidden sm:flex'
+
+  return (
+    <>
+      <div className="relative">
+        {canPrev && (
+          <button
+            type="button"
+            aria-label="Previous"
+            onClick={() => scrollBy(-1)}
+            className={`${arrowBase} left-1`}
+            style={{
+              border: '1px solid var(--color-kavi-line)',
+              color: 'var(--color-kavi-purple)',
+            }}
+          >
+            <ChevronLeft size={18} />
+          </button>
+        )}
+        {canNext && (
+          <button
+            type="button"
+            aria-label="Next"
+            onClick={() => scrollBy(1)}
+            className={`${arrowBase} right-1`}
+            style={{
+              border: '1px solid var(--color-kavi-line)',
+              color: 'var(--color-kavi-purple)',
+            }}
+          >
+            <ChevronRight size={18} />
+          </button>
+        )}
+        <div
+          ref={scrollerRef}
+          className="kavi-carousel kavi-no-scrollbar flex items-stretch gap-3 overflow-x-auto -mx-1 px-1 pb-1 scroll-smooth touch-pan-x select-none cursor-grab"
+          style={{ WebkitOverflowScrolling: 'touch' }}
+        >
+          {products.map((p) => (
+            <ProductCard key={p.id} product={p} onOpen={() => setOpenId(p.id)} />
+          ))}
+        </div>
+      </div>
+      {openId && <ProductDetailPopup product={byId(openId)!} onClose={() => setOpenId(null)} />}
+    </>
+  )
+}

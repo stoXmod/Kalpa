@@ -1,0 +1,120 @@
+import { byId, mainImage } from '@/data/catalog'
+import { useKavi } from '@/state/kavi-store'
+import { formatLKR } from '@/lib/format'
+
+export function BudgetBundleCard({
+  productIds,
+  itemsTotal,
+  deliveryFee,
+  total,
+  label = 'Budget pick',
+  budget,
+}: {
+  productIds: string[]
+  itemsTotal: number
+  deliveryFee: number
+  total: number
+  label?: string
+  budget?: number
+}) {
+  const addToCart = useKavi((s) => s.addToCart)
+  const setCartOpen = useKavi((s) => s.setCartOpen)
+  const products = productIds.map(byId).filter((p): p is NonNullable<typeof p> => !!p)
+
+  const addAll = () => {
+    products.forEach((p) => addToCart(p.id))
+    setCartOpen(true)
+  }
+
+  return (
+    <div
+      className="bg-white p-3.5 max-w-[360px] flex flex-col gap-3"
+      style={{ border: '1.5px solid var(--color-kavi-purple)', borderRadius: 10 }}
+    >
+      <div className="flex items-center justify-between">
+        <span
+          className="inline-flex items-center text-[10px] font-bold text-white px-2 py-[3px]"
+          style={{ background: 'var(--color-kavi-purple)', borderRadius: 4 }}
+        >
+          {label.toUpperCase()}
+        </span>
+        <span className="text-[11px]" style={{ color: 'var(--color-kavi-mute)' }}>
+          {products.length} item{products.length === 1 ? '' : 's'}
+        </span>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        {products.map((p) => (
+          <div key={p.id} className="flex items-center gap-2.5">
+            <img
+              src={mainImage(p)}
+              alt={p.name}
+              draggable={false}
+              className="h-12 w-12 object-cover shrink-0"
+              style={{ borderRadius: 6, border: '1px solid var(--color-kavi-line)' }}
+            />
+            <span
+              className="text-[13px] font-medium line-clamp-2 flex-1"
+              style={{ color: 'var(--color-kavi-ink)' }}
+            >
+              {p.name}
+            </span>
+            <span
+              className="text-[13px] font-semibold shrink-0"
+              style={{ color: 'var(--color-kavi-ink)' }}
+            >
+              {formatLKR(p.price.amount)}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <div
+        className="pt-2.5 flex flex-col gap-1 text-[12px]"
+        style={{ borderTop: '1px dashed var(--color-kavi-line)' }}
+      >
+        <div className="flex justify-between" style={{ color: 'var(--color-kavi-mute)' }}>
+          <span>Items</span>
+          <span>{formatLKR(itemsTotal)}</span>
+        </div>
+        <div className="flex justify-between" style={{ color: 'var(--color-kavi-mute)' }}>
+          <span>Delivery</span>
+          <span>{formatLKR(deliveryFee)}</span>
+        </div>
+        <div
+          className="flex justify-between text-[14px] font-bold mt-1"
+          style={{ color: 'var(--color-kavi-purple)' }}
+        >
+          <span>Total</span>
+          <span>{formatLKR(total)}</span>
+        </div>
+        {budget !== undefined && total > budget && (
+          <div
+            className="mt-1 text-[12px]"
+            style={{
+              color: '#854F0B',
+              background: '#FFFDE7',
+              borderRadius: 4,
+              padding: '4px 10px',
+            }}
+          >
+            ⚠ {formatLKR(total - budget)} over budget
+          </div>
+        )}
+      </div>
+
+      <button
+        onClick={addAll}
+        className="w-full text-[13px] font-bold transition-colors"
+        style={{
+          background: 'var(--color-kavi-yellow)',
+          color: 'var(--color-kavi-ink)',
+          borderRadius: 6,
+          minHeight: 44,
+        }}
+      >
+        Add all to cart
+      </button>
+    </div>
+  )
+}
