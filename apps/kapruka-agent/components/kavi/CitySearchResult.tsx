@@ -1,5 +1,3 @@
-import { sendUserMessage } from './send'
-
 type City = { id: string; label: string; aliases: string[] }
 
 const DEFAULT_CITIES: City[] = [
@@ -12,14 +10,13 @@ const DEFAULT_CITIES: City[] = [
 
 export function CitySearchResult({
   cities = DEFAULT_CITIES,
-  onCitySelect,
+  onSendMessage,
 }: {
   cities?: City[]
-  onCitySelect?: (id: string, label: string) => void
+  onSendMessage?: (text: string) => void
 }) {
   const handle = (c: City) => {
-    if (onCitySelect) onCitySelect(c.id, c.label)
-    else sendUserMessage(`Deliver to ${c.label}`)
+    onSendMessage?.(`Deliver to ${c.label}`)
   }
 
   return (

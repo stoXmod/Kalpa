@@ -1,5 +1,3 @@
-import { sendUserMessage } from './send'
-
 const CATEGORIES = [
   { id: 'cakes', label: 'Cakes', icon: '🎂' },
   { id: 'flowers', label: 'Flowers', icon: '💐' },
@@ -9,14 +7,9 @@ const CATEGORIES = [
   { id: 'books', label: 'Books', icon: '📚' },
 ]
 
-export function CategoryGrid({
-  onCategorySelect,
-}: {
-  onCategorySelect?: (id: string, label: string) => void
-}) {
-  const handle = (id: string, label: string) => {
-    if (onCategorySelect) onCategorySelect(id, label)
-    else sendUserMessage(`Show me ${label}`)
+export function CategoryGrid({ onSendMessage }: { onSendMessage?: (text: string) => void }) {
+  const handle = (_id: string, label: string) => {
+    onSendMessage?.(`Show me ${label}`)
   }
 
   return (
