@@ -9,20 +9,28 @@ export function PayNowButton({
   items,
   deliveryFee,
   expiresAt,
+  onMount,
 }: {
   refNo: string
   total: number
   items: number
   deliveryFee: number
   expiresAt: number
+  onMount?: () => void
 }) {
   const lang = useKavi((s) => s.language)
   const tr = t[lang]
   const [now, setNow] = useState(Date.now())
+
+  useEffect(() => {
+    onMount?.()
+  }, [])
+
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(id)
   }, [])
+
   const remainingMs = Math.max(0, expiresAt - now)
   const mins = Math.floor(remainingMs / 60000)
   const secs = Math.floor((remainingMs % 60000) / 1000)
