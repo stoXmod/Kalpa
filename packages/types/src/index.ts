@@ -24,7 +24,7 @@ export interface KaprukaSearchResult {
   compare_at_price: KaprukaPrice | null
   in_stock: boolean
   stock_level: 'in_stock' | 'low' | 'out_of_stock' | string
-  image_url: string | null // Single string in search
+  image_url: string | null
   category: KaprukaCategory
   rating: number | null
   ships_internationally: boolean
@@ -68,7 +68,7 @@ export interface KaprukaProduct {
   stock_level: string
   category: KaprukaCategory
   variants: KaprukaVariant[]
-  images: string[] // Array of strings in product detail
+  images: string[]
   attributes: KaprukaProductAttribute
   shipping: {
     ships_from: string
@@ -189,7 +189,6 @@ export interface DeliveryInfo {
 export interface SenderDetails {
   name: string
   anonymous: boolean
-  // No phone field per TRD
 }
 
 export interface ShoppingSession {
@@ -277,30 +276,13 @@ export const SessionSchema = z.object({
   last_search_results: z.array(SearchResultSchema).max(10),
 })
 
-// SECURITY: Use enum to block 'system' role injection
 export const MessageRoleSchema = z.enum(['user', 'assistant'])
-
-export const MessagePartSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('text'), text: z.string() }),
-  z.object({
-    type: z.literal('tool-call'),
-    toolCallId: z.string(),
-    toolName: z.string(),
-    args: z.any(),
-  }),
-  z.object({
-    type: z.literal('tool-result'),
-    toolCallId: z.string(),
-    toolName: z.string(),
-    result: z.any(),
-  }),
-])
 
 export const MessageSchema = z.object({
   id: z.string(),
   role: MessageRoleSchema,
   content: z.string().optional(),
-  parts: z.array(z.any()).optional(), // parts can be complex in AI SDK
+  parts: z.array(z.any()).optional(),
 })
 
 export const MessagesSchema = z.array(z.any())

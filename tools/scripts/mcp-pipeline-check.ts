@@ -110,7 +110,7 @@ async function runPipeline() {
       sender: { name: 'Kavi Pipeline', anonymous: false },
     })
     console.log(`✅ Order Ref: ${order.order_ref}`)
-    console.log(`✅ Checkout URL: ${order.checkout_url.slice(0, 40)}...`)
+    console.log(`✅ Checkout URL: ${order.checkout_url}`)
 
     // 7. Track Order
     console.log('\n🕵️ [8/8] TESTING: kapruka_track_order')
