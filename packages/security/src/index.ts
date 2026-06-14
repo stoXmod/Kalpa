@@ -34,8 +34,10 @@ const OFF_TOPIC_PATTERNS: RegExp[] = [
   /(?:who|what)\s+is\s+the\s+(?:president|prime\s+minister|king|queen)/i,
   /write\s+(?:me\s+)?(?:a\s+)?(?:poem|essay|story|novel|code|script|program)/i,
   /(?:debug|fix|refactor)\s+(?:this\s+)?(?:code|function|bug)/i,
-  /(?:amazon|ebay|aliexpress|daraz|shopify|walmart|lazada)/i,
 ]
+
+// Competitors are a hard deflection
+const COMPETITOR_PATTERNS: RegExp[] = [/(?:amazon|ebay|aliexpress|daraz|shopify|walmart|lazada)/i]
 
 const SHOPPING_SIGNALS: RegExp[] = [
   /(?:buy|order|find|search|show|deliver|cart|price|gift|cake|flower|chocolate)/i,
@@ -47,9 +49,18 @@ const SHOPPING_SIGNALS: RegExp[] = [
 
 export function isLikelyOffTopic(message: string): boolean {
   if (!message?.trim() || message.trim().length < 3) return false
-  const hasOffTopic = OFF_TOPIC_PATTERNS.some((p) => p.test(message))
-  if (!hasOffTopic) return false
-  return !SHOPPING_SIGNALS.some((p) => p.test(message))
+
+  // 1. Hard off-topic check (Competitors)
+  if (COMPETITOR_PATTERNS.some((p) => p.test(message))) return true
+
+  // 2. Soft off-topic check (Math, Coding, Politics)
+  // Only deflect if no shopping intent is present
+  const hasSoftOffTopic = OFF_TOPIC_PATTERNS.some((p) => p.test(message))
+  if (hasSoftOffTopic) {
+    return !SHOPPING_SIGNALS.some((p) => p.test(message))
+  }
+
+  return false
 }
 
 const DEFLECTIONS = [

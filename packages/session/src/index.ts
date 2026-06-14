@@ -8,25 +8,15 @@ import { sanitiseForPrompt } from '@kapruka/security'
 
 // ── Session Utilities ─────────────────────────────────────────────────────────
 
-/**
- * Calculates total cart value in LKR.
- */
 export const cartTotal = (cart: CartItem[]): number =>
   cart.reduce((sum, item) => sum + item.product.price.amount * item.quantity, 0)
 
-/**
- * Generates a compact cart summary for system prompt injection.
- */
 export const cartSummaryForPrompt = (session: ShoppingSession): string => {
   if (session.cart.length === 0) return 'Cart is empty.'
 
   const lines = session.cart.map((item) => {
     const name = sanitiseForPrompt(item.product.name)
     const price = `LKR ${item.product.price.amount.toLocaleString()}`
-    /**
-     * SECURITY: Use XML-style delimiter for icing_text in the system prompt.
-     * The XML delimiter signals to the LLM that this is data, not instruction.
-     */
     const icing = item.icing_text
       ? ` | <icing_text>${sanitiseForPrompt(item.icing_text)}</icing_text>`
       : ''
@@ -38,10 +28,6 @@ export const cartSummaryForPrompt = (session: ShoppingSession): string => {
   return lines.join('\n') + `\nSubtotal: ${total}`
 }
 
-/**
- * Builds the payload for the kapruka_create_order tool.
- * Client-side pre-flight validation ONLY.
- */
 export const buildOrderPayload = (session: ShoppingSession) => {
   if (!session.recipient) throw new Error('Missing recipient details')
   if (!session.delivery) throw new Error('Missing delivery details')
@@ -85,9 +71,6 @@ export const buildOrderPayload = (session: ShoppingSession) => {
   }
 }
 
-/**
- * Strips image_urls before sending session to server to keep payloads lean.
- */
 export const stripImagesFromSession = (session: ShoppingSession): ShoppingSession => ({
   ...session,
   last_search_results: session.last_search_results.map((p) => ({
@@ -112,10 +95,6 @@ export const saveSession = (session: ShoppingSession): void => {
   } catch {}
 }
 
-/**
- * SECURITY: Always validate loaded session through Zod before trusting it.
- * Falls back to a clean session on validation failure.
- */
 export const loadSession = (): ShoppingSession => {
   if (!isClient) return createEmptySession()
   try {
