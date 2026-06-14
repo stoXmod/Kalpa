@@ -1,0 +1,362 @@
+name: Project Board Automation
+
+# ──────────────────────────────────────────────────────────────────
+# Kalpa Project Board Automation
+#
+# Column flow:
+#   Todo  →  In Progress  →  In QA  →  In Review  →  Done
+#            ↑                ↑          ↑              ↑
+#         PR opened     PR body edited  PR approved   PR merged
+#                      with Closes #N  (any reviewer)
+#                      → auto qa-ready
+#
+# PR body must reference issue like: "Closes #7" or "Fixes #12"
+# ──────────────────────────────────────────────────────────────────
+
+on:
+  pull_request:
+    types: [opened, edited, labeled, reopened, closed]
+  pull_request_review:
+    types: [submitted]
+
+env:
+  PROJECT_ID:       "PVT_kwHOA5TtDs4Bal4k"
+  STATUS_FIELD_ID:  "PVTSSF_lAHOA5TtDs4Bal4kzhVcYOs"
+  TODO_ID:          "f75ad846"
+  IN_PROGRESS_ID:   "47fc9ee4"
+  IN_QA_ID:         "bfdd2020"
+  IN_REVIEW_ID:     "a4f2e095"
+  DONE_ID:          "98236657"
+
+jobs:
+  to-in-progress:
+    name: "PR opened → 🏗️ In Progress"
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' && github.event.action == 'opened'
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.PROJECT_TOKEN }}
+          script: |
+            const body  = context.payload.pull_request.body || '';
+            const nums  = getLinkedIssues(body);
+            if (!nums.length) { console.log('No linked issues — skipping'); return; }
+            for (const n of nums) await setStatus(n, process.env.IN_PROGRESS_ID);
+
+            function getLinkedIssues(text) {
+              return [...text.matchAll(/(?:closes?|fixes?|resolves?)\s+#(\d+)/gi)]
+                .map(m => parseInt(m[1]));
+            }
+
+            async function setStatus(issueNumber, optionId) {
+              const issue = await github.graphql(`
+                query($owner:String!, $repo:String!, $number:Int!) {
+                  repository(owner:$owner, name:$repo) {
+                    issue(number:$number) { id }
+                  }
+                }`, { owner: context.repo.owner, repo: context.repo.repo, number: issueNumber });
+
+              const issueId = issue.repository.issue?.id;
+              if (!issueId) { console.log(`Issue #${issueNumber} not found`); return; }
+
+              const items = await github.graphql(`
+                query($projectId:ID!) {
+                  node(id:$projectId) {
+                    ... on ProjectV2 {
+                      items(first:100) {
+                        nodes { id content { ... on Issue { id } } }
+                      }
+                    }
+                  }
+                }`, { projectId: process.env.PROJECT_ID });
+
+              const item = items.node.items.nodes.find(i => i.content?.id === issueId);
+              if (!item) { console.log(`Issue #${issueNumber} not in project`); return; }
+
+              await github.graphql(`
+                mutation($projectId:ID!, $itemId:ID!, $fieldId:ID!, $optionId:String!) {
+                  updateProjectV2ItemFieldValue(input:{
+                    projectId:$projectId, itemId:$itemId, fieldId:$fieldId,
+                    value:{ singleSelectOptionId:$optionId }
+                  }) { projectV2Item { id } }
+                }`, {
+                  projectId: process.env.PROJECT_ID,
+                  itemId:    item.id,
+                  fieldId:   process.env.STATUS_FIELD_ID,
+                  optionId,
+                });
+              console.log(`✓ Issue #${issueNumber} → status updated`);
+            }
+
+  auto-qa:
+    name: "Closes/Fixes/Resolves added → 🏷️ qa-ready + 🔬 In QA"
+    runs-on: ubuntu-latest
+    if: |
+      github.event_name == 'pull_request' &&
+      contains(fromJSON('["opened", "edited", "reopened"]'), github.event.action) &&
+      !github.event.pull_request.draft
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.PROJECT_TOKEN }}
+          script: |
+            const action = context.payload.action;
+            const body   = context.payload.pull_request.body || '';
+            const prNum  = context.payload.pull_request.number;
+
+            if (action === 'edited') {
+              const changes = context.payload.changes;
+              if (!changes || !changes.body) return;
+            }
+
+            const nums = [...body.matchAll(/(?:closes?|fixes?|resolves?)\s+#(\d+)/gi)]
+              .map(m => parseInt(m[1]));
+            if (!nums.length) return;
+
+            const { data: currentLabels } = await github.rest.issues.listLabelsOnIssue({
+              owner: context.repo.owner,
+              repo:  context.repo.repo,
+              issue_number: prNum,
+            });
+            if (currentLabels.some(l => l.name === 'qa-ready')) return;
+
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo:  context.repo.repo,
+              issue_number: prNum,
+              labels: ['qa-ready'],
+            });
+
+  to-in-qa:
+    name: "qa-ready label → 🔬 In QA"
+    runs-on: ubuntu-latest
+    if: |
+      github.event_name == 'pull_request' &&
+      github.event.action == 'labeled' &&
+      github.event.label.name == 'qa-ready'
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.PROJECT_TOKEN }}
+          script: |
+            const body = context.payload.pull_request.body || '';
+            const nums = getLinkedIssues(body);
+            if (!nums.length) return;
+            for (const n of nums) await setStatus(n, process.env.IN_QA_ID);
+
+            function getLinkedIssues(text) {
+              return [...text.matchAll(/(?:closes?|fixes?|resolves?)\s+#(\d+)/gi)]
+                .map(m => parseInt(m[1]));
+            }
+            async function setStatus(issueNumber, optionId) {
+              const issue = await github.graphql(`
+                query($owner:String!, $repo:String!, $number:Int!) {
+                  repository(owner:$owner, name:$repo) { issue(number:$number) { id } }
+                }`, { owner: context.repo.owner, repo: context.repo.repo, number: issueNumber });
+              const issueId = issue.repository.issue?.id;
+              if (!issueId) return;
+              const items = await github.graphql(`
+                query($projectId:ID!) {
+                  node(id:$projectId) {
+                    ... on ProjectV2 { items(first:100) { nodes { id content { ... on Issue { id } } } } }
+                  }
+                }`, { projectId: process.env.PROJECT_ID });
+              const item = items.node.items.nodes.find(i => i.content?.id === issueId);
+              if (!item) return;
+              await github.graphql(`
+                mutation($projectId:ID!, $itemId:ID!, $fieldId:ID!, $optionId:String!) {
+                  updateProjectV2ItemFieldValue(input:{
+                    projectId:$projectId, itemId:$itemId, fieldId:$fieldId,
+                    value:{ singleSelectOptionId:$optionId }
+                  }) { projectV2Item { id } }
+                }`, { projectId: process.env.PROJECT_ID, itemId: item.id, fieldId: process.env.STATUS_FIELD_ID, optionId });
+            }
+
+  to-in-review:
+    name: "PR approved → 👀 In Review"
+    runs-on: ubuntu-latest
+    if: |
+      github.event_name == 'pull_request_review' &&
+      github.event.review.state == 'approved'
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.PROJECT_TOKEN }}
+          script: |
+            const body = context.payload.pull_request.body || '';
+            const nums = getLinkedIssues(body);
+            if (!nums.length) return;
+            for (const n of nums) await setStatus(n, process.env.IN_REVIEW_ID);
+
+            function getLinkedIssues(text) {
+              return [...text.matchAll(/(?:closes?|fixes?|resolves?)\s+#(\d+)/gi)]
+                .map(m => parseInt(m[1]));
+            }
+            async function setStatus(issueNumber, optionId) {
+              const issue = await github.graphql(`
+                query($owner:String!, $repo:String!, $number:Int!) {
+                  repository(owner:$owner, name:$repo) { issue(number:$number) { id } }
+                }`, { owner: context.repo.owner, repo: context.repo.repo, number: issueNumber });
+              const issueId = issue.repository.issue?.id;
+              if (!issueId) return;
+              const items = await github.graphql(`
+                query($projectId:ID!) {
+                  node(id:$projectId) {
+                    ... on ProjectV2 { items(first:100) { nodes { id content { ... on Issue { id } } } } }
+                  }
+                }`, { projectId: process.env.PROJECT_ID });
+              const item = items.node.items.nodes.find(i => i.content?.id === issueId);
+              if (!item) return;
+              await github.graphql(`
+                mutation($projectId:ID!, $itemId:ID!, $fieldId:ID!, $optionId:String!) {
+                  updateProjectV2ItemFieldValue(input:{
+                    projectId:$projectId, itemId:$itemId, fieldId:$fieldId,
+                    value:{ singleSelectOptionId:$optionId }
+                  }) { projectV2Item { id } }
+                }`, { projectId: process.env.PROJECT_ID, itemId: item.id, fieldId: process.env.STATUS_FIELD_ID, optionId });
+            }
+
+  back-to-in-progress:
+    name: "Changes requested → 🔄 Back to In Progress"
+    runs-on: ubuntu-latest
+    if: |
+      github.event_name == 'pull_request_review' &&
+      github.event.review.state == 'changes_requested'
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.PROJECT_TOKEN }}
+          script: |
+            const body = context.payload.pull_request.body || '';
+            const prNumber = context.payload.pull_request.number;
+            const nums = getLinkedIssues(body);
+            if (!nums.length) return;
+
+            try {
+              await github.rest.issues.removeLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: prNumber,
+                name: 'qa-ready',
+              });
+            } catch (e) {}
+
+            for (const n of nums) await setStatus(n, process.env.IN_PROGRESS_ID);
+
+            function getLinkedIssues(text) {
+              return [...text.matchAll(/(?:closes?|fixes?|resolves?)\s+#(\d+)/gi)]
+                .map(m => parseInt(m[1]));
+            }
+            async function setStatus(issueNumber, optionId) {
+              const issue = await github.graphql(`
+                query($owner:String!, $repo:String!, $number:Int!) {
+                  repository(owner:$owner, name:$repo) { issue(number:$number) { id } }
+                }`, { owner: context.repo.owner, repo: context.repo.repo, number: issueNumber });
+              const issueId = issue.repository.issue?.id;
+              if (!issueId) return;
+              const items = await github.graphql(`
+                query($projectId:ID!) {
+                  node(id:$projectId) {
+                    ... on ProjectV2 { items(first:100) { nodes { id content { ... on Issue { id } } } } }
+                  }
+                }`, { projectId: process.env.PROJECT_ID });
+              const item = items.node.items.nodes.find(i => i.content?.id === issueId);
+              if (!item) return;
+              await github.graphql(`
+                mutation($projectId:ID!, $itemId:ID!, $fieldId:ID!, $optionId:String!) {
+                  updateProjectV2ItemFieldValue(input:{
+                    projectId:$projectId, itemId:$itemId, fieldId:$fieldId,
+                    value:{ singleSelectOptionId:$optionId }
+                  }) { projectV2Item { id } }
+                }`, { projectId: process.env.PROJECT_ID, itemId: item.id, fieldId: process.env.STATUS_FIELD_ID, optionId });
+            }
+
+  to-done:
+    name: "PR merged → ✅ Done"
+    runs-on: ubuntu-latest
+    if: |
+      github.event_name == 'pull_request' &&
+      github.event.action == 'closed' &&
+      github.event.pull_request.merged == true
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.PROJECT_TOKEN }}
+          script: |
+            const body = context.payload.pull_request.body || '';
+            const nums = getLinkedIssues(body);
+            if (!nums.length) return;
+            for (const n of nums) await setStatus(n, process.env.DONE_ID);
+
+            function getLinkedIssues(text) {
+              return [...text.matchAll(/(?:closes?|fixes?|resolves?)\s+#(\d+)/gi)]
+                .map(m => parseInt(m[1]));
+            }
+            async function setStatus(issueNumber, optionId) {
+              const issue = await github.graphql(`
+                query($owner:String!, $repo:String!, $number:Int!) {
+                  repository(owner:$owner, name:$repo) { issue(number:$number) { id } }
+                }`, { owner: context.repo.owner, repo: context.repo.repo, number: issueNumber });
+              const issueId = issue.repository.issue?.id;
+              if (!issueId) return;
+              const items = await github.graphql(`
+                query($projectId:ID!) {
+                  node(id:$projectId) {
+                    ... on ProjectV2 { items(first:100) { nodes { id content { ... on Issue { id } } } } }
+                  }
+                }`, { projectId: process.env.PROJECT_ID });
+              const item = items.node.items.nodes.find(i => i.content?.id === issueId);
+              if (!item) return;
+              await github.graphql(`
+                mutation($projectId:ID!, $itemId:ID!, $fieldId:ID!, $optionId:String!) {
+                  updateProjectV2ItemFieldValue(input:{
+                    projectId:$projectId, itemId:$itemId, fieldId:$fieldId,
+                    value:{ singleSelectOptionId:$optionId }
+                  }) { projectV2Item { id } }
+                }`, { projectId: process.env.PROJECT_ID, itemId: item.id, fieldId: process.env.STATUS_FIELD_ID, optionId });
+            }
+
+  back-to-todo:
+    name: "PR abandoned → 📋 Todo"
+    runs-on: ubuntu-latest
+    if: |
+      github.event_name == 'pull_request' &&
+      github.event.action == 'closed' &&
+      github.event.pull_request.merged == false
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.PROJECT_TOKEN }}
+          script: |
+            const body = context.payload.pull_request.body || '';
+            const nums = getLinkedIssues(body);
+            if (!nums.length) return;
+            for (const n of nums) await setStatus(n, process.env.TODO_ID);
+
+            function getLinkedIssues(text) {
+              return [...text.matchAll(/(?:closes?|fixes?|resolves?)\s+#(\d+)/gi)]
+                .map(m => parseInt(m[1]));
+            }
+            async function setStatus(issueNumber, optionId) {
+              const issue = await github.graphql(`
+                query($owner:String!, $repo:String!, $number:Int!) {
+                  repository(owner:$owner, name:$repo) { issue(number:$number) { id } }
+                }`, { owner: context.repo.owner, repo: context.repo.repo, number: issueNumber });
+              const issueId = issue.repository.issue?.id;
+              if (!issueId) return;
+              const items = await github.graphql(`
+                query($projectId:ID!) {
+                  node(id:$projectId) {
+                    ... on ProjectV2 { items(first:100) { nodes { id content { ... on Issue { id } } } } }
+                  }
+                }`, { projectId: process.env.PROJECT_ID });
+              const item = items.node.items.nodes.find(i => i.content?.id === issueId);
+              if (!item) return;
+              await github.graphql(`
+                mutation($projectId:ID!, $itemId:ID!, $fieldId:ID!, $optionId:String!) {
+                  updateProjectV2ItemFieldValue(input:{
+                    projectId:$projectId, itemId:$itemId, fieldId:$fieldId,
+                    value:{ singleSelectOptionId:$optionId }
+                  }) { projectV2Item { id } }
+                }`, { projectId: process.env.PROJECT_ID, itemId: item.id, fieldId: process.env.STATUS_FIELD_ID, optionId });
+            }
