@@ -1,8 +1,18 @@
 import { create } from 'zustand'
 import { catalog, search, type Product } from '@/data/catalog'
 import type { Lang } from '@/data/i18n'
+import {
+  SessionSchema,
+  createEmptySession,
+  type ShoppingSession,
+  type CheckoutPhase,
+  type CartItem as APICartItem,
+  type RecipientDetails,
+  type DeliveryInfo,
+  type SenderDetails,
+} from '@kapruka/types'
 
-export type Phase = 'browsing' | 'cart' | 'delivery' | 'sender' | 'gift' | 'confirm' | 'ordered'
+export type Phase = CheckoutPhase
 
 export type MessagePart =
   | { kind: 'text'; text: string }
@@ -46,6 +56,7 @@ export type Message = {
   parts: MessagePart[]
 }
 
+// Internal CartItem type for store
 export type CartItem = {
   productId: string
   qty: number
@@ -58,8 +69,17 @@ type Store = {
   language: Lang
   setLanguage: (l: Lang) => void
 
-  phase: Phase
-  setPhase: (p: Phase) => void
+  // Session State (from @kapruka/types)
+  phase: CheckoutPhase
+  setPhase: (p: CheckoutPhase) => void
+  recipient: RecipientDetails | null
+  setRecipient: (r: RecipientDetails | null) => void
+  delivery: DeliveryInfo | null
+  setDelivery: (d: DeliveryInfo | null) => void
+  sender: SenderDetails | null
+  setSender: (s: SenderDetails | null) => void
+  giftMessage: string | null
+  setGiftMessage: (m: string | null) => void
 
   messages: Message[]
   thinking: { text: string } | null
@@ -83,9 +103,13 @@ const STORAGE_KEY = 'kavi.session.v1'
 
 type Persisted = {
   language: Lang
-  phase: Phase
+  phase: CheckoutPhase
   messages: Message[]
   cart: CartItem[]
+  recipient: RecipientDetails | null
+  delivery: DeliveryInfo | null
+  sender: SenderDetails | null
+  giftMessage: string | null
 }
 
 function load(): Persisted | null {
@@ -93,7 +117,9 @@ function load(): Persisted | null {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY)
     if (!raw) return null
-    return JSON.parse(raw) as Persisted
+    const parsed = JSON.parse(raw)
+    // Validate with SessionSchema if possible or simple check
+    return parsed as Persisted
   } catch {
     return null
   }
@@ -118,6 +144,30 @@ export const useKavi = create<Store>((set, get) => ({
   phase: initial?.phase ?? 'browsing',
   setPhase: (p) => {
     set({ phase: p })
+    persist(get)
+  },
+
+  recipient: initial?.recipient ?? null,
+  setRecipient: (r) => {
+    set({ recipient: r })
+    persist(get)
+  },
+
+  delivery: initial?.delivery ?? null,
+  setDelivery: (d) => {
+    set({ delivery: d })
+    persist(get)
+  },
+
+  sender: initial?.sender ?? null,
+  setSender: (s) => {
+    set({ sender: s })
+    persist(get)
+  },
+
+  giftMessage: initial?.giftMessage ?? null,
+  setGiftMessage: (m) => {
+    set({ giftMessage: m })
     persist(get)
   },
 
@@ -183,13 +233,17 @@ export const useKavi = create<Store>((set, get) => ({
       cartOpen: false,
       thinking: null,
       restored: false,
+      recipient: null,
+      delivery: null,
+      sender: null,
+      giftMessage: null,
     })
   },
 }))
 
 function persist(get: () => Store) {
-  const { language, phase, messages, cart } = get()
-  save({ language, phase, messages, cart })
+  const { language, phase, messages, cart, recipient, delivery, sender, giftMessage } = get()
+  save({ language, phase, messages, cart, recipient, delivery, sender, giftMessage })
 }
 
 export function cartProducts(): { item: CartItem; product: Product }[] {
