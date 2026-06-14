@@ -1,71 +1,19 @@
 import { useKavi } from '@/state/kavi-store'
 import { t } from '@/data/i18n'
-import { sendUserMessage } from './send'
 import { ChatInput } from './ChatInput'
 
-export function WelcomeScreen() {
+interface WelcomeScreenProps {
+  onSend?: (text: string) => void
+  disabled?: boolean
+}
+
+export function WelcomeScreen({ onSend, disabled }: WelcomeScreenProps) {
   const lang = useKavi((s) => s.language)
-  const pushMessage = useKavi((s) => s.pushMessage)
   const tr = t[lang]
   const chips = [tr.chip1, tr.chip2, tr.chip3, tr.chip4]
 
-  const demoAllFormats = () => {
-    pushMessage({
-      role: 'user',
-      parts: [{ kind: 'text', text: 'Show me all message formats' }],
-    })
-    pushMessage({
-      role: 'agent',
-      parts: [
-        {
-          kind: 'text',
-          text: "Here's a demo of **every message format** we support:\n\n1. Rich text with *markdown*\n2. Product carousels\n3. Side-by-side compare\n4. Delivery status\n5. Order summary\n6. Order tracker",
-        },
-        {
-          kind: 'products',
-          productIds: [
-            'cake-blueberry-bento',
-            'cake-chocolate-truffle',
-            'cake-vanilla-ribbon',
-            'gift-tea-hamper',
-          ],
-        },
-        { kind: 'compare', productIds: ['cake-chocolate-truffle', 'cake-vanilla-ribbon'] },
-        { kind: 'delivery', status: 'ok', city: 'Colombo', date: 'Tomorrow', fee: 350 },
-        {
-          kind: 'order',
-          ref: 'ORD-DEMO-0001',
-          total: 6750,
-          items: 3,
-          deliveryFee: 350,
-          expiresAt: Date.now() + 15 * 60 * 1000,
-        },
-        { kind: 'tracker', ref: 'ORD-DEMO-0001', step: 2 },
-        { kind: 'categories' },
-        { kind: 'cities' },
-        {
-          kind: 'bundle',
-          productIds: ['cake-chocolate-truffle', 'gift-tea-hamper'],
-          itemsTotal: 4885,
-          deliveryFee: 300,
-          total: 5185,
-          label: 'Under LKR 5,500',
-        },
-        {
-          kind: 'icing',
-          productId: 'cake-vanilla-ribbon',
-          productName: 'Vanilla Ribbon Birthday Cake',
-        },
-        {
-          kind: 'order',
-          ref: 'ORD-DEMO-LIVE',
-          total: 5185,
-          items: 2,
-          deliveryFee: 300,
-          expiresAt: Date.now() + 60 * 60 * 1000,
-        },
-      ],
-    })
+  const handleSend = (text: string) => {
+    onSend?.(text)
   }
 
   return (
@@ -92,7 +40,7 @@ export function WelcomeScreen() {
         {chips.map((chip) => (
           <button
             key={chip}
-            onClick={() => sendUserMessage(chip)}
+            onClick={() => handleSend(chip)}
             className={`min-h-11 w-full sm:w-auto rounded-full px-5 py-2.5 text-[13px] font-medium transition-all active:scale-[0.97] ${
               lang === 'si' ? 'font-sinhala' : ''
             }`}
@@ -116,16 +64,8 @@ export function WelcomeScreen() {
         ))}
       </div>
 
-      <button
-        onClick={demoAllFormats}
-        className="mt-3 text-[12px] font-medium underline-offset-2 hover:underline"
-        style={{ color: 'var(--color-kavi-mute)' }}
-      >
-        Demo all message formats
-      </button>
-
       <div className="w-full max-w-[640px] mt-6">
-        <ChatInput inline />
+        <ChatInput onSend={handleSend} disabled={disabled} inline />
       </div>
     </div>
   )
