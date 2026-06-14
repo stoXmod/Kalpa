@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 4137",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -p 4137",
     "lint": "eslint"
   },
   "dependencies": {
@@ -16,7 +16,6 @@
     "@kapruka/agent-persona": "*",
     "@kapruka/mcp-client": "*",
     "@kapruka/security": "*",
-    "@kapruka/session": "*",
     "@kapruka/types": "*",
     "@kapruka/ui": "*",
     "@radix-ui/react-accordion": "^1.2.13",
