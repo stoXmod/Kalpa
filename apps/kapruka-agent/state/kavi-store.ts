@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { catalog, search, type Product } from '@/data/catalog'
+import { byId, search, type Product } from '@/data/catalog'
 import type { Lang } from '@/data/i18n'
 
 export type Phase = 'browsing' | 'cart' | 'delivery' | 'sender' | 'gift' | 'confirm' | 'ordered'
@@ -7,15 +7,14 @@ export type Phase = 'browsing' | 'cart' | 'delivery' | 'sender' | 'gift' | 'conf
 export type MessagePart =
   | { kind: 'text'; text: string }
   | { kind: 'products'; productIds: string[] }
-  | { kind: 'compare'; productIds: [string, string] }
+  | { kind: 'compare'; productIds: string[] }
   | {
       kind: 'delivery'
-      status: 'ok' | 'unavailable'
+      status: 'ok' | 'error'
       city: string
       date: string
-      fee?: number
-      perishable?: boolean
-      nextAvailable?: string
+      fee: number
+      reason?: string
     }
   | {
       kind: 'order'
@@ -34,7 +33,7 @@ export type MessagePart =
       itemsTotal: number
       deliveryFee: number
       total: number
-      label?: string
+      label: string
       budget?: number
     }
   | { kind: 'icing'; productId: string; productName: string }
@@ -54,17 +53,31 @@ export type CartItem = {
   deliveryChecked?: boolean
 }
 
+export type RecipientDetails = {
+  name: string
+  phone: string
+}
+
+export type DeliveryInfo = {
+  address: string
+  city: string
+  date: string
+  location_type?: 'house' | 'apartment' | 'office' | 'other'
+  instructions?: string
+  rate_lkr?: number
+}
+
+export type SenderDetails = {
+  name: string
+  anonymous: boolean
+}
+
 type Store = {
   language: Lang
   setLanguage: (l: Lang) => void
 
   phase: Phase
   setPhase: (p: Phase) => void
-
-  messages: Message[]
-  thinking: { text: string } | null
-  setThinking: (t: { text: string } | null) => void
-  pushMessage: (m: Omit<Message, 'id' | 'ts'>) => void
 
   cart: CartItem[]
   cartOpen: boolean
@@ -73,6 +86,21 @@ type Store = {
   setQty: (productId: string, qty: number) => void
   removeFromCart: (productId: string) => void
   setIcing: (productId: string, text?: string, skipped?: boolean) => void
+
+  recipient: RecipientDetails | null
+  setRecipient: (r: RecipientDetails | null) => void
+  delivery: DeliveryInfo | null
+  setDelivery: (d: DeliveryInfo | null) => void
+  sender: SenderDetails | null
+  setSender: (s: SenderDetails | null) => void
+  giftMessage: string | null
+  setGiftMessage: (m: string | null) => void
+
+  lastSearchResults: any[]
+  setLastSearchResults: (r: any[]) => void
+
+  checkoutUrl: string | null
+  setCheckoutUrl: (url: string | null) => void
 
   restored: boolean
   setRestored: (b: boolean) => void
@@ -84,8 +112,12 @@ const STORAGE_KEY = 'kavi.session.v1'
 type Persisted = {
   language: Lang
   phase: Phase
-  messages: Message[]
   cart: CartItem[]
+  recipient: RecipientDetails | null
+  delivery: DeliveryInfo | null
+  sender: SenderDetails | null
+  giftMessage: string | null
+  lastSearchResults: any[]
 }
 
 function load(): Persisted | null {
@@ -121,19 +153,6 @@ export const useKavi = create<Store>((set, get) => ({
     persist(get)
   },
 
-  messages: initial?.messages ?? [],
-  thinking: null,
-  setThinking: (t) => set({ thinking: t }),
-  pushMessage: (m) => {
-    const msg: Message = {
-      ...m,
-      id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-      ts: Date.now(),
-    }
-    set((s) => ({ messages: [...s.messages, msg] }))
-    persist(get)
-  },
-
   cart: initial?.cart ?? [],
   cartOpen: false,
   setCartOpen: (b) => set({ cartOpen: b }),
@@ -148,16 +167,20 @@ export const useKavi = create<Store>((set, get) => ({
     persist(get)
   },
   setQty: (productId, qty) => {
-    set((s) => ({
-      cart:
+    set((s) => {
+      const cart =
         qty <= 0
           ? s.cart.filter((c) => c.productId !== productId)
-          : s.cart.map((c) => (c.productId === productId ? { ...c, qty } : c)),
-    }))
+          : s.cart.map((c) => (c.productId === productId ? { ...c, qty } : c))
+      return { cart, phase: cart.length === 0 && s.phase !== 'browsing' ? 'browsing' : s.phase }
+    })
     persist(get)
   },
   removeFromCart: (productId) => {
-    set((s) => ({ cart: s.cart.filter((c) => c.productId !== productId) }))
+    set((s) => {
+      const cart = s.cart.filter((c) => c.productId !== productId)
+      return { cart, phase: cart.length === 0 && s.phase !== 'browsing' ? 'browsing' : s.phase }
+    })
     persist(get)
   },
   setIcing: (productId, text, skipped) => {
@@ -169,7 +192,37 @@ export const useKavi = create<Store>((set, get) => ({
     persist(get)
   },
 
-  restored: !!initial && (initial.messages?.length ?? 0) > 0,
+  recipient: initial?.recipient ?? null,
+  setRecipient: (recipient) => {
+    set({ recipient })
+    persist(get)
+  },
+  delivery: initial?.delivery ?? null,
+  setDelivery: (delivery) => {
+    set({ delivery })
+    persist(get)
+  },
+  sender: initial?.sender ?? null,
+  setSender: (sender) => {
+    set({ sender })
+    persist(get)
+  },
+  giftMessage: initial?.giftMessage ?? null,
+  setGiftMessage: (giftMessage) => {
+    set({ giftMessage })
+    persist(get)
+  },
+
+  lastSearchResults: initial?.lastSearchResults ?? [],
+  setLastSearchResults: (results) => {
+    set({ lastSearchResults: results })
+    persist(get)
+  },
+
+  checkoutUrl: null,
+  setCheckoutUrl: (checkoutUrl) => set({ checkoutUrl }),
+
+  restored: !!initial && ((initial.cart?.length ?? 0) > 0 || initial.phase !== 'browsing'),
   setRestored: (b) => set({ restored: b }),
 
   reset: () => {
@@ -177,26 +230,31 @@ export const useKavi = create<Store>((set, get) => ({
       sessionStorage.removeItem(STORAGE_KEY)
     }
     set({
-      messages: [],
       cart: [],
       phase: 'browsing',
       cartOpen: false,
-      thinking: null,
       restored: false,
+      recipient: null,
+      delivery: null,
+      sender: null,
+      giftMessage: null,
+      lastSearchResults: [],
+      checkoutUrl: null,
     })
   },
 }))
 
 function persist(get: () => Store) {
-  const { language, phase, messages, cart } = get()
-  save({ language, phase, messages, cart })
+  const { language, phase, cart, recipient, delivery, sender, giftMessage, lastSearchResults } =
+    get()
+  save({ language, phase, cart, recipient, delivery, sender, giftMessage, lastSearchResults })
 }
 
 export function cartProducts(): { item: CartItem; product: Product }[] {
   const items = useKavi.getState().cart
   return items
     .map((item) => {
-      const product = catalog.find((p) => p.id === item.productId)
+      const product = byId(item.productId)
       return product ? { item, product } : null
     })
     .filter((x): x is { item: CartItem; product: Product } => !!x)
