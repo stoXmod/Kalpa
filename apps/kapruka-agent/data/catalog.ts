@@ -267,6 +267,12 @@ export function search(q: string): Product[] {
   )
 }
 
+const liveProducts = new Map<string, Product>()
+
+export function registerProducts(products: Product[]): void {
+  for (const p of products) liveProducts.set(p.id, p)
+}
+
 export function byId(id: string): Product | undefined {
-  return catalog.find((p) => p.id === id)
+  return liveProducts.get(id) ?? catalog.find((p) => p.id === id)
 }
