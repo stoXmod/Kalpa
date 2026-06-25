@@ -9,20 +9,30 @@ export function PayNowButton({
   items,
   deliveryFee,
   expiresAt,
+  checkoutUrl,
+  onMount,
 }: {
   refNo: string
   total: number
   items: number
   deliveryFee: number
   expiresAt: number
+  checkoutUrl?: string
+  onMount?: () => void
 }) {
   const lang = useKavi((s) => s.language)
   const tr = t[lang]
   const [now, setNow] = useState(Date.now())
+
+  useEffect(() => {
+    onMount?.()
+  }, [])
+
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(id)
   }, [])
+
   const remainingMs = Math.max(0, expiresAt - now)
   const mins = Math.floor(remainingMs / 60000)
   const secs = Math.floor((remainingMs % 60000) / 1000)
@@ -64,7 +74,7 @@ export function PayNowButton({
         </p>
       ) : (
         <a
-          href="https://www.kapruka.com/"
+          href={checkoutUrl ?? 'https://www.kapruka.com/'}
           target="_blank"
           rel="noreferrer"
           className="mt-3 inline-flex w-full items-center justify-center h-11 text-[15px] font-bold"
