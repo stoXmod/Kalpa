@@ -57,7 +57,7 @@ export function ProductCard({ product, onOpen }: { product: Product; onOpen?: ()
         <button
           type="button"
           onClick={onOpen}
-          className="text-left text-[13px] font-semibold leading-snug line-clamp-2 min-h-[2.5rem]"
+          className="cursor-pointer text-left text-[13px] font-semibold leading-snug line-clamp-2 min-h-[2.5rem]"
           style={{ color: 'var(--color-kavi-ink)' }}
         >
           {product.name}
@@ -94,7 +94,7 @@ export function ProductCard({ product, onOpen }: { product: Product; onOpen?: ()
         <div className="mt-auto flex flex-col gap-1.5">
           <button
             onClick={onOpen}
-            className="w-full text-[12px] font-semibold"
+            className="w-full cursor-pointer text-[12px] font-semibold"
             style={{
               background: 'transparent',
               color: 'var(--color-kavi-purple)',
@@ -109,7 +109,7 @@ export function ProductCard({ product, onOpen }: { product: Product; onOpen?: ()
           <button
             onClick={() => addToCart(product.id)}
             disabled={!product.in_stock}
-            className="w-full text-[13px] font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full cursor-pointer text-[13px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40"
             style={{
               background: 'var(--color-kavi-yellow)',
               color: 'var(--color-kavi-ink)',

@@ -105,7 +105,7 @@ export function BudgetBundleCard({
 
       <button
         onClick={addAll}
-        className="w-full text-[13px] font-bold transition-colors"
+        className="w-full cursor-pointer text-[13px] font-bold transition-colors"
         style={{
           background: 'var(--color-kavi-yellow)',
           color: 'var(--color-kavi-ink)',

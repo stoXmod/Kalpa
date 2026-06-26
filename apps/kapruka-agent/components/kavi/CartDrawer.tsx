@@ -24,6 +24,7 @@ export function CartDrawer() {
   const phase = useKavi((s) => s.phase)
   const setQty = useKavi((s) => s.setQty)
   const removeFromCart = useKavi((s) => s.removeFromCart)
+  const checkoutUrl = useKavi((s) => s.checkoutUrl)
   const tr = t[lang]
   const [isMobile, setIsMobile] = useState(false)
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null)
@@ -231,7 +232,7 @@ export function CartDrawer() {
           )}
           {phase === 'ordered' && (
             <a
-              href="https://www.kapruka.com/"
+              href={checkoutUrl ?? 'https://www.kapruka.com/'}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center justify-center h-11 text-[14px] font-bold rounded-md"

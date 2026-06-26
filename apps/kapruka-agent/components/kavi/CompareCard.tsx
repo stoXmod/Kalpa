@@ -53,7 +53,7 @@ export function CompareCard({ ids }: { ids: [string, string] }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="text-left text-[12px] font-semibold line-clamp-2 hover:underline"
+          className="cursor-pointer text-left text-[12px] font-semibold line-clamp-2 hover:underline"
           style={{ color: 'var(--color-kavi-ink)' }}
         >
           {p.name}
@@ -95,7 +95,7 @@ export function CompareCard({ ids }: { ids: [string, string] }) {
         <button
           onClick={() => addToCart(p.id)}
           disabled={!p.in_stock}
-          className="mt-auto h-9 text-[12px] font-bold disabled:opacity-40"
+          className="mt-auto h-9 cursor-pointer text-[12px] font-bold disabled:cursor-not-allowed disabled:opacity-40"
           style={{
             background: 'var(--color-kavi-yellow)',
             color: 'var(--color-kavi-ink)',
@@ -117,7 +117,7 @@ export function CompareCard({ ids }: { ids: [string, string] }) {
         </div>
         <button
           onClick={() => setOpen(true)}
-          className="h-9 text-[12px] font-semibold"
+          className="h-9 cursor-pointer text-[12px] font-semibold"
           style={{
             background: 'transparent',
             color: 'var(--color-kavi-purple)',

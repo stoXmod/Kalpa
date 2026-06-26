@@ -61,7 +61,7 @@ export function ProductDetailPopup({
           <button
             onClick={onClose}
             aria-label="Close"
-            className="h-9 w-9 inline-flex items-center justify-center"
+            className="h-9 w-9 cursor-pointer inline-flex items-center justify-center"
           >
             <X className="h-5 w-5" />
           </button>
@@ -80,14 +80,14 @@ export function ProductDetailPopup({
               <>
                 <button
                   onClick={() => setImgIdx((i) => (i - 1 + gallery.length) % gallery.length)}
-                  className="absolute left-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-white/90 inline-flex items-center justify-center shadow-md"
+                  className="absolute left-2 top-1/2 -translate-y-1/2 h-9 w-9 cursor-pointer rounded-full bg-white/90 inline-flex items-center justify-center shadow-md"
                   aria-label="Previous"
                 >
                   <ChevronLeft className="h-5 w-5" />
                 </button>
                 <button
                   onClick={() => setImgIdx((i) => (i + 1) % gallery.length)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-white/90 inline-flex items-center justify-center shadow-md"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 h-9 w-9 cursor-pointer rounded-full bg-white/90 inline-flex items-center justify-center shadow-md"
                   aria-label="Next"
                 >
                   <ChevronRight className="h-5 w-5" />
@@ -243,7 +243,7 @@ export function ProductDetailPopup({
               setCartOpen(true)
             }}
             disabled={!variantInStock}
-            className="w-full h-11 text-[14px] font-bold disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full h-11 cursor-pointer text-[14px] font-bold disabled:cursor-not-allowed disabled:opacity-40"
             style={{
               background: 'var(--color-kavi-yellow)',
               color: 'var(--color-kavi-ink)',

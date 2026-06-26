@@ -117,7 +117,7 @@ export function CompareDetailPopup({
               setCartOpen(true)
             }}
             disabled={!p.in_stock}
-            className="mt-auto w-full h-9 text-[12px] font-bold disabled:opacity-40"
+            className="mt-auto w-full h-9 cursor-pointer text-[12px] font-bold disabled:cursor-not-allowed disabled:opacity-40"
             style={{
               background: 'var(--color-kavi-yellow)',
               color: 'var(--color-kavi-ink)',
@@ -177,7 +177,7 @@ export function CompareDetailPopup({
           <button
             onClick={onClose}
             aria-label="Close"
-            className="h-9 w-9 inline-flex items-center justify-center"
+            className="h-9 w-9 cursor-pointer inline-flex items-center justify-center"
           >
             <X className="h-5 w-5" />
           </button>
