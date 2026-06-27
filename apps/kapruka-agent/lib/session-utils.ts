@@ -102,7 +102,13 @@ export function cartSummaryForPrompt(cart: CartItem[]): string {
       const icing = item.icing_text
         ? ` (Icing: <icing_text>${sanitiseForPrompt(item.icing_text)}</icing_text>)`
         : ''
-      return `- ${item.product.name} x ${item.quantity}${icing} [LKR ${item.product.price.amount * item.quantity}]`
+      const category = item.product.category?.name
+        ? `\n  Category: ${sanitiseForPrompt(item.product.category.name)}`
+        : ''
+      const summary = item.product.summary
+        ? `\n  Summary: ${sanitiseForPrompt(item.product.summary)}`
+        : ''
+      return `- ${item.product.name} (ID: ${item.product.id}) x ${item.quantity}${icing} [LKR ${item.product.price.amount * item.quantity}]${category}${summary}`
     })
     .join('\n')
 }
