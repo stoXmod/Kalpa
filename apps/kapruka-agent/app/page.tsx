@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useChat } from '@ai-sdk/react'
 import { DefaultChatTransport } from 'ai'
 import { AgentHeader } from '@/components/kavi/AgentHeader'
@@ -53,17 +53,16 @@ export default function KaviApp() {
     [phase, cart, recipient, delivery, sender, giftMessage, lastSearchResults],
   )
 
+  const sessionRef = useRef(session)
+  useEffect(() => {
+    sessionRef.current = session
+  }, [session])
+
   const { messages, sendMessage, status, setMessages } = useChat({
     transport: new DefaultChatTransport({
       api: '/api/chat',
-      body: { session: sanitizeSessionForApi(session) },
+      body: () => ({ session: sanitizeSessionForApi(sessionRef.current) }),
     }),
-    experimental_prepareRequest: ({ messages: msgs, body }) => {
-      return {
-        messages: sanitizeMessagesForApi(msgs),
-        body: { ...body, session: sanitizeSessionForApi(session) },
-      }
-    },
   } as any)
 
   useEffect(() => {

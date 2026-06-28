@@ -149,7 +149,7 @@ export function MessageBubble({
       if (p.type === 'text') {
         elements.push(<div key={`text-${i}`}>{renderContent(p.text)}</div>)
       } else if (p.type.startsWith('tool-')) {
-        const toolInvocation = p as any
+        const toolInvocation = (p as any).toolInvocation || (p as any)
 
         // Consecutive get_product detection for CompareCard
         if (
@@ -157,10 +157,12 @@ export function MessageBubble({
           toolInvocation.state === 'output-available' &&
           i + 1 < parts.length &&
           parts[i + 1].type.startsWith('tool-') &&
-          (parts[i + 1] as any).toolName === 'kapruka_get_product' &&
-          (parts[i + 1] as any).state === 'output-available'
+          ((parts[i + 1] as any).toolInvocation || (parts[i + 1] as any)).toolName ===
+            'kapruka_get_product' &&
+          ((parts[i + 1] as any).toolInvocation || (parts[i + 1] as any)).state ===
+            'output-available'
         ) {
-          const nextTool = parts[i + 1] as any
+          const nextTool = (parts[i + 1] as any).toolInvocation || (parts[i + 1] as any)
           elements.push(
             <CompareCard
               key={`${toolInvocation.toolCallId}-compare`}
@@ -170,9 +172,10 @@ export function MessageBubble({
           i++ // Skip next
         } else {
           const toolName = toolInvocation.toolName || p.type.replace('tool-', '')
+          console.log('[DEBUG] MessageBubble tool rendering:', { p, toolInvocation, toolName })
           elements.push(
             <ToolResultRenderer
-              key={toolInvocation.toolCallId}
+              key={toolInvocation.toolCallId || Math.random().toString()}
               toolName={toolName}
               toolInvocation={toolInvocation}
               onSendMessage={onSendMessage}
@@ -185,70 +188,84 @@ export function MessageBubble({
     return elements
   }
 
+  const renderLegacyToolInvocations = () => {
+    if (!aiMessage || !(aiMessage as any).toolInvocations) return null
+    return (aiMessage as any).toolInvocations.map((t: any) => (
+      <ToolResultRenderer
+        key={t.toolCallId || Math.random().toString()}
+        toolName={t.toolName}
+        toolInvocation={t}
+        onSendMessage={onSendMessage}
+      />
+    ))
+  }
+
   return (
     <div className={`flex justify-start kavi-msg-in ${grouped ? 'mt-1' : 'mt-2'}`}>
       <div className="max-w-full sm:max-w-[88%] flex flex-col gap-2.5 w-full">
-        {aiMessage
-          ? aiMessage.parts
-            ? renderAiParts()
-            : (aiMessage as any).content
-              ? renderContent((aiMessage as any).content)
-              : null
-          : message && message.parts
-            ? message.parts.map((p, i) => {
-                if (p.kind === 'text') return <div key={i}>{renderContent(p.text)}</div>
-                if (p.kind === 'products') return <ProductCarousel key={i} ids={p.productIds} />
-                if (p.kind === 'compare') return <CompareCard key={i} ids={p.productIds} />
-                if (p.kind === 'delivery') return <DeliveryStatus key={i} info={p as any} />
-                if (p.kind === 'order')
-                  return (
-                    <PayNowButton
-                      key={i}
-                      refNo={p.ref}
-                      total={p.total}
-                      items={p.items}
-                      deliveryFee={p.deliveryFee}
-                      expiresAt={p.expiresAt}
-                    />
-                  )
-                if (p.kind === 'tracker')
-                  return (
-                    <OrderTracker
-                      key={i}
-                      refNo={p.ref}
-                      step={p.step}
-                      onReorder={() =>
-                        onSendMessage?.(`I'd like to reorder items from order ${p.ref}`)
-                      }
-                    />
-                  )
-                if (p.kind === 'categories') return <CategoryGrid key={i} />
-                if (p.kind === 'cities') return <CitySearchResult key={i} />
-                if (p.kind === 'bundle')
-                  return (
-                    <BudgetBundleCard
-                      key={i}
-                      productIds={p.productIds}
-                      itemsTotal={p.itemsTotal}
-                      deliveryFee={p.deliveryFee}
-                      total={p.total}
-                      label={p.label}
-                      budget={p.budget}
-                    />
-                  )
-                if (p.kind === 'icing') {
-                  const prod = byId(p.productId)
-                  return (
-                    <IcingTextInput
-                      key={i}
-                      productId={p.productId}
-                      productName={prod?.name ?? p.productName}
-                    />
-                  )
-                }
-                return null
-              })
-            : null}
+        {aiMessage ? (
+          <>
+            {aiMessage.parts
+              ? renderAiParts()
+              : (aiMessage as any).content
+                ? renderContent((aiMessage as any).content)
+                : null}
+            {(!aiMessage.parts || !aiMessage.parts.some((p: any) => p.type.startsWith('tool-'))) &&
+              renderLegacyToolInvocations()}
+          </>
+        ) : message && message.parts ? (
+          message.parts.map((p, i) => {
+            if (p.kind === 'text') return <div key={i}>{renderContent(p.text)}</div>
+            if (p.kind === 'products') return <ProductCarousel key={i} ids={p.productIds} />
+            if (p.kind === 'compare') return <CompareCard key={i} ids={p.productIds} />
+            if (p.kind === 'delivery') return <DeliveryStatus key={i} info={p as any} />
+            if (p.kind === 'order')
+              return (
+                <PayNowButton
+                  key={i}
+                  refNo={p.ref}
+                  total={p.total}
+                  items={p.items}
+                  deliveryFee={p.deliveryFee}
+                  expiresAt={p.expiresAt}
+                />
+              )
+            if (p.kind === 'tracker')
+              return (
+                <OrderTracker
+                  key={i}
+                  refNo={p.ref}
+                  step={p.step}
+                  onReorder={() => onSendMessage?.(`I'd like to reorder items from order ${p.ref}`)}
+                />
+              )
+            if (p.kind === 'categories') return <CategoryGrid key={i} />
+            if (p.kind === 'cities') return <CitySearchResult key={i} />
+            if (p.kind === 'bundle')
+              return (
+                <BudgetBundleCard
+                  key={i}
+                  productIds={p.productIds}
+                  itemsTotal={p.itemsTotal}
+                  deliveryFee={p.deliveryFee}
+                  total={p.total}
+                  label={p.label}
+                  budget={p.budget}
+                />
+              )
+            if (p.kind === 'icing') {
+              const prod = byId(p.productId)
+              return (
+                <IcingTextInput
+                  key={i}
+                  productId={p.productId}
+                  productName={prod?.name ?? p.productName}
+                />
+              )
+            }
+            return null
+          })
+        ) : null}
         <span className="text-[11px]" style={{ color: '#888' }}>
           {timeOf(ts)}
         </span>

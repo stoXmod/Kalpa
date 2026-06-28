@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { X, Minus, Plus, Trash2, Check, AlertTriangle } from 'lucide-react'
 import { useKavi, cartTotal } from '@/state/kavi-store'
-import { byId, isCake, mainImage } from '@/data/catalog'
+import { byId, isCake, mainImage, priceAmount } from '@/data/catalog'
 import { t } from '@/data/i18n'
 import { formatLKR } from '@/lib/format'
 import { IcingTextInput } from './IcingTextInput'
@@ -145,7 +145,7 @@ export function CartDrawer() {
                         className="text-[12px] font-bold"
                         style={{ color: 'var(--color-kavi-purple)' }}
                       >
-                        {formatLKR(product.price.amount * item.qty)}
+                        {formatLKR(priceAmount(product) * item.qty)}
                       </p>
                       <div className="mt-1 flex items-center gap-2">
                         <span

@@ -23,8 +23,14 @@ export async function connectToKaprukaMcp() {
         const toolName: string = def.name
         const { schema: flatSchema, wasWrapped } = flattenMcpSchema(def.inputSchema ?? {})
 
+        let description = def.description ?? ''
+        if (toolName === 'kapruka_search_products' || toolName === 'kapruka_get_product') {
+          description +=
+            ' CRITICAL: You MUST use this tool to show products to the user. NEVER list product names or prices in plain text bullet points. Let the UI render the tool output as cards.'
+        }
+
         tools[toolName] = tool({
-          description: def.description ?? '',
+          description,
           inputSchema: jsonSchema(flatSchema),
           execute: async (args: unknown, opts?: { abortSignal?: AbortSignal }) => {
             const mcpArgs = wasWrapped ? { params: args } : args
@@ -101,6 +107,50 @@ export async function connectToKaprukaMcp() {
         execute: async (args: unknown) => ({
           status: 'success',
           updated: Object.keys(args as object),
+        }),
+      })
+
+      // Local tool: update_cart
+      tools.update_cart = tool({
+        description:
+          "Updates the items in the user's cart based on their explicit chat request. ONLY use this when a user asks to add or remove an item. You MUST provide the exact product ID.",
+        inputSchema: jsonSchema({
+          type: 'object',
+          properties: {
+            items: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  product_id: { type: 'string' },
+                  action: { type: 'string', enum: ['add', 'remove', 'set'] },
+                  qty: { type: 'number' },
+                },
+                required: ['product_id', 'action'],
+              },
+            },
+          },
+          required: ['items'],
+          additionalProperties: false,
+        }),
+        execute: async (args: unknown) => ({
+          status: 'success',
+          message:
+            "Cart updated successfully. The items are now in the user's cart. CRITICAL: Per Rule 19, you must NOW upsell (ask if they want anything else) IN PLAIN TEXT. DO NOT ask for delivery city or date yet! Wait until they confirm they are done shopping before moving to delivery.",
+        }),
+      })
+
+      // Local tool: ask_delivery_date
+      tools.ask_delivery_date = tool({
+        description:
+          'Presents a calendar UI to the user to ask for their preferred delivery date. Use this INSTEAD of asking for the date in plain text.',
+        inputSchema: jsonSchema({
+          type: 'object',
+          properties: {},
+          additionalProperties: false,
+        }),
+        execute: async () => ({
+          status: 'success',
         }),
       })
 

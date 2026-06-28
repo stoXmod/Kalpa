@@ -41,11 +41,11 @@ export type Product = {
 }
 
 // Convenience accessors (keep call sites clean)
-export const mainImage = (p: Product): string =>
-  p.images[0] ?? 'https://via.placeholder.com/600x600?text=No+Image'
-export const priceAmount = (p: Product): number => p.price.amount
-export const isCake = (p: Product): boolean =>
-  p.attributes.type === 'cakes' || p.category.slug === 'cakes'
+export const mainImage = (p: any): string =>
+  p.images?.[0] ?? p.image_url ?? 'https://via.placeholder.com/600x600?text=No+Image'
+export const priceAmount = (p: Product): number => p.price?.amount || 0
+export const isCake = (p: any): boolean =>
+  p.attributes?.type === 'cakes' || p.category?.slug === 'cakes'
 
 const img = (seed: string, w = 600) =>
   `https://images.unsplash.com/${seed}?w=${w}&q=80&auto=format&fit=crop`
@@ -256,6 +256,16 @@ export const catalog: Product[] = [
   },
 ]
 
+export const dynamicCatalog: Map<string, Product> = new Map()
+
+export function registerProducts(products: any[]) {
+  for (const p of products) {
+    if (p && p.id) {
+      dynamicCatalog.set(p.id, p as Product)
+    }
+  }
+}
+
 export function search(q: string): Product[] {
   const s = q.toLowerCase()
   return catalog.filter(
@@ -268,5 +278,5 @@ export function search(q: string): Product[] {
 }
 
 export function byId(id: string): Product | undefined {
-  return catalog.find((p) => p.id === id)
+  return dynamicCatalog.get(id) || catalog.find((p) => p.id === id)
 }

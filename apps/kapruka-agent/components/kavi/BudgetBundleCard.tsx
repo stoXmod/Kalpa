@@ -23,7 +23,6 @@ export function BudgetBundleCard({
 
   const addAll = () => {
     products.forEach((p) => addToCart(p.id))
-    setCartOpen(true)
   }
 
   return (

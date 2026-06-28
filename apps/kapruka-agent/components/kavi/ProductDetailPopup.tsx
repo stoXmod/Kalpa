@@ -18,8 +18,8 @@ export function ProductDetailPopup({
   const tr = t[lang]
   const addToCart = useKavi((s) => s.addToCart)
   const setCartOpen = useKavi((s) => s.setCartOpen)
-  const [variant, setVariant] = useState(product.variants[0]?.id ?? '')
-  const gallery = product.images.length > 0 ? product.images : [mainImage(product)]
+  const [variant, setVariant] = useState(product.variants?.[0]?.id ?? '')
+  const gallery = (product.images?.length ?? 0) > 0 ? product.images : [mainImage(product)]
   const [imgIdx, setImgIdx] = useState(0)
   const [zoomOpen, setZoomOpen] = useState(false)
 
@@ -33,7 +33,7 @@ export function ProductDetailPopup({
     return () => window.removeEventListener('keydown', onKey)
   }, [gallery.length, onClose])
 
-  const selectedVariant = product.variants.find((v) => v.id === variant)
+  const selectedVariant = product.variants?.find((v) => v.id === variant)
   const price = selectedVariant?.price ?? product.price
   const variantInStock = selectedVariant ? selectedVariant.in_stock : product.in_stock
   const showRating = product.rating !== null && product.rating > 0
@@ -163,21 +163,35 @@ export function ProductDetailPopup({
                 {tr.details}
               </h3>
               <dl className="text-[13px] grid grid-cols-2 gap-y-1">
-                {product.attributes.weight && (
+                {product.attributes?.weight && (
                   <>
                     <dt style={{ color: 'var(--color-kavi-mute)' }}>Weight</dt>
                     <dd>{product.attributes.weight}</dd>
                   </>
                 )}
-                <dt style={{ color: 'var(--color-kavi-mute)' }}>Vendor</dt>
-                <dd>{product.attributes.vendor}</dd>
-                <dt style={{ color: 'var(--color-kavi-mute)' }}>Category</dt>
-                <dd>{product.category.name}</dd>
-                <dt style={{ color: 'var(--color-kavi-mute)' }}>Ships from</dt>
-                <dd>
-                  {product.shipping.ships_from}
-                  {product.shipping.ships_internationally ? ' · International' : ' · Local only'}
-                </dd>
+                {product.attributes?.vendor && (
+                  <>
+                    <dt style={{ color: 'var(--color-kavi-mute)' }}>Vendor</dt>
+                    <dd>{product.attributes.vendor}</dd>
+                  </>
+                )}
+                {product.category?.name && (
+                  <>
+                    <dt style={{ color: 'var(--color-kavi-mute)' }}>Category</dt>
+                    <dd>{product.category.name}</dd>
+                  </>
+                )}
+                {product.shipping?.ships_from && (
+                  <>
+                    <dt style={{ color: 'var(--color-kavi-mute)' }}>Ships from</dt>
+                    <dd>
+                      {product.shipping.ships_from}
+                      {product.shipping.ships_internationally
+                        ? ' · International'
+                        : ' · Local only'}
+                    </dd>
+                  </>
+                )}
               </dl>
             </section>
 
@@ -200,7 +214,7 @@ export function ProductDetailPopup({
               )}
             </section>
 
-            {product.variants.length > 0 && (
+            {(product.variants?.length ?? 0) > 0 && (
               <section>
                 <h3
                   className="text-[13px] font-semibold mb-1.5"
@@ -209,7 +223,7 @@ export function ProductDetailPopup({
                   {tr.variants}
                 </h3>
                 <div className="flex flex-col gap-1.5">
-                  {product.variants.map((v) => (
+                  {product.variants!.map((v) => (
                     <label
                       key={v.id}
                       className={`flex items-center gap-2 text-[13px] ${v.in_stock ? '' : 'opacity-50'}`}
@@ -240,7 +254,6 @@ export function ProductDetailPopup({
             onClick={() => {
               addToCart(product.id)
               onClose()
-              setCartOpen(true)
             }}
             disabled={!variantInStock}
             className="w-full h-11 text-[14px] font-bold disabled:opacity-40 disabled:cursor-not-allowed"

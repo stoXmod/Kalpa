@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { catalog, search, type Product } from '@/data/catalog'
+import { catalog, search, registerProducts, type Product, byId, priceAmount } from '@/data/catalog'
 import type { Lang } from '@/data/i18n'
 
 export type Phase = 'browsing' | 'cart' | 'delivery' | 'sender' | 'gift' | 'confirm' | 'ordered'
@@ -136,6 +136,9 @@ function save(s: Persisted) {
 }
 
 const initial = typeof window !== 'undefined' ? load() : null
+if (initial?.lastSearchResults) {
+  registerProducts(initial.lastSearchResults)
+}
 
 export const useKavi = create<Store>((set, get) => ({
   language: initial?.language ?? 'en',
@@ -153,12 +156,12 @@ export const useKavi = create<Store>((set, get) => ({
   cart: initial?.cart ?? [],
   cartOpen: false,
   setCartOpen: (b) => set({ cartOpen: b }),
-  addToCart: (productId) => {
+  addToCart: (productId: string, qty: number = 1) => {
     set((s) => {
       const existing = s.cart.find((c) => c.productId === productId)
       const cart = existing
-        ? s.cart.map((c) => (c.productId === productId ? { ...c, qty: c.qty + 1 } : c))
-        : [...s.cart, { productId, qty: 1 }]
+        ? s.cart.map((c) => (c.productId === productId ? { ...c, qty: c.qty + qty } : c))
+        : [...s.cart, { productId, qty }]
       return { cart, phase: s.phase === 'browsing' ? 'cart' : s.phase }
     })
     persist(get)
@@ -247,14 +250,14 @@ export function cartProducts(): { item: CartItem; product: Product }[] {
   const items = useKavi.getState().cart
   return items
     .map((item) => {
-      const product = catalog.find((p) => p.id === item.productId)
+      const product = byId(item.productId)
       return product ? { item, product } : null
     })
     .filter((x): x is { item: CartItem; product: Product } => !!x)
 }
 
 export function cartTotal(): number {
-  return cartProducts().reduce((sum, { item, product }) => sum + item.qty * product.price.amount, 0)
+  return cartProducts().reduce((sum, { item, product }) => sum + item.qty * priceAmount(product), 0)
 }
 
 export { search }

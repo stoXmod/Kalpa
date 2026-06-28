@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { type UIToolInvocation as ToolInvocation } from 'ai'
 import { ErrorBoundary } from './ErrorBoundary'
 import { ProductCarousel } from './ProductCarousel'
@@ -10,6 +10,9 @@ import { OrderTracker } from './OrderTracker'
 import { CompareCard } from './CompareCard'
 import { ProductSkeleton } from './ProductSkeleton'
 import { useKavi } from '@/state/kavi-store'
+import { registerProducts } from '@/data/catalog'
+import { Calendar } from '@/components/ui/calendar'
+import { X } from 'lucide-react'
 
 interface ToolResultRendererProps {
   toolName: string
@@ -23,29 +26,59 @@ export function ToolResultRenderer({
   onSendMessage,
 }: ToolResultRendererProps) {
   const { toolCallId, state } = toolInvocation
+  console.log(`[DEBUG] ToolResultRenderer for ${toolName}:`, { state, toolInvocation })
   const setPhase = useKavi((s) => s.setPhase)
   const setLastSearchResults = useKavi((s) => s.setLastSearchResults)
   const store = useKavi.getState()
 
-  useEffect(() => {
-    if (state === 'output-available') {
-      const { output, input } = toolInvocation as any
+  const processedRef = useRef(false)
 
-      if (toolName === 'kapruka_search_products' && output?.results) {
-        setLastSearchResults(output.results)
+  useEffect(() => {
+    if ((state === 'output-available' || state === 'result') && !processedRef.current) {
+      processedRef.current = true
+      const { output, input, result, args } = toolInvocation as any
+      const toolOutput = output || result
+      const toolInput = input || args
+
+      if (toolName === 'kapruka_search_products' && toolOutput?.results) {
+        setLastSearchResults(toolOutput.results)
+        registerProducts(toolOutput.results)
       }
 
-      if (toolName === 'update_session' && output?.status === 'success') {
-        if (input?.recipient) store.setRecipient({ ...store.recipient, ...input.recipient })
-        if (input?.delivery) store.setDelivery({ ...store.delivery, ...input.delivery })
-        if (input?.sender) store.setSender({ ...store.sender, ...input.sender })
-        if (input?.gift_message !== undefined) store.setGiftMessage(input.gift_message)
-        if (input?.phase) store.setPhase(input.phase)
+      if (toolName === 'kapruka_get_product' && toolOutput) {
+        registerProducts([toolOutput])
+      }
+
+      if (toolName === 'update_session' && toolOutput?.status === 'success') {
+        if (toolInput?.recipient) store.setRecipient({ ...store.recipient, ...toolInput.recipient })
+        if (toolInput?.delivery) store.setDelivery({ ...store.delivery, ...toolInput.delivery })
+        if (toolInput?.sender) store.setSender({ ...store.sender, ...toolInput.sender })
+        if (toolInput?.gift_message !== undefined) store.setGiftMessage(toolInput.gift_message)
+        if (toolInput?.phase) store.setPhase(toolInput.phase)
+      }
+
+      if (toolName === 'update_cart' && toolOutput?.status === 'success') {
+        if (Array.isArray(toolInput?.items)) {
+          toolInput.items.forEach((item: any) => {
+            if (item.action === 'add') {
+              store.addToCart(item.product_id, item.qty || 1)
+            } else if (item.action === 'remove') {
+              store.removeFromCart(item.product_id)
+            } else if (item.action === 'set') {
+              store.setQty(item.product_id, item.qty || 1)
+            }
+          })
+        }
       }
     }
   }, [state, toolName, toolInvocation])
 
-  if (state === 'input-available' || state === 'input-streaming') {
+  if (
+    state === 'input-available' ||
+    state === 'input-streaming' ||
+    state === 'call' ||
+    state === 'partial-call'
+  ) {
     // Show skeleton while tool is executing
     if (toolName === 'kapruka_search_products' || toolName === 'kapruka_get_product') {
       return <ProductSkeleton />
@@ -57,36 +90,37 @@ export function ToolResultRenderer({
     )
   }
 
-  if (state === 'output-available') {
-    const { output } = toolInvocation as any
+  if (state === 'output-available' || state === 'result') {
+    const { output, result } = toolInvocation as any
+    const toolOutput = output || result
 
     return (
       <ErrorBoundary>
         {(() => {
           switch (toolName) {
             case 'kapruka_search_products':
-              return <ProductCarousel ids={output?.results?.map((p: any) => p.id) || []} />
+              return <ProductCarousel ids={toolOutput?.results?.map((p: any) => p.id) || []} />
 
             case 'kapruka_get_product':
-              return <ProductCarousel ids={[output?.id]} singleProduct />
+              return <ProductCarousel ids={[toolOutput?.id]} singleProduct />
 
             case 'kapruka_list_categories':
               return <CategoryGrid onSendMessage={onSendMessage} />
 
             case 'kapruka_list_delivery_cities':
-              return <CitySearchResult cities={output?.cities} onSendMessage={onSendMessage} />
+              return <CitySearchResult cities={toolOutput?.cities} onSendMessage={onSendMessage} />
 
             case 'kapruka_check_delivery':
-              return <DeliveryStatus info={output} onSendMessage={onSendMessage} />
+              return <DeliveryStatus info={toolOutput} onSendMessage={onSendMessage} />
 
             case 'kapruka_create_order':
               return (
                 <PayNowButton
-                  refNo={output?.order_ref}
-                  total={output?.summary?.grand_total}
-                  items={output?.cart?.length || 1}
-                  deliveryFee={output?.summary?.delivery_fee}
-                  expiresAt={new Date(output?.expires_at).getTime()}
+                  refNo={toolOutput?.order_ref}
+                  total={toolOutput?.summary?.grand_total}
+                  items={toolOutput?.cart?.length || 1}
+                  deliveryFee={toolOutput?.summary?.delivery_fee}
+                  expiresAt={new Date(toolOutput?.expires_at).getTime()}
                   onMount={() => setPhase('ordered')}
                 />
               )
@@ -94,13 +128,41 @@ export function ToolResultRenderer({
             case 'kapruka_track_order':
               return (
                 <OrderTracker
-                  refNo={output?.order_number}
-                  step={['received', 'confirmed', 'shipped', 'delivered'].indexOf(output?.status)}
-                  items={output?.items}
+                  refNo={toolOutput?.order_number}
+                  step={['received', 'confirmed', 'shipped', 'delivered'].indexOf(
+                    toolOutput?.status,
+                  )}
+                  items={toolOutput?.items}
                   onReorder={() =>
-                    onSendMessage?.(`I'd like to reorder items from order ${output?.order_number}`)
+                    onSendMessage?.(
+                      `I'd like to reorder items from order ${toolOutput?.order_number}`,
+                    )
                   }
                 />
+              )
+
+            case 'ask_delivery_date':
+              return (
+                <div className="bg-white rounded-xl border p-2 w-fit">
+                  <Calendar
+                    mode="single"
+                    selected={store.delivery?.date ? new Date(store.delivery.date) : undefined}
+                    onSelect={(date) => {
+                      if (date) {
+                        // Offset timezone before formatting to YYYY-MM-DD
+                        const offset = date.getTimezoneOffset()
+                        const localDate = new Date(date.getTime() - offset * 60 * 1000)
+                        const formatted = localDate.toISOString().split('T')[0]
+                        onSendMessage?.(formatted)
+                      }
+                    }}
+                    disabled={(date) => {
+                      const today = new Date()
+                      today.setHours(0, 0, 0, 0)
+                      return date < today
+                    }}
+                  />
+                </div>
               )
 
             default:

@@ -25,8 +25,11 @@ export function sanitizeSessionForApi(session: any): Partial<ShoppingSession> {
       product: {
         id: item.product?.id,
         name: item.product?.name,
+        summary: item.product?.summary,
         price: item.product?.price,
         in_stock: item.product?.in_stock,
+        stock_level: item.product?.stock_level,
+        category: item.product?.category,
         image_url: null,
       },
       icing_text: item.icing_text?.slice(0, 100) || null,
