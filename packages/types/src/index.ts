@@ -290,6 +290,7 @@ export interface RetrievedItem {
 export interface RetrievedContext {
   items: RetrievedItem[]
   tokenEstimate: number
+  formattedText: string // compact prompt block ready for system prompt injection
 }
 
 export interface ModelConfig {

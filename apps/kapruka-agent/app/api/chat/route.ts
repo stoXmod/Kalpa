@@ -15,6 +15,7 @@ import { randomUUID } from 'node:crypto'
 import { getModelRegistry, getModelForTierAndLanguage } from '../../../lib/config.server'
 import { computeCostUsd, extractTokenUsage, normalizeInput, routeTurn } from '@kapruka/routing'
 import { emitTurnTelemetry } from '../../../lib/telemetry'
+import { retrieveProducts } from '../../../lib/retrieve'
 
 export const maxDuration = 60
 
@@ -131,17 +132,36 @@ export async function POST(req: Request) {
     const mcpClient = await connectToKaprukaMcp()
     const tools = await mcpClient.tools()
 
-    // 5. Select model via registry using dynamic routing decision
+    // 5. Stage 2: Pre-fetch product context when router signals needsRetrieval
+    // Results injected into system prompt → model is grounded before first token.
+    // Failure is silent (returns empty context) → agent falls back to tool-call mode.
+    const retrievedContext = routing.needsRetrieval
+      ? await retrieveProducts(
+          normalizedInput.normalizedText || lastUserText,
+          registry.RETRIEVAL_TOP_K,
+          tools,
+          registry.PER_TURN_INPUT_TOKEN_BUDGET,
+        )
+      : null
+
+    // 6. Select model via registry using dynamic routing decision
     const modelConfig = getModelForTierAndLanguage(registry, routing.tier, normalizedInput.language)
 
     // Tier-tuned step budget: SIMPLE=1, STANDARD=2, COMPLEX=3+
     // Keeps COMPLEX ≥ current hard-coded 3 so multi-step checkout flows don't regress.
     const stepBudget = routing.tier === 'SIMPLE' ? 1 : routing.tier === 'STANDARD' ? 2 : 3
 
-    // 6. Stream text with OpenRouter + MCP tools
+    // Build system prompt: stable persona prefix + volatile session/context suffix
+    // Stable prefix is cache-friendly; volatile suffix changes per turn.
+    const baseSystemPrompt = buildSystemPrompt(session)
+    const systemPrompt = retrievedContext?.formattedText
+      ? `${baseSystemPrompt}\n\n${retrievedContext.formattedText}`
+      : baseSystemPrompt
+
+    // 7. Stream text with OpenRouter + MCP tools
     const result = streamText({
       model: openrouter(modelConfig.modelId),
-      system: buildSystemPrompt(session),
+      system: systemPrompt,
       messages: await convertToModelMessages(standardMessages),
       tools,
       stopWhen: stepCountIs(stepBudget),
