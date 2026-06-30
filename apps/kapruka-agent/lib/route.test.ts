@@ -50,6 +50,8 @@ describe('POST /api/chat route', () => {
 
     mock.module('@kapruka/agent-persona', () => ({
       buildSystemPrompt: () => 'You are Kavi.',
+      buildStableSystemPrompt: () => 'You are Kavi.',
+      buildVolatileSuffix: () => 'Session state.',
     }))
 
     mock.module('@kapruka/types', () => ({

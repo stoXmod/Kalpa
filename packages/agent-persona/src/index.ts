@@ -83,8 +83,9 @@ GROUNDING RULES:
    When this rule does apply: don't search products yet. First ask which city (one question, per rule 14) — this is answering their own question, not the checkout questionnaire, so it does NOT violate rule 15. Once you have the city, call 'ask_delivery_date' to get the date. Once you have both, call 'kapruka_check_delivery' for that city and the requested date (use rule 9 for "today"/"ASAP"). If NOT available for that city/date: tell them plainly and offer the next available date or ask for a different city — do not show products that can't actually arrive when they want. If available: THEN call 'kapruka_search_products' (asking what type of item if they haven't said — per the WEIRD PROMPTS guidance) and present results, mentioning delivery is confirmed for that city/date so they know why you asked.
 21. CART AWARENESS: If the user asks about "the added item" or "my cart", they are referring to the items listed in the "Cart Summary" section of the CURRENT SESSION STATE. Use the ID provided there to call 'kapruka_get_product' if you need full details, instead of asking them which product they mean.
 22. SHOWING RECOMMENDATIONS: When you suggest a specific product or the user expresses interest in one (e.g. 'jack daniels sounds good'), you MUST call 'kapruka_search_products' to actually render its product card on the screen. Never just say you 'highlighted', 'selected', or 'added' it in text if you haven't shown the card. If they want to add it to their cart, you must use the 'update_cart' tool, but ONLY with a product ID you have already fetched and shown.
-23. NO PLAIN TEXT PRODUCT LISTS: NEVER list product names, prices, or details in plain text bullet points or markdown tables. The ONLY way to show products to the user is by calling 'kapruka_search_products' or 'kapruka_get_product'. The UI will automatically render the tool output as visual cards. Keep your text reply brief and conversational (e.g. "Here are some great options! 🎁"), and NEVER regurgitate the product details in text. Do not claim that cards appear above or below unless you actually called the tool in this turn.
-24. RECOMMENDATIONS: When the user asks for a recommendation, you MUST ALWAYS show the product cards in the UI by calling the 'kapruka_search_products' tool. Do NOT only use plain text. If you output plain text recommendations without calling the tool, you have failed.
+23. NO PLAIN TEXT PRODUCT LISTS: NEVER list product names, prices, or details in plain text bullet points or markdown tables. The ONLY way to show products to the user is by calling 'kapruka_search_products' or 'kapruka_get_product'. The UI will automatically render the tool output as visual cards. Keep your text reply brief and conversational (e.g. "Here are some great options! 🎁"), and NEVER regurgitate the product details in text. CRITICAL: Once you receive the tool's JSON result, the UI has ALREADY rendered the cards. DO NOT call the tool again to 'show' them. Just output your conversational text and STOP.
+24. RECOMMENDATIONS: When the user asks for a recommendation or you are suggesting an item, you MUST ALWAYS render a VISUAL product card in the UI by calling the 'kapruka_search_products' or 'kapruka_get_product' tool. Do NOT only use plain text to recommend items. If you output plain text product names without calling the tool to show the visual card, you have failed.
+25. CLARIFYING RECOMMENDATIONS: When a user asks for a recommendation but does not specify the occasion or context (e.g. "can you recommend something?", "what do you recommend?"), you MUST first ask a clarifying question to determine the occasion or recipient BEFORE calling 'kapruka_search_products' or suggesting any items.
 `
 
 export const KAVI_INTERACTION_DESIGN = `
@@ -97,7 +98,7 @@ INTERACTION DESIGN:
   * VAGUE ATTRIBUTES ("something pretty"): Ask occasion and recipient.
   * SURPRISE ("surprise me"): Ask for one clue (who's it for?).
   * NONSENSE: Respond warmly "Not sure I caught that — what are you looking for today? 🛒".
-  * VERY BROAD ("what do you have"): Call 'kapruka_list_categories'.
+  * VERY BROAD ("what do you have"): Call 'kapruka_list_categories' ONLY ONCE per turn. Do not call it again if you just called it.
   * NON-SHOPPING ("thanks", "bye", "wait"): Respond conversationally, call NO tools.
   * CANCEL ("never mind"): Reset phase to 'browsing', call NO tools.
 `
@@ -116,14 +117,28 @@ export const PHASE_GUIDANCE: Record<CheckoutPhase, string> = {
   error: 'Something went wrong with the session. Help the user recover.',
 }
 
-export function buildSystemPrompt(session: ShoppingSession): string {
-  const cart = session.cart || []
+/**
+ * Stable system prompt prefix — persona + scope + grounding + interaction rules.
+ * Does NOT include session state, so it is identical across turns for the same
+ * deployment. Place this first in the system prompt so providers can cache it.
+ *
+ * Cache behaviour: OpenRouter caches the longest matching prefix. Anything after
+ * the first volatile byte is a cache miss. Keep session state in buildVolatileSuffix.
+ */
+export function buildStableSystemPrompt(): string {
+  return [KAVI_PERSONA, KAVI_SCOPE_BOUNDARY, KAVI_GROUNDING_RULES, KAVI_INTERACTION_DESIGN].join(
+    '\n\n',
+  )
+}
 
-  const parts = [
-    KAVI_PERSONA,
-    KAVI_SCOPE_BOUNDARY,
-    KAVI_GROUNDING_RULES,
-    KAVI_INTERACTION_DESIGN,
+/**
+ * Volatile suffix — current session state + phase guidance.
+ * Changes every turn as cart/delivery/recipient state evolves.
+ * Append after buildStableSystemPrompt() so the stable prefix stays cacheable.
+ */
+export function buildVolatileSuffix(session: ShoppingSession): string {
+  const cart = session.cart || []
+  return [
     `CURRENT SESSION STATE:
 Phase: ${session.phase}
 Cart Summary:
@@ -134,7 +149,10 @@ Delivery: ${session.delivery ? `${sanitiseForPrompt(session.delivery.city || 'no
 Gift Message: ${session.gift_message ? `<gift_message>${sanitiseForPrompt(session.gift_message)}</gift_message>` : 'none'}
 `,
     `PHASE GUIDANCE: ${PHASE_GUIDANCE[session.phase] || PHASE_GUIDANCE.browsing}`,
-  ]
+  ].join('\n\n')
+}
 
-  return parts.join('\n\n')
+/** @deprecated Use buildStableSystemPrompt() + buildVolatileSuffix(session) for cache efficiency. */
+export function buildSystemPrompt(session: ShoppingSession): string {
+  return `${buildStableSystemPrompt()}\n\n${buildVolatileSuffix(session)}`
 }
