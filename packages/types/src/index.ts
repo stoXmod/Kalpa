@@ -98,10 +98,18 @@ export const RecipientDetailsSchema = z.object({
 export type RecipientDetails = z.infer<typeof RecipientDetailsSchema>
 
 export const DeliveryInfoSchema = z.object({
-  address: z.string().min(3).max(250),
-  city: z.string().min(1).max(100),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD'),
-  location_type: z.enum(['house', 'apartment', 'office', 'other']).default('house'),
+  address: z.string().min(3).max(250).optional().nullable(),
+  city: z.string().min(1).max(100).optional().nullable(),
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD')
+    .optional()
+    .nullable(),
+  location_type: z
+    .enum(['house', 'apartment', 'office', 'other'])
+    .default('house')
+    .optional()
+    .nullable(),
   instructions: z.string().max(250).optional().nullable(),
   rate_lkr: z.number().positive().optional().nullable(),
   perishable_warning: z.string().optional().nullable(),
@@ -245,3 +253,73 @@ export const KaprukaTrackOrderResponseSchema = z.object({
 })
 
 export type KaprukaTrackOrderResponse = z.infer<typeof KaprukaTrackOrderResponseSchema>
+
+// --- Tiered Model Routing Types ---
+
+export type Lang = 'en' | 'si' | 'ta'
+export type Language = Lang
+export type Script = 'unicode' | 'romanized' | 'mixed'
+export type Tier = 'SIMPLE' | 'STANDARD' | 'COMPLEX'
+
+export interface NormalizedInput {
+  raw: string
+  language: Language
+  languageConfidence: number // 0..1
+  script: Script
+  normalizedText: string // transliterated if applicable, else raw
+}
+
+export interface RoutingDecision {
+  tier: Tier
+  intent: string // one of: greeting_smalltalk, faq_policy, product_lookup, recommendation, persuasion_convert, multi_step
+  needsRetrieval: boolean
+  needsTools: boolean
+  routedBy: 'heuristic' | 'llm_fallback'
+  reason: string // human-readable for telemetry/debugging
+}
+
+export interface RetrievedItem {
+  id: string
+  name: string
+  price: number
+  attributes: Record<string, string>
+  inStock: boolean
+  score: number // relevance
+}
+
+export interface RetrievedContext {
+  items: RetrievedItem[]
+  tokenEstimate: number
+}
+
+export interface ModelConfig {
+  tier: Tier
+  modelId: string // OpenRouter model string
+  inputCostPerM: number
+  outputCostPerM: number
+  maxOutputTokens: number
+  fallbackModelId?: string
+}
+
+export interface TokenUsage {
+  inputTokens: number
+  outputTokens: number
+  cachedInputTokens: number
+}
+
+export interface AgentResult {
+  reply: string
+  modelUsed: string
+  usage: TokenUsage
+  costUsd: number
+  latencyMs: number
+  cacheHit: boolean
+}
+
+export interface TurnTelemetry extends AgentResult {
+  requestId: string
+  language: Language
+  script: Script
+  tier: Tier
+  intent: string
+}
