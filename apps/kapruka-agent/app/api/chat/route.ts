@@ -13,7 +13,7 @@ import { SessionSchema, type ShoppingSession } from '@kapruka/types'
 import { ZodError } from 'zod'
 import { randomUUID } from 'node:crypto'
 import { getModelRegistry, getModelForTierAndLanguage } from '../../../lib/config.server'
-import { computeCostUsd, extractTokenUsage } from '@kapruka/routing'
+import { computeCostUsd, extractTokenUsage, normalizeInput, routeTurn } from '@kapruka/routing'
 import { emitTurnTelemetry } from '../../../lib/telemetry'
 
 export const maxDuration = 60
@@ -86,9 +86,18 @@ export async function POST(req: Request) {
       }
     })
 
+    // Stage 0: normalize input (language + script detection)
+    const normalizedInput = normalizeInput(lastUserText, {
+      normalizeRomanized: registry.NORMALIZE_ROMANIZED,
+    })
+
+    // Stage 1: heuristic routing (zero LLM calls)
+    const historyLength = messages.filter((m: any) => m.role === 'user').length
+    const routing = routeTurn(normalizedInput, historyLength)
+
     if (isLikelyOffTopic(lastUserText)) {
       // Off-topic: SIMPLE tier (no MCP, cheap model)
-      const simpleConfig = getModelForTierAndLanguage(registry, 'SIMPLE', 'en')
+      const simpleConfig = getModelForTierAndLanguage(registry, 'SIMPLE', normalizedInput.language)
       const deflectionResult = streamText({
         model: openrouter(simpleConfig.modelId),
         system: `You are Kavi, an AI shopping guide for Kapruka.com.
@@ -118,14 +127,16 @@ export async function POST(req: Request) {
       return deflectionResult.toUIMessageStreamResponse()
     }
 
-    // 4. Connect to Kapruka MCP
+    // 4. Connect to Kapruka MCP (SIMPLE greetings skip this — no tools needed)
     const mcpClient = await connectToKaprukaMcp()
     const tools = await mcpClient.tools()
 
-    // 5. Select model via registry (STANDARD tier until Phase 3 router is wired)
-    // Phase 3 will call routeTurn() to determine tier + intent dynamically.
-    // TODO(Phase 3): replace hardcoded 'STANDARD'/'en' with routeTurn() output.
-    const modelConfig = getModelForTierAndLanguage(registry, 'STANDARD', 'en')
+    // 5. Select model via registry using dynamic routing decision
+    const modelConfig = getModelForTierAndLanguage(registry, routing.tier, normalizedInput.language)
+
+    // Tier-tuned step budget: SIMPLE=1, STANDARD=2, COMPLEX=3+
+    // Keeps COMPLEX ≥ current hard-coded 3 so multi-step checkout flows don't regress.
+    const stepBudget = routing.tier === 'SIMPLE' ? 1 : routing.tier === 'STANDARD' ? 2 : 3
 
     // 6. Stream text with OpenRouter + MCP tools
     const result = streamText({
@@ -133,7 +144,7 @@ export async function POST(req: Request) {
       system: buildSystemPrompt(session),
       messages: await convertToModelMessages(standardMessages),
       tools,
-      stopWhen: stepCountIs(3),
+      stopWhen: stepCountIs(stepBudget),
       maxOutputTokens: modelConfig.maxOutputTokens,
       maxRetries: 1,
       onFinish: async ({ totalUsage }) => {
@@ -142,10 +153,10 @@ export async function POST(req: Request) {
         // Fire-and-forget telemetry — do NOT await before returning stream
         emitTurnTelemetry({
           requestId,
-          language: 'en',
-          script: 'romanized',
-          tier: 'STANDARD',
-          intent: 'unknown', // Phase 3 will populate from routeTurn()
+          language: normalizedInput.language,
+          script: normalizedInput.script,
+          tier: routing.tier,
+          intent: routing.intent,
           reply: '',
           modelUsed: modelConfig.modelId,
           usage,
