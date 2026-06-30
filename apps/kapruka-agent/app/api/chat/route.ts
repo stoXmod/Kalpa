@@ -1,5 +1,5 @@
 import { streamText, stepCountIs, convertToModelMessages } from 'ai'
-import { groq } from '@ai-sdk/groq'
+import { openrouter } from '@openrouter/ai-sdk-provider'
 import { connectToKaprukaMcp } from '@kapruka/mcp-client'
 import {
   checkRateLimit,
@@ -11,10 +11,19 @@ import {
 import { buildSystemPrompt } from '@kapruka/agent-persona'
 import { SessionSchema, type ShoppingSession } from '@kapruka/types'
 import { ZodError } from 'zod'
+import { randomUUID } from 'node:crypto'
+import { getModelRegistry, getModelForTierAndLanguage } from '../../../lib/config.server'
+import { computeCostUsd, extractTokenUsage } from '@kapruka/routing'
+import { emitTurnTelemetry } from '../../../lib/telemetry'
 
 export const maxDuration = 60
 
 export async function POST(req: Request) {
+  // Registry: read per-request (Cloudflare Workers env binds at request time)
+  const registry = getModelRegistry()
+  const requestId = randomUUID()
+  const turnStartMs = Date.now()
+
   // 1. IP extraction and Rate Limiting
   const forwarded = req.headers.get('x-forwarded-for') ?? ''
   const ip = forwarded.split(',').at(-1)?.trim() || 'anonymous'
@@ -66,7 +75,7 @@ export async function POST(req: Request) {
     // convertToModelMessages expects standard UI messages with `parts` array.
     // If we pass objects without `parts`, it throws "Cannot read properties of undefined (reading 'map')".
     const standardMessages = messages.map((m) => {
-      const parts = Array.isArray(m.parts) ? m.parts : [{ type: 'text', text: m.content || '' }]
+      let parts = Array.isArray(m.parts) ? m.parts : [{ type: 'text', text: m.content || '' }]
 
       return {
         id: m.id,
@@ -78,13 +87,33 @@ export async function POST(req: Request) {
     })
 
     if (isLikelyOffTopic(lastUserText)) {
+      // Off-topic: SIMPLE tier (no MCP, cheap model)
+      const simpleConfig = getModelForTierAndLanguage(registry, 'SIMPLE', 'en')
       const deflectionResult = streamText({
-        model: groq('openai/gpt-oss-120b'),
+        model: openrouter(simpleConfig.modelId),
         system: `You are Kavi, an AI shopping guide for Kapruka.com.
         The user has asked something off-topic.
         Please politely deflect them back to shopping for cakes, flowers and gifts.
         Suggested message: ${getDeflectionMessage()}`,
         messages: await convertToModelMessages(standardMessages),
+        maxOutputTokens: simpleConfig.maxOutputTokens,
+        maxRetries: 1,
+        onFinish: async ({ totalUsage }) => {
+          const usage = extractTokenUsage(totalUsage)
+          emitTurnTelemetry({
+            requestId,
+            language: 'en',
+            script: 'romanized',
+            tier: 'SIMPLE',
+            intent: 'off_topic_deflection',
+            reply: '',
+            modelUsed: simpleConfig.modelId,
+            usage,
+            costUsd: computeCostUsd(usage, simpleConfig),
+            latencyMs: Date.now() - turnStartMs,
+            cacheHit: usage.cachedInputTokens > 0,
+          })
+        },
       })
       return deflectionResult.toUIMessageStreamResponse()
     }
@@ -93,24 +122,43 @@ export async function POST(req: Request) {
     const mcpClient = await connectToKaprukaMcp()
     const tools = await mcpClient.tools()
 
-    // 5. Stream text with Groq + MCP tools
+    // 5. Select model via registry (STANDARD tier until Phase 3 router is wired)
+    // Phase 3 will call routeTurn() to determine tier + intent dynamically.
+    // TODO(Phase 3): replace hardcoded 'STANDARD'/'en' with routeTurn() output.
+    const modelConfig = getModelForTierAndLanguage(registry, 'STANDARD', 'en')
+
+    // 6. Stream text with OpenRouter + MCP tools
     const result = streamText({
-      model: groq('openai/gpt-oss-120b'),
+      model: openrouter(modelConfig.modelId),
       system: buildSystemPrompt(session),
       messages: await convertToModelMessages(standardMessages),
       tools,
-      stopWhen: stepCountIs(10),
-      providerOptions: {
-        groq: { parallelToolCalls: false }, // Disabling parallel calls to improve reliability
-      },
-      onFinish: async () => {
+      stopWhen: stepCountIs(3),
+      maxOutputTokens: modelConfig.maxOutputTokens,
+      maxRetries: 1,
+      onFinish: async ({ totalUsage }) => {
         await mcpClient.close()
+        const usage = extractTokenUsage(totalUsage)
+        // Fire-and-forget telemetry — do NOT await before returning stream
+        emitTurnTelemetry({
+          requestId,
+          language: 'en',
+          script: 'romanized',
+          tier: 'STANDARD',
+          intent: 'unknown', // Phase 3 will populate from routeTurn()
+          reply: '',
+          modelUsed: modelConfig.modelId,
+          usage,
+          costUsd: computeCostUsd(usage, modelConfig),
+          latencyMs: Date.now() - turnStartMs,
+          cacheHit: usage.cachedInputTokens > 0,
+        })
       },
     })
 
     return result.toUIMessageStreamResponse({
-      onError: (err: Error) => {
-        const msg = err?.message ?? String(err)
+      onError: (err: unknown) => {
+        const msg = err instanceof Error ? err.message : String(err)
         console.error('[Stream Error]', msg)
         return process.env.NODE_ENV === 'development'
           ? msg
