@@ -25,7 +25,7 @@ import { normalizeInput, routeTurn, computeCostUsd, extractTokenUsage } from '@k
 import { getModelForTierAndLanguage } from './config.server'
 import type { getModelRegistry } from './config.server'
 import { emitTurnTelemetry } from './telemetry'
-import { retrieveProducts } from './retrieve'
+// import { retrieveProducts } from './retrieve' // disabled — see Stage 2 comment above
 
 export interface HandleTurnParams {
   session: ShoppingSession
@@ -137,15 +137,12 @@ Suggested message: ${getDeflectionMessage()}`,
   const mcpClient = await connectToKaprukaMcp()
   const tools = await mcpClient.tools()
 
-  // Stage 2: pre-fetch product context (only when router signals needsRetrieval)
-  const retrievedContext = routing.needsRetrieval
-    ? await retrieveProducts(
-        normalizedInput.normalizedText || lastUserText,
-        registry.RETRIEVAL_TOP_K,
-        tools,
-        registry.PER_TURN_INPUT_TOKEN_BUDGET,
-      )
-    : null
+  // Stage 2: pre-fetch disabled for tool-enabled paths.
+  // Pre-fetching with the raw user sentence produces poor MCP search queries
+  // and injects irrelevant products into the system prompt. The LLM then calls
+  // kapruka_search_products itself with a refined query — causing a two-step
+  // wrong-answer-then-apology pattern. Let the LLM drive search via tools.
+  // Pre-fetch can be re-enabled here once query extraction is implemented.
 
   // Model + step budget
   const modelConfig = getModelForTierAndLanguage(registry, routing.tier, normalizedInput.language)
@@ -153,11 +150,9 @@ Suggested message: ${getDeflectionMessage()}`,
   // COMPLEX ≥ 3 preserves current multi-step checkout behaviour.
   const stepBudget = routing.tier === 'STANDARD' ? 2 : 3
 
-  // System prompt: stable prefix (cacheable) + volatile session + optional retrieved context
+  // System prompt: stable prefix (cacheable) + volatile session
   const volatileSuffix = buildVolatileSuffix(session)
-  const systemPrompt = retrievedContext?.formattedText
-    ? `${stablePrompt}\n\n${volatileSuffix}\n\n${retrievedContext.formattedText}`
-    : `${stablePrompt}\n\n${volatileSuffix}`
+  const systemPrompt = `${stablePrompt}\n\n${volatileSuffix}`
 
   // Stage 3: stream
   const result = streamText({
