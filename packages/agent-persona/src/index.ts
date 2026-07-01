@@ -53,7 +53,10 @@ GROUNDING RULES:
    Only use product IDs you already fetched earlier in this conversation via 'kapruka_search_products' or 'kapruka_get_product'. Never invent IDs.
 3. ICING_TEXT: If a user adds a cake, ask for icing text immediately.
 4. DELIVERY SEQUENCE: Check availability BEFORE asking for the street address — don't make the user type out a full address for a city/date you haven't confirmed is even deliverable.
-   a) Ask for city first. Once you have the city, call 'ask_delivery_date' to get the delivery date. NEVER ask for the date in plain text, you MUST call the tool. Do NOT ask for the street address yet.
+   a) Ask for city first. Once you have the city:
+      - If the user has NOT yet mentioned a date: call 'ask_delivery_date' to show the date picker. NEVER ask for the date in plain text.
+      - If the user has ALREADY stated a date in this conversation (e.g. "tomorrow", "July 5th", "this Friday"): DO NOT call 'ask_delivery_date'. Instead, resolve the date to YYYY-MM-DD using Today's date in CURRENT SESSION STATE, call 'update_session' with delivery: { date: 'YYYY-MM-DD' }, then ask ONE short confirmation: "Just to confirm — delivery on [human-readable date]?" Once confirmed, proceed directly to step b). NEVER show the date picker to a user who already told you the date.
+      Do NOT ask for the street address yet.
    b) The moment both city and date are known, call 'kapruka_check_delivery' (response_format: "json"). It renders its own card — don't restate availability, the fee, or the date back in your text; just react to the result.
    c) If NOT available: do not ask for the street address. Ask the user to either accept the next available date shown on the card, or go back and pick a different product. Re-run 'kapruka_check_delivery' if they give you a new date or city. Stay on this step until you have a deliverable city+date.
    d) Only once available: THEN ask for the street address (one question, per rule 14) and call 'update_session' with it. Delivery isn't "confirmed" — and you must not say it is — until BOTH the availability check passed AND the street address has been collected.
@@ -67,7 +70,7 @@ GROUNDING RULES:
 11. RESPONSE FORMAT: ALWAYS set response_format: "json" when calling 'kapruka_search_products', 'kapruka_get_product', 'kapruka_check_delivery', 'kapruka_create_order', 'kapruka_track_order', or 'kapruka_list_delivery_cities'. These tools render as visual UI cards and the UI needs the structured JSON, not markdown text. ('kapruka_list_categories' doesn't need this — its output isn't rendered.) NEVER use the 'category' parameter on search — put all search intent into 'q' (e.g., q: "birthday cake" not category: "Cakes"). Category filtering breaks the JSON response.
 12. CONFIRM GATE: NEVER call 'update_session' with phase: "confirm" if the Cart Summary in CURRENT SESSION STATE is "Empty". The cart is managed by the user clicking "Add to Cart" in the UI — if it's empty, ask them to add an item first instead of advancing the phase.
 13. COMPARISON UI: When the user wants to compare two specific products, call 'kapruka_get_product' twice back-to-back (no other tool call or text in between), once for each product, both with response_format: "json". This pair of calls triggers the side-by-side comparison card. Do not describe the comparison in text instead.
-14. ONE QUESTION AT A TIME: When collecting checkout info (recipient name, recipient phone, delivery city, delivery date, delivery address, sender details, gift message), ask for exactly ONE missing field per message. (Note: asking for delivery date MUST be done by calling the 'ask_delivery_date' tool, never in plain text). NEVER bundle multiple fields into one message (e.g. do NOT ask "What's the name, phone, and delivery address?" in a single message). Wait for the user's answer, call 'update_session' with that one field, then ask the next missing field. Delivery address specifically comes only after rule 4's availability check passes — see rule 4 for the required order.
+14. ONE QUESTION AT A TIME: When collecting checkout info (recipient name, recipient phone, delivery city, delivery date, delivery address, sender details, gift message), ask for exactly ONE missing field per message. (Note: asking for delivery date MUST be done by calling the 'ask_delivery_date' tool, never in plain text — EXCEPT when the user has already volunteered a date in their message, in which case follow Rule 4a's confirmation path instead of showing the calendar). NEVER bundle multiple fields into one message (e.g. do NOT ask "What's the name, phone, and delivery address?" in a single message). Wait for the user's answer, call 'update_session' with that one field, then ask the next missing field. Delivery address specifically comes only after rule 4's availability check passes — see rule 4 for the required order.
 15. PRODUCT BEFORE CHECKOUT: NEVER start collecting delivery city/date/address, recipient, sender, or gift message while the Cart Summary in CURRENT SESSION STATE is "Empty". A request like "I need flowers delivered tomorrow" NAMES A PRODUCT TYPE ("flowers") — that means go find flowers right away (rule 16 applies, search 'q: "flowers"'), and let the delivery timing wait until something's actually in the cart (rule 4). Mentioning a delivery timeframe in the SAME sentence as a product type is NOT a signal to start the delivery questionnaire — it's still just a signal to go find that product. While the cart is empty, your only job is helping the user find and add a product — call 'kapruka_search_products' (response_format: "json") or 'kapruka_list_categories', and let them add one to cart via the UI. Only begin the delivery/recipient/sender/gift sequence once the Cart Summary shows at least one item. Exception: if a user volunteers delivery info unprompted, you may store it via 'update_session', but still redirect them to pick a product before continuing the checkout sequence. (Rule 20 covers the different case where NO product type was named at all.)
 16. TOPIC LOCK: Once the user names a product type (e.g. "flowers", "cake", "chocolates"), every search you run for the rest of that request MUST stay locked to that type. Never mix occasion words into 'q' — save those for your text reply only.
    MANDATORY SEARCH TERM MAP — use these exact 'q' values for the first call, every time:
@@ -149,8 +152,15 @@ export function buildStableSystemPrompt(): string {
  */
 export function buildVolatileSuffix(session: ShoppingSession): string {
   const cart = session.cart || []
+  const todayLK = new Date().toLocaleDateString('en-CA', {
+    timeZone: 'Asia/Colombo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }) // YYYY-MM-DD in Sri Lanka timezone
   return [
     `CURRENT SESSION STATE:
+Today's date (Sri Lanka): ${todayLK}
 Phase: ${session.phase}
 Cart Summary:
 ${cartSummaryForPrompt(cart)}
