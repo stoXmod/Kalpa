@@ -159,13 +159,16 @@ Suggested message: ${getDeflectionMessage()}`,
   // Model + step budget
   const modelConfig = getModelForTierAndLanguage(registry, routing.tier, normalizedInput.language)
   // SIMPLE=1 (handled above).
-  // STANDARD=1: product search never needs sequential steps — the AI calls
-  //   update_session + kapruka_search_products in parallel within one step.
-  //   AI SDK creates a NEW message per step, so stepCountIs(2) produces two
-  //   separate chat bubbles with duplicated content.
+  // STANDARD=2: delivery-unavailable flow needs 2 steps — step 1 calls
+  //   kapruka_check_delivery, step 2 writes the apology text + calls
+  //   kapruka_search_products with alternatives. stepCountIs(1) blocked step 2,
+  //   leaving only a silent "Not available" card with no AI text.
+  //   Duplicate-text risk is mitigated by the seenTexts dedup in MessageBubble.
+  //   Product search still works in one step when the AI follows the ONE MESSAGE
+  //   RULE (text intro + tool call in the same step = one bubble).
   // COMPLEX=3: checkout needs sequential steps (check_delivery → confirm →
   //   create_order), so preserve ≥ current depth.
-  const stepBudget = routing.tier === 'STANDARD' ? 1 : 3
+  const stepBudget = routing.tier === 'STANDARD' ? 2 : 3
 
   // System prompt: stable prefix (cacheable) + volatile session
   const volatileSuffix = buildVolatileSuffix(session)
