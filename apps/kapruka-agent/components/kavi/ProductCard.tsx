@@ -4,7 +4,15 @@ import { useKavi } from '@/state/kavi-store'
 import { t } from '@/data/i18n'
 import { formatMoney } from '@/lib/format'
 
-export function ProductCard({ product, onOpen }: { product: Product; onOpen?: () => void }) {
+export function ProductCard({
+  product,
+  onOpen,
+  onAddToCart,
+}: {
+  product: Product
+  onOpen?: () => void
+  onAddToCart?: (productName: string) => void
+}) {
   const addToCart = useKavi((s) => s.addToCart)
   const lang = useKavi((s) => s.language)
   const tr = t[lang]
@@ -107,7 +115,10 @@ export function ProductCard({ product, onOpen }: { product: Product; onOpen?: ()
             View details
           </button>
           <button
-            onClick={() => addToCart(product.id)}
+            onClick={() => {
+              addToCart(product.id)
+              onAddToCart?.(product.name)
+            }}
             disabled={!product.in_stock}
             className="w-full text-[13px] font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             style={{

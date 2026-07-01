@@ -10,7 +10,7 @@ import { OrderTracker } from './OrderTracker'
 import { CompareCard } from './CompareCard'
 import { ProductSkeleton } from './ProductSkeleton'
 import { useKavi } from '@/state/kavi-store'
-import { registerProducts } from '@/data/catalog'
+import { registerProducts, byId } from '@/data/catalog'
 import { Calendar } from '@/components/ui/calendar'
 import { X } from 'lucide-react'
 
@@ -34,7 +34,7 @@ export function ToolResultRenderer({
   const processedRef = useRef(false)
 
   useEffect(() => {
-    if ((state === 'output-available' || state === 'result') && !processedRef.current) {
+    if ((state === 'output-available' || (state as string) === 'result') && !processedRef.current) {
       processedRef.current = true
       const { output, input, result, args } = toolInvocation as any
       const toolOutput = output || result
@@ -76,8 +76,8 @@ export function ToolResultRenderer({
   if (
     state === 'input-available' ||
     state === 'input-streaming' ||
-    state === 'call' ||
-    state === 'partial-call'
+    (state as string) === 'call' ||
+    (state as string) === 'partial-call'
   ) {
     // Show skeleton while tool is executing
     if (toolName === 'kapruka_search_products' || toolName === 'kapruka_get_product') {
@@ -90,7 +90,7 @@ export function ToolResultRenderer({
     )
   }
 
-  if (state === 'output-available' || state === 'result') {
+  if (state === 'output-available' || (state as string) === 'result') {
     const { output, result } = toolInvocation as any
     const toolOutput = output || result
 
@@ -99,10 +99,21 @@ export function ToolResultRenderer({
         {(() => {
           switch (toolName) {
             case 'kapruka_search_products':
-              return <ProductCarousel ids={toolOutput?.results?.map((p: any) => p.id) || []} />
+              return (
+                <ProductCarousel
+                  ids={toolOutput?.results?.map((p: any) => p.id) || []}
+                  onAddToCart={(name) => onSendMessage?.(`I've added the ${name} to my cart.`)}
+                />
+              )
 
             case 'kapruka_get_product':
-              return <ProductCarousel ids={[toolOutput?.id]} singleProduct />
+              return (
+                <ProductCarousel
+                  ids={[toolOutput?.id]}
+                  singleProduct
+                  onAddToCart={(name) => onSendMessage?.(`I've added the ${name} to my cart.`)}
+                />
+              )
 
             case 'kapruka_list_categories':
               return <CategoryGrid onSendMessage={onSendMessage} />
@@ -111,19 +122,56 @@ export function ToolResultRenderer({
               return <CitySearchResult cities={toolOutput?.cities} onSendMessage={onSendMessage} />
 
             case 'kapruka_check_delivery':
-              return <DeliveryStatus info={toolOutput} onSendMessage={onSendMessage} />
+              const mappedInfo = {
+                status: toolOutput?.available ? ('ok' as const) : ('error' as const),
+                city: toolOutput?.city || 'Selected City',
+                date: toolOutput?.checked_date || toolOutput?.date,
+                fee: toolOutput?.rate,
+                perishable: !!toolOutput?.perishable_warning,
+                reason: toolOutput?.reason || toolOutput?.perishable_warning,
+                nextAvailable: toolOutput?.next_available_date,
+              }
+              return <DeliveryStatus info={mappedInfo} onSendMessage={onSendMessage} />
 
-            case 'kapruka_create_order':
+            case 'kapruka_create_order': {
+              const parsedExpiresAt = new Date(toolOutput?.expires_at).getTime()
+              const safeExpiresAt = isNaN(parsedExpiresAt)
+                ? Date.now() + 60 * 60 * 1000
+                : parsedExpiresAt
+
+              const safeDelivery =
+                toolOutput?.summary?.delivery_fee || store.delivery?.rate_lkr || 0
+              let calculatedItemsTotal = 0
+              store.cart.forEach((item) => {
+                const product = byId(item.productId)
+                if (product) {
+                  calculatedItemsTotal += product.price.amount * item.qty
+                }
+              })
+
+              const safeTotal =
+                toolOutput?.summary?.grand_total ||
+                toolOutput?.total ||
+                calculatedItemsTotal + safeDelivery
+
               return (
                 <PayNowButton
-                  refNo={toolOutput?.order_ref}
-                  total={toolOutput?.summary?.grand_total}
-                  items={toolOutput?.cart?.length || 1}
-                  deliveryFee={toolOutput?.summary?.delivery_fee}
-                  expiresAt={new Date(toolOutput?.expires_at).getTime()}
+                  refNo={
+                    toolOutput?.order_ref ||
+                    toolOutput?.order_number ||
+                    toolOutput?.order_id ||
+                    toolOutput?.ref ||
+                    toolOutput?.id ||
+                    'Unknown'
+                  }
+                  total={safeTotal}
+                  items={toolOutput?.cart?.length || store.cart.length || 1}
+                  deliveryFee={safeDelivery}
+                  expiresAt={safeExpiresAt}
                   onMount={() => setPhase('ordered')}
                 />
               )
+            }
 
             case 'kapruka_track_order':
               return (

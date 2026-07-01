@@ -7,9 +7,11 @@ import { ProductDetailPopup } from './ProductDetailPopup'
 export function ProductCarousel({
   ids,
   singleProduct = false,
+  onAddToCart,
 }: {
   ids: string[]
   singleProduct?: boolean
+  onAddToCart?: (productName: string) => void
 }) {
   const [openId, setOpenId] = useState<string | null>(null)
   const products = ids.map(byId).filter((p): p is NonNullable<typeof p> => !!p)
@@ -98,7 +100,11 @@ export function ProductCarousel({
     return (
       <>
         <div className="max-w-[200px]">
-          <ProductCard product={products[0]} onOpen={() => setOpenId(products[0].id)} />
+          <ProductCard
+            product={products[0]}
+            onOpen={() => setOpenId(products[0].id)}
+            onAddToCart={onAddToCart}
+          />
         </div>
         {openId && <ProductDetailPopup product={byId(openId)!} onClose={() => setOpenId(null)} />}
       </>
@@ -142,7 +148,12 @@ export function ProductCarousel({
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
           {products.map((p) => (
-            <ProductCard key={p.id} product={p} onOpen={() => setOpenId(p.id)} />
+            <ProductCard
+              key={p.id}
+              product={p}
+              onOpen={() => setOpenId(p.id)}
+              onAddToCart={onAddToCart}
+            />
           ))}
         </div>
       </div>

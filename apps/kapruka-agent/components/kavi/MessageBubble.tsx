@@ -237,7 +237,14 @@ export function MessageBubble({
         ) : message && message.parts ? (
           message.parts.map((p, i) => {
             if (p.kind === 'text') return <div key={i}>{renderContent(p.text)}</div>
-            if (p.kind === 'products') return <ProductCarousel key={i} ids={p.productIds} />
+            if (p.kind === 'products')
+              return (
+                <ProductCarousel
+                  key={i}
+                  ids={p.productIds}
+                  onAddToCart={(name) => onSendMessage?.(`I've added the ${name} to my cart.`)}
+                />
+              )
             if (p.kind === 'compare')
               return <CompareCard key={i} ids={p.productIds as [string, string]} />
             if (p.kind === 'delivery') return <DeliveryStatus key={i} info={p as any} />
