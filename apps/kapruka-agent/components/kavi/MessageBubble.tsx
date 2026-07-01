@@ -242,7 +242,9 @@ export function MessageBubble({
                 <ProductCarousel
                   key={i}
                   ids={p.productIds}
-                  onAddToCart={(name) => onSendMessage?.(`I've added the ${name} to my cart.`)}
+                  onAddToCart={(name) =>
+                    onSendMessage?.(`__cart__:I've added the ${name} to my cart.`)
+                  }
                 />
               )
             if (p.kind === 'compare')

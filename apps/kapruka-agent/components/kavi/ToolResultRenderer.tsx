@@ -102,7 +102,9 @@ export function ToolResultRenderer({
               return (
                 <ProductCarousel
                   ids={toolOutput?.results?.map((p: any) => p.id) || []}
-                  onAddToCart={(name) => onSendMessage?.(`I've added the ${name} to my cart.`)}
+                  onAddToCart={(name) =>
+                    onSendMessage?.(`__cart__:I've added the ${name} to my cart.`)
+                  }
                 />
               )
 
@@ -111,7 +113,9 @@ export function ToolResultRenderer({
                 <ProductCarousel
                   ids={[toolOutput?.id]}
                   singleProduct
-                  onAddToCart={(name) => onSendMessage?.(`I've added the ${name} to my cart.`)}
+                  onAddToCart={(name) =>
+                    onSendMessage?.(`__cart__:I've added the ${name} to my cart.`)
+                  }
                 />
               )
 
