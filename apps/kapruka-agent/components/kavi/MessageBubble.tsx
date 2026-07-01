@@ -167,23 +167,28 @@ export function MessageBubble({
       } else if (p.type.startsWith('tool-')) {
         const toolInvocation = (p as any).toolInvocation || (p as any)
 
+        // Guard: toolInvocation can be undefined/null during rapid streaming
+        if (!toolInvocation) continue
+
         // Skip duplicate tool calls (same tool + same input across steps).
         const toolCallKey = `${toolInvocation.toolName}:${JSON.stringify(toolInvocation.input ?? {})}`
         if (seenToolCalls.has(toolCallKey)) continue
         seenToolCalls.add(toolCallKey)
 
         // Consecutive get_product detection for CompareCard
+        // Use safe extraction for the lookahead — parts[i+1] may be undefined
+        // or have a different structure during streaming.
+        const nextPart = i + 1 < parts.length ? parts[i + 1] : null
+        const nextTool = nextPart ? (nextPart as any).toolInvocation || (nextPart as any) : null
+
         if (
+          nextTool &&
           toolInvocation.toolName === 'kapruka_get_product' &&
           toolInvocation.state === 'output-available' &&
-          i + 1 < parts.length &&
-          parts[i + 1].type.startsWith('tool-') &&
-          ((parts[i + 1] as any).toolInvocation || (parts[i + 1] as any)).toolName ===
-            'kapruka_get_product' &&
-          ((parts[i + 1] as any).toolInvocation || (parts[i + 1] as any)).state ===
-            'output-available'
+          nextPart?.type?.startsWith('tool-') &&
+          nextTool.toolName === 'kapruka_get_product' &&
+          nextTool.state === 'output-available'
         ) {
-          const nextTool = (parts[i + 1] as any).toolInvocation || (parts[i + 1] as any)
           elements.push(
             <CompareCard
               key={`${toolInvocation.toolCallId}-compare`}

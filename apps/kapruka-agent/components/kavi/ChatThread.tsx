@@ -37,7 +37,32 @@ export function ChatThread({
           .filter((m) => {
             // Hide silent cart-notification messages sent by the UI on behalf
             // of the user. They reach the AI but are invisible in the chat.
-            if (m.role !== 'user') return true
+            if (m.role !== 'user') {
+              // Also hide agent messages that have no renderable content
+              // (e.g. pure tool-call steps with no visible output like
+              // update_session). These produce empty bubbles with only a
+              // timestamp, which is confusing UX.
+              if (!m.parts || m.parts.length === 0) return false
+              const hasText = m.parts.some((p: any) => p.type === 'text' && p.text?.trim())
+              const hasVisibleTool = m.parts.some((p: any) => {
+                if (!p.type?.startsWith('tool-')) return false
+                const inv = (p as any).toolInvocation || p
+                const name = inv?.toolName || p.type?.replace('tool-', '')
+                // These tools render visible UI cards
+                const VISIBLE_TOOLS = new Set([
+                  'kapruka_search_products',
+                  'kapruka_get_product',
+                  'kapruka_list_categories',
+                  'kapruka_list_delivery_cities',
+                  'kapruka_check_delivery',
+                  'kapruka_create_order',
+                  'kapruka_track_order',
+                  'ask_delivery_date',
+                ])
+                return VISIBLE_TOOLS.has(name)
+              })
+              return hasText || hasVisibleTool
+            }
             const text =
               m.parts
                 ?.filter((p: any) => p.type === 'text')
