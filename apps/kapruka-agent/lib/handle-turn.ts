@@ -215,7 +215,16 @@ Suggested message: ${getDeflectionMessage()}`,
   //   RULE (text intro + tool call in the same step = one bubble).
   // COMPLEX=3: checkout needs sequential steps (check_delivery → confirm →
   //   create_order), so preserve ≥ current depth.
-  const stepBudget = routing.tier === 'STANDARD' ? 2 : 3
+  //
+  // STANDARD budget is cart-aware:
+  //   Empty cart  → 1: user is browsing; single step is enough for product search.
+  //                    Raising to 2 caused a spurious step-2 call that produced
+  //                    a duplicate/partial text bubble after kapruka_search_products.
+  //   Items in cart → 2: user is in checkout; delivery-unavailable flow needs
+  //                    step 1 (kapruka_check_delivery) + step 2 (apology text +
+  //                    kapruka_search_products alternatives).
+  const cartHasItems = (session.cart?.length ?? 0) > 0
+  const stepBudget = routing.tier === 'STANDARD' ? (cartHasItems ? 2 : 1) : 3
 
   // System prompt: stable prefix (cacheable) + volatile session
   const volatileSuffix = buildVolatileSuffix(session)
