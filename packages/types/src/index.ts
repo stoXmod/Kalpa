@@ -92,7 +92,8 @@ export type CartItem = z.infer<typeof CartItemSchema>
 
 export const RecipientDetailsSchema = z.object({
   name: z.string().min(1).max(80),
-  phone: z.string().min(7).max(30),
+  // Phone is collected after name — allow partial recipient objects mid-flow.
+  phone: z.string().min(7).max(30).optional().nullable(),
 })
 
 export type RecipientDetails = z.infer<typeof RecipientDetailsSchema>
