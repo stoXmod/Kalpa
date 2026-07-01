@@ -25,6 +25,7 @@ export function ToolResultRenderer({
   toolInvocation,
   onSendMessage,
 }: ToolResultRendererProps) {
+  if (!toolInvocation) return null
   const { toolCallId, state } = toolInvocation
   console.log(`[DEBUG] ToolResultRenderer for ${toolName}:`, { state, toolInvocation })
   const setPhase = useKavi((s) => s.setPhase)

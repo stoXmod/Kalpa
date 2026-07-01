@@ -16,6 +16,54 @@ import { buildOrderPayload } from '@/lib/session-utils'
 import { sanitizeSessionForApi, sanitizeMessagesForApi } from '@kapruka/security'
 import { byId } from '@/data/catalog'
 
+/**
+ * Build the session payload from current Zustand state.
+ * Called inside body() so it always reads the freshest Zustand snapshot,
+ * even when addToCart() and sendMessage() fire in the same JS tick
+ * before React re-renders (sessionRef would be stale in that window).
+ */
+function buildCurrentSession() {
+  const s = useKavi.getState()
+  return {
+    phase: s.phase,
+    cart: s.cart.map((c) => {
+      const cached = byId(c.productId)
+      const product =
+        (c as any).product ||
+        (cached
+          ? {
+              id: cached.id,
+              name: cached.name,
+              price: cached.price,
+              in_stock: cached.in_stock,
+              stock_level: cached.stock_level,
+              summary: cached.summary || '',
+              category: cached.category || { id: '', name: '', slug: '' },
+            }
+          : {
+              id: c.productId,
+              name: 'Product',
+              price: { amount: 0, currency: 'LKR' },
+              in_stock: true,
+              stock_level: 'medium' as const,
+              summary: '',
+              category: { id: '', name: '', slug: '' },
+            })
+      return {
+        product,
+        quantity: c.qty,
+        icing_text: c.icingText,
+        delivery_confirmed: c.deliveryChecked ?? false,
+      }
+    }),
+    recipient: s.recipient,
+    delivery: s.delivery,
+    sender: s.sender,
+    gift_message: s.giftMessage,
+    last_search_results: s.lastSearchResults,
+  }
+}
+
 export default function KaviApp() {
   const [mounted, setMounted] = useState(false)
   const [input, setInput] = useState('')
@@ -87,7 +135,7 @@ export default function KaviApp() {
   const { messages, sendMessage, status, setMessages } = useChat({
     transport: new DefaultChatTransport({
       api: '/api/chat',
-      body: () => ({ session: sanitizeSessionForApi(sessionRef.current) }),
+      body: () => ({ session: sanitizeSessionForApi(buildCurrentSession()) }),
     }),
   } as any)
 
