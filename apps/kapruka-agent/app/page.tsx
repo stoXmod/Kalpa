@@ -176,9 +176,12 @@ export default function KaviApp() {
   const cartNotifAllowed = useRef(true)
   const prevStatusRef = useRef(status)
   if (prevStatusRef.current !== status) {
+    const prevStatus = prevStatusRef.current
     prevStatusRef.current = status
-    if (status !== 'streaming') {
-      // Stream ended — reopen the gate for the next add-to-cart event
+    // Reopen gate ONLY when transitioning FROM streaming → idle/error.
+    // If we used `status !== 'streaming'` we'd also fire on idle→submitted,
+    // which resets the gate immediately after the first notification is sent.
+    if (prevStatus === 'streaming' && status !== 'streaming') {
       cartNotifAllowed.current = true
     }
   }
