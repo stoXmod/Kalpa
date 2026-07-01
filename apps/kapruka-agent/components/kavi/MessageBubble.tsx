@@ -148,6 +148,9 @@ export function MessageBubble({
     // (pre-tool) and step 2 (post-tool). Skip any text part whose trimmed
     // content was already rendered in this message.
     const seenTexts = new Set<string>()
+    // Dedup tool calls: if the AI calls the same tool with the same input
+    // twice across steps (multi-step search repetition), render only the first.
+    const seenToolCalls = new Set<string>()
 
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i]
@@ -163,6 +166,11 @@ export function MessageBubble({
         elements.push(<div key={`text-${i}`}>{renderContent(p.text)}</div>)
       } else if (p.type.startsWith('tool-')) {
         const toolInvocation = (p as any).toolInvocation || (p as any)
+
+        // Skip duplicate tool calls (same tool + same input across steps).
+        const toolCallKey = `${toolInvocation.toolName}:${JSON.stringify(toolInvocation.input ?? {})}`
+        if (seenToolCalls.has(toolCallKey)) continue
+        seenToolCalls.add(toolCallKey)
 
         // Consecutive get_product detection for CompareCard
         if (
