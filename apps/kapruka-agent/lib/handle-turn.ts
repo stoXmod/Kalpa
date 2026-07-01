@@ -184,6 +184,9 @@ Suggested message: ${getDeflectionMessage()}`,
   })
 
   return result.toUIMessageStreamResponse({
+    // Do not forward thinking tokens to the client — Gemini 2.5 generates
+    // reasoning parts that would otherwise render visibly in the chat UI.
+    sendReasoning: false,
     onError: (err: unknown) => {
       const msg = err instanceof Error ? err.message : String(err)
       console.error('[Stream Error]', msg)

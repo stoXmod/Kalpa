@@ -152,7 +152,11 @@ export function MessageBubble({
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i]
 
-      if (p.type === 'text') {
+      if (p.type === 'reasoning') {
+        // Thinking tokens from Gemini 2.5 — never show in chat UI.
+        // Suppressed at stream level via sendReasoning:false; this is belt-and-suspenders.
+        continue
+      } else if (p.type === 'text') {
         const trimmed = p.text.trim()
         if (!trimmed || seenTexts.has(trimmed)) continue
         seenTexts.add(trimmed)
