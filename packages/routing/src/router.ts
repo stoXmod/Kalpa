@@ -73,9 +73,10 @@ const EN_GREETINGS = new Set([
   'cya',
   'see you',
   'yes',
+  'yeah',
   'no',
-  'yep',
   'nope',
+  'yep',
   'yup',
   'good morning',
   'good evening',
@@ -235,9 +236,11 @@ export function routeTurn(input: NormalizedInput, historyLength: number = 0): Ro
 
   // --- 1. Greeting / small-talk ---
   if (isGreeting(text, language)) {
-    // Mid-conversation greetings still get SIMPLE but with tools if depth > 4
-    // (user may be mid-checkout — don't lose context)
-    if (historyLength >= 4) {
+    // Mid-conversation greetings/affirmations bump to STANDARD at depth >= 2.
+    // "yes", "yeah", "ok" at depth >= 2 are almost certainly checkout
+    // confirmations ("shall I add it?" → "yeah"), not opening greetings.
+    // Keeping them SIMPLE would skip tools and silently swallow the action.
+    if (historyLength >= 2) {
       return {
         tier: 'STANDARD',
         intent: 'greeting_smalltalk',
