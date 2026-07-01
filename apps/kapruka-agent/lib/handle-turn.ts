@@ -18,6 +18,38 @@
 import { streamText, stepCountIs, convertToModelMessages } from 'ai'
 import { openrouter } from '@openrouter/ai-sdk-provider'
 import { connectToKaprukaMcp } from '@kapruka/mcp-client'
+
+/**
+ * Converts a raw stream error into a friendly chat message shown to the user.
+ * Categorizes by error type so the message is specific and actionable.
+ */
+function friendlyStreamError(err: unknown): string {
+  const raw = (err instanceof Error ? err.message : String(err)).toLowerCase()
+  if (raw.includes('rate limit') || raw.includes('429') || raw.includes('too many requests')) {
+    return "I'm getting a lot of requests right now — give me just a moment and try again! 🙏"
+  }
+  if (raw.includes('timeout') || raw.includes('timed out') || raw.includes('408')) {
+    return 'That took a bit too long — could you send that again? 😊'
+  }
+  if (raw.includes('context') || raw.includes('too long') || raw.includes('maximum token')) {
+    return "Our conversation got quite long! Let me know what you need and I'll pick up from here. 🎁"
+  }
+  if (
+    raw.includes('503') ||
+    raw.includes('overloaded') ||
+    raw.includes('unavailable') ||
+    raw.includes('capacity')
+  ) {
+    return 'The AI is a little busy right now — please try again in a moment! 🌸'
+  }
+  if (raw.includes('network') || raw.includes('fetch') || raw.includes('econnrefused')) {
+    return 'Looks like a connection hiccup — check your internet and try again. 📡'
+  }
+  if (process.env.NODE_ENV === 'development') {
+    return `[Dev error] ${err instanceof Error ? err.message : String(err)}`
+  }
+  return 'Something went sideways on my end — give it another try! 😊'
+}
 import { isLikelyOffTopic, getDeflectionMessage } from '@kapruka/security'
 import { buildStableSystemPrompt, buildVolatileSuffix } from '@kapruka/agent-persona'
 import type { ShoppingSession } from '@kapruka/types'
@@ -179,9 +211,7 @@ Suggested message: ${getDeflectionMessage()}`,
       onError: (err: unknown) => {
         const msg = err instanceof Error ? err.message : String(err)
         console.error('[Stream Error — SIMPLE]', msg)
-        return process.env.NODE_ENV === 'development'
-          ? msg
-          : 'Something went wrong — please try again'
+        return friendlyStreamError(err)
       },
     })
   }
@@ -307,9 +337,7 @@ Suggested message: ${getDeflectionMessage()}`,
     onError: (err: unknown) => {
       const msg = err instanceof Error ? err.message : String(err)
       console.error('[Stream Error]', msg)
-      return process.env.NODE_ENV === 'development'
-        ? msg
-        : 'Something went wrong — please try again'
+      return friendlyStreamError(err)
     },
   })
 }

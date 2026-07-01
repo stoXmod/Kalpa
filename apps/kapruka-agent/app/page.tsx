@@ -137,6 +137,28 @@ export default function KaviApp() {
       api: '/api/chat',
       body: () => ({ session: sanitizeSessionForApi(buildCurrentSession()) }),
     }),
+    onError: (error: Error) => {
+      // Network-level failures (no server response at all).
+      // Stream errors are already handled by onError in toUIMessageStreamResponse.
+      console.error('[useChat error]', error.message)
+      const raw = error.message.toLowerCase()
+      let friendly = 'Something went sideways — give it another try! 😊'
+      if (raw.includes('rate limit') || raw.includes('429')) {
+        friendly = "I'm getting a lot of requests right now — give me a moment! 🙏"
+      } else if (raw.includes('network') || raw.includes('fetch') || raw.includes('failed')) {
+        friendly = 'Connection hiccup — check your internet and try again. 📡'
+      } else if (raw.includes('timeout')) {
+        friendly = 'That took too long — please try again! 😊'
+      }
+      setMessages((prev: any[]) => [
+        ...prev,
+        {
+          id: `err-${Date.now()}`,
+          role: 'assistant',
+          parts: [{ type: 'text', text: friendly }],
+        },
+      ])
+    },
   } as any)
 
   useEffect(() => {

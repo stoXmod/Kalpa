@@ -113,6 +113,8 @@ export async function POST(req: Request) {
     const message = error instanceof Error ? error.message : 'Unknown error'
     const stack = error instanceof Error ? error.stack : ''
     console.error('Chat error:', message, stack)
+    // 500 status triggers useChat's onError callback on the client,
+    // which injects a friendly error bubble into the chat.
     return new Response('Internal server error', { status: 500 })
   }
 }
