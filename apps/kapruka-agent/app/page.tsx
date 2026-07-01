@@ -159,6 +159,11 @@ export default function KaviApp() {
   const isLoading = status === 'streaming'
   const isWelcome = messages.length === 0 && !isLoading
 
+  // Ref so onSend's useCallback sees fresh isLoading without re-creating
+  // the function (which would cause prop churn down the tree).
+  const isLoadingRef = useRef(isLoading)
+  isLoadingRef.current = isLoading
+
   const handleReset = useCallback(() => {
     useKavi.getState().reset()
     setMessages([])
@@ -177,6 +182,10 @@ export default function KaviApp() {
 
   const onSend = useCallback(
     (text: string) => {
+      // Drop silent cart notifications if already streaming — useChat can't
+      // queue concurrent requests and the second add-to-cart message would be
+      // lost anyway. User has already seen the upsell from the first add.
+      if (text.startsWith('__cart__:') && isLoadingRef.current) return
       sendMessage({ role: 'user', parts: [{ type: 'text', text }] })
     },
     [sendMessage],
