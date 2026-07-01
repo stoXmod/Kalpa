@@ -87,7 +87,9 @@ export function MessageBubble({
           </>
         )
       } catch (e) {
-        console.error('Failed to parse bundle JSON', e)
+        // Silently swallow parse errors while streaming.
+        // Return just the text part so the raw JSON isn't visible to the user.
+        return <>{textPart && renderMarkdown(textPart)}</>
       }
     }
     return renderMarkdown(content)
@@ -142,11 +144,18 @@ export function MessageBubble({
 
     const parts = aiMessage.parts
     const elements: React.ReactNode[] = []
+    // Dedup text parts: multi-step turns can produce the same text in step 1
+    // (pre-tool) and step 2 (post-tool). Skip any text part whose trimmed
+    // content was already rendered in this message.
+    const seenTexts = new Set<string>()
 
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i]
 
       if (p.type === 'text') {
+        const trimmed = p.text.trim()
+        if (!trimmed || seenTexts.has(trimmed)) continue
+        seenTexts.add(trimmed)
         elements.push(<div key={`text-${i}`}>{renderContent(p.text)}</div>)
       } else if (p.type.startsWith('tool-')) {
         const toolInvocation = (p as any).toolInvocation || (p as any)
@@ -217,7 +226,8 @@ export function MessageBubble({
           message.parts.map((p, i) => {
             if (p.kind === 'text') return <div key={i}>{renderContent(p.text)}</div>
             if (p.kind === 'products') return <ProductCarousel key={i} ids={p.productIds} />
-            if (p.kind === 'compare') return <CompareCard key={i} ids={p.productIds} />
+            if (p.kind === 'compare')
+              return <CompareCard key={i} ids={p.productIds as [string, string]} />
             if (p.kind === 'delivery') return <DeliveryStatus key={i} info={p as any} />
             if (p.kind === 'order')
               return (
