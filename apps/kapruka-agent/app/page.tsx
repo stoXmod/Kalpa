@@ -164,6 +164,25 @@ export default function KaviApp() {
   const isLoadingRef = useRef(isLoading)
   isLoadingRef.current = isLoading
 
+  // Gate for silent cart notifications:
+  //  - true  → next __cart__: notification may be sent
+  //  - false → notification was already sent in this "batch"; drop until AI responds
+  //
+  // Resets only when status transitions FROM 'streaming' → anything else.
+  // This means: rapid add-to-cart clicks send exactly ONE notification per AI
+  // response cycle, even if all clicks happen before streaming starts.
+  // After the AI finishes, the gate reopens, allowing a new notification the
+  // next time the user adds an item (whether immediately or after conversation).
+  const cartNotifAllowed = useRef(true)
+  const prevStatusRef = useRef(status)
+  if (prevStatusRef.current !== status) {
+    prevStatusRef.current = status
+    if (status !== 'streaming') {
+      // Stream ended — reopen the gate for the next add-to-cart event
+      cartNotifAllowed.current = true
+    }
+  }
+
   const handleReset = useCallback(() => {
     useKavi.getState().reset()
     setMessages([])
@@ -182,10 +201,13 @@ export default function KaviApp() {
 
   const onSend = useCallback(
     (text: string) => {
-      // Drop silent cart notifications if already streaming — useChat can't
-      // queue concurrent requests and the second add-to-cart message would be
-      // lost anyway. User has already seen the upsell from the first add.
-      if (text.startsWith('__cart__:') && isLoadingRef.current) return
+      if (text.startsWith('__cart__:')) {
+        // Drop if streaming OR if gate is closed (a notification was already
+        // sent and the AI hasn't finished responding yet).
+        if (!cartNotifAllowed.current || isLoadingRef.current) return
+        // Close the gate — resets only when streaming ends (see prevStatusRef above)
+        cartNotifAllowed.current = false
+      }
       sendMessage({ role: 'user', parts: [{ type: 'text', text }] })
     },
     [sendMessage],
