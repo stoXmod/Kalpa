@@ -14,6 +14,7 @@ import { useKavi } from '@/state/kavi-store'
 import { WelcomeScreen } from '@/components/kavi/WelcomeScreen'
 import { buildOrderPayload } from '@/lib/session-utils'
 import { sanitizeSessionForApi, sanitizeMessagesForApi } from '@kapruka/security'
+import { byId } from '@/data/catalog'
 
 export default function KaviApp() {
   const [mounted, setMounted] = useState(false)
@@ -30,20 +31,41 @@ export default function KaviApp() {
   const session = useMemo(
     () => ({
       phase,
-      cart: cart.map((c) => ({
-        product: (c as any).product || {
-          id: c.productId,
-          name: 'Product',
-          price: { amount: 0, currency: 'LKR' },
-          in_stock: true,
-          stock_level: 'medium',
-          summary: '',
-          category: { id: '', name: '', slug: '' },
-        },
-        quantity: c.qty,
-        icing_text: c.icingText,
-        delivery_confirmed: c.deliveryChecked ?? false,
-      })),
+      cart: cart.map((c) => {
+        // Prefer an already-hydrated product object, then fall back to
+        // the dynamicCatalog (populated whenever the AI searches/fetches
+        // products), then finally a placeholder. This ensures the AI's
+        // Cart Summary always shows real names + prices — including after
+        // the user manually increments qty in the CartDrawer.
+        const cached = byId(c.productId)
+        const product =
+          (c as any).product ||
+          (cached
+            ? {
+                id: cached.id,
+                name: cached.name,
+                price: cached.price,
+                in_stock: cached.in_stock,
+                stock_level: cached.stock_level,
+                summary: cached.summary || '',
+                category: cached.category || { id: '', name: '', slug: '' },
+              }
+            : {
+                id: c.productId,
+                name: 'Product',
+                price: { amount: 0, currency: 'LKR' },
+                in_stock: true,
+                stock_level: 'medium' as const,
+                summary: '',
+                category: { id: '', name: '', slug: '' },
+              })
+        return {
+          product,
+          quantity: c.qty,
+          icing_text: c.icingText,
+          delivery_confirmed: c.deliveryChecked ?? false,
+        }
+      }),
       recipient,
       delivery,
       sender,
@@ -93,7 +115,7 @@ export default function KaviApp() {
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault()
     if (!input.trim() || isLoading) return
-    sendMessage({ role: 'user', content: input })
+    sendMessage({ role: 'user', parts: [{ type: 'text', text: input }] })
     setInput('')
   }
 
@@ -103,7 +125,7 @@ export default function KaviApp() {
 
   const onSend = useCallback(
     (text: string) => {
-      sendMessage({ role: 'user', content: text })
+      sendMessage({ role: 'user', parts: [{ type: 'text', text }] })
     },
     [sendMessage],
   )
