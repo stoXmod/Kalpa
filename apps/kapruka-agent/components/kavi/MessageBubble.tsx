@@ -151,6 +151,12 @@ export function MessageBubble({
     // Dedup tool calls: if the AI calls the same tool with the same input
     // twice across steps (multi-step search repetition), render only the first.
     const seenToolCalls = new Set<string>()
+    // Track whether text and product cards were rendered — used after the loop
+    // to inject a fallback intro when product cards appear without any text
+    // (happens when the model generates response text in step 2, which
+    // stepBudget=1 blocks, leaving orphaned product cards with no context).
+    let hasRenderedText = false
+    let hasProductCards = false
 
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i]
@@ -163,6 +169,7 @@ export function MessageBubble({
         const trimmed = p.text.trim()
         if (!trimmed || seenTexts.has(trimmed)) continue
         seenTexts.add(trimmed)
+        hasRenderedText = true
         elements.push(<div key={`text-${i}`}>{renderContent(p.text)}</div>)
       } else if (p.type.startsWith('tool-')) {
         const toolInvocation = (p as any).toolInvocation || (p as any)
@@ -199,6 +206,9 @@ export function MessageBubble({
         } else {
           const toolName = toolInvocation.toolName || p.type.replace('tool-', '')
           console.log('[DEBUG] MessageBubble tool rendering:', { p, toolInvocation, toolName })
+          if (toolName === 'kapruka_search_products' || toolName === 'kapruka_get_product') {
+            hasProductCards = true
+          }
           elements.push(
             <ToolResultRenderer
               key={toolInvocation.toolCallId || Math.random().toString()}
@@ -209,6 +219,18 @@ export function MessageBubble({
           )
         }
       }
+    }
+
+    // Safety net: if product cards rendered but no intro text (AI generated text
+    // in a blocked step 2), prepend a generic friendly intro so cards are never
+    // shown without context. This handles the stepBudget=1 edge case where the
+    // model calls the tool first then tries to write text in a second step.
+    if (hasProductCards && !hasRenderedText) {
+      elements.unshift(
+        <div key="fallback-intro">
+          {renderMarkdown('Here are some options for you! Which one catches your eye? 🎁')}
+        </div>,
+      )
     }
 
     return elements
