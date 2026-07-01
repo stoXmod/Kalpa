@@ -25,8 +25,11 @@ export function ToolResultRenderer({
   toolInvocation,
   onSendMessage,
 }: ToolResultRendererProps) {
-  if (!toolInvocation) return null
-  const { toolCallId, state } = toolInvocation
+  // Safe extraction — toolInvocation can be undefined during rapid streaming.
+  // Must happen before hooks to avoid Rules-of-Hooks violation (no early return before hooks).
+  const toolCallId = (toolInvocation as any)?.toolCallId
+  const state = (toolInvocation as any)?.state
+
   console.log(`[DEBUG] ToolResultRenderer for ${toolName}:`, { state, toolInvocation })
   const setPhase = useKavi((s) => s.setPhase)
   const setLastSearchResults = useKavi((s) => s.setLastSearchResults)
@@ -35,6 +38,7 @@ export function ToolResultRenderer({
   const processedRef = useRef(false)
 
   useEffect(() => {
+    if (!toolInvocation) return
     if ((state === 'output-available' || (state as string) === 'result') && !processedRef.current) {
       processedRef.current = true
       const { output, input, result, args } = toolInvocation as any
@@ -73,6 +77,9 @@ export function ToolResultRenderer({
       }
     }
   }, [state, toolName, toolInvocation])
+
+  // Guard after all hooks — safe to return early here
+  if (!toolInvocation) return null
 
   if (
     state === 'input-available' ||
