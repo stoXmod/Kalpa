@@ -146,9 +146,14 @@ Suggested message: ${getDeflectionMessage()}`,
 
   // Model + step budget
   const modelConfig = getModelForTierAndLanguage(registry, routing.tier, normalizedInput.language)
-  // SIMPLE=1 (handled above), STANDARD=2, COMPLEX=3
-  // COMPLEX ≥ 3 preserves current multi-step checkout behaviour.
-  const stepBudget = routing.tier === 'STANDARD' ? 2 : 3
+  // SIMPLE=1 (handled above).
+  // STANDARD=1: product search never needs sequential steps — the AI calls
+  //   update_session + kapruka_search_products in parallel within one step.
+  //   AI SDK creates a NEW message per step, so stepCountIs(2) produces two
+  //   separate chat bubbles with duplicated content.
+  // COMPLEX=3: checkout needs sequential steps (check_delivery → confirm →
+  //   create_order), so preserve ≥ current depth.
+  const stepBudget = routing.tier === 'STANDARD' ? 1 : 3
 
   // System prompt: stable prefix (cacheable) + volatile session
   const volatileSuffix = buildVolatileSuffix(session)
