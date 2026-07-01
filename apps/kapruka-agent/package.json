@@ -6,7 +6,9 @@
     "dev": "next dev -p 4137",
     "build": "next build",
     "start": "next start -p 4137",
-    "lint": "eslint"
+    "lint": "eslint",
+    "eval": "bun run eval/run.ts",
+    "eval:ci": "bun run eval/run.ts --threshold=90"
   },
   "dependencies": {
     "@ai-sdk/mcp": "^1.0.50",
