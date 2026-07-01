@@ -54,10 +54,23 @@ export async function handleTurn({
   const normalizedInput = normalizeInput(lastUserText, {
     normalizeRomanized: registry.NORMALIZE_ROMANIZED,
   })
+  console.log(`[kavi][${requestId}] ── Stage 0 ──────────────────────────────`)
+  console.log(`[kavi][${requestId}] input:      "${lastUserText.slice(0, 120)}"`)
+  console.log(
+    `[kavi][${requestId}] language:   ${normalizedInput.language} (script: ${normalizedInput.script}, confidence: ${normalizedInput.languageConfidence?.toFixed(2) ?? 'n/a'})`,
+  )
 
   // ── Stage 1: Route turn ───────────────────────────────────────────────────
   const historyLength = messages.filter((m: any) => m.role === 'user').length
   let routing = routeTurn(normalizedInput, historyLength)
+  console.log(`[kavi][${requestId}] ── Stage 1 ──────────────────────────────`)
+  console.log(`[kavi][${requestId}] history:    ${historyLength} user turns`)
+  console.log(`[kavi][${requestId}] tier:       ${routing.tier}`)
+  console.log(`[kavi][${requestId}] intent:     ${routing.intent}`)
+  console.log(
+    `[kavi][${requestId}] needsTools: ${routing.needsTools}  needsRetrieval: ${routing.needsRetrieval}`,
+  )
+  console.log(`[kavi][${requestId}] routedBy:   ${routing.routedBy}  reason: ${routing.reason}`)
 
   // Cart-notification messages (Add-to-Cart UI trigger) must always reach
   // the full MCP path so the AI has cart context and can run Rule 19 upsell.
@@ -65,6 +78,7 @@ export async function handleTurn({
   // (no product-search keywords), which skips tools and produces an empty reply.
   if (isCartNotification && !routing.needsTools) {
     routing = { ...routing, tier: 'STANDARD', needsTools: true, needsRetrieval: false }
+    console.log(`[kavi][${requestId}] tier→STANDARD (cart notification override)`)
   }
 
   // Stable system prompt prefix — same across turns, cache-friendly.
@@ -74,6 +88,8 @@ export async function handleTurn({
   // ── Off-topic deflection (pre-routing gate) ───────────────────────────────
   if (isLikelyOffTopic(lastUserText)) {
     const simpleConfig = getModelForTierAndLanguage(registry, 'SIMPLE', normalizedInput.language)
+    console.log(`[kavi][${requestId}] ── OFF-TOPIC deflection ──────────────────`)
+    console.log(`[kavi][${requestId}] model:      ${simpleConfig.modelId}`)
     const deflectionResult = streamText({
       model: openrouter(simpleConfig.modelId),
       system: `You are Kavi, an AI shopping guide for Kapruka.com.
@@ -85,6 +101,14 @@ Suggested message: ${getDeflectionMessage()}`,
       maxRetries: 1,
       onFinish: async ({ totalUsage }) => {
         const usage = extractTokenUsage(totalUsage)
+        const cost = computeCostUsd(usage, simpleConfig)
+        const latencyMs = Date.now() - turnStartMs
+        console.log(`[kavi][${requestId}] ── onFinish (off-topic) ───────────────`)
+        console.log(
+          `[kavi][${requestId}] tokens:     in=${usage.inputTokens} out=${usage.outputTokens} cached=${usage.cachedInputTokens}`,
+        )
+        console.log(`[kavi][${requestId}] cost:       $${cost.toFixed(6)} USD`)
+        console.log(`[kavi][${requestId}] latency:    ${latencyMs}ms`)
         emitTurnTelemetry({
           requestId,
           language: normalizedInput.language,
@@ -94,8 +118,8 @@ Suggested message: ${getDeflectionMessage()}`,
           reply: '',
           modelUsed: simpleConfig.modelId,
           usage,
-          costUsd: computeCostUsd(usage, simpleConfig),
-          latencyMs: Date.now() - turnStartMs,
+          costUsd: cost,
+          latencyMs,
           cacheHit: usage.cachedInputTokens > 0,
         })
       },
@@ -108,6 +132,10 @@ Suggested message: ${getDeflectionMessage()}`,
   if (!routing.needsTools) {
     const simpleConfig = getModelForTierAndLanguage(registry, 'SIMPLE', normalizedInput.language)
     const volatileSuffix = buildVolatileSuffix(session)
+    console.log(`[kavi][${requestId}] ── Stage 3 (SIMPLE) ──────────────────────`)
+    console.log(`[kavi][${requestId}] model:      ${simpleConfig.modelId}`)
+    console.log(`[kavi][${requestId}] stepBudget: 1`)
+    console.log(`[kavi][${requestId}] promptLen:  ${(stablePrompt + volatileSuffix).length} chars`)
     const simpleResult = streamText({
       model: openrouter(simpleConfig.modelId),
       system: `${stablePrompt}\n\n${volatileSuffix}`,
@@ -115,8 +143,23 @@ Suggested message: ${getDeflectionMessage()}`,
       maxOutputTokens: simpleConfig.maxOutputTokens,
       stopWhen: stepCountIs(1),
       maxRetries: 1,
+      onStepFinish: ({ toolCalls, toolResults, text, usage: stepUsage, finishReason }) => {
+        console.log(
+          `[kavi][${requestId}] step(SIMPLE) finish=${finishReason} text=${text?.length ?? 0}chars tools=${toolCalls?.length ?? 0} in=${stepUsage?.inputTokens ?? '?'} out=${stepUsage?.outputTokens ?? '?'}`,
+        )
+      },
       onFinish: async ({ totalUsage }) => {
         const usage = extractTokenUsage(totalUsage)
+        const cost = computeCostUsd(usage, simpleConfig)
+        const latencyMs = Date.now() - turnStartMs
+        console.log(`[kavi][${requestId}] ── onFinish (SIMPLE) ─────────────────`)
+        console.log(
+          `[kavi][${requestId}] tokens:     in=${usage.inputTokens} out=${usage.outputTokens} cached=${usage.cachedInputTokens}`,
+        )
+        console.log(`[kavi][${requestId}] cost:       $${cost.toFixed(6)} USD`)
+        console.log(
+          `[kavi][${requestId}] latency:    ${latencyMs}ms  cacheHit=${usage.cachedInputTokens > 0}`,
+        )
         emitTurnTelemetry({
           requestId,
           language: normalizedInput.language,
@@ -126,8 +169,8 @@ Suggested message: ${getDeflectionMessage()}`,
           reply: '',
           modelUsed: simpleConfig.modelId,
           usage,
-          costUsd: computeCostUsd(usage, simpleConfig),
-          latencyMs: Date.now() - turnStartMs,
+          costUsd: cost,
+          latencyMs,
           cacheHit: usage.cachedInputTokens > 0,
         })
       },
@@ -146,8 +189,12 @@ Suggested message: ${getDeflectionMessage()}`,
   // ── Full path: MCP + optional retrieval + selected model ──────────────────
 
   // Stage 3 setup: open MCP
+  console.log(`[kavi][${requestId}] ── Stage 3 (${routing.tier}) ──────────────────────`)
   const mcpClient = await connectToKaprukaMcp()
   const tools = await mcpClient.tools()
+  console.log(
+    `[kavi][${requestId}] MCP:        connected, ${Object.keys(tools).length} tools available`,
+  )
 
   // Stage 2: pre-fetch disabled for tool-enabled paths.
   // Pre-fetching with the raw user sentence produces poor MCP search queries
@@ -173,6 +220,14 @@ Suggested message: ${getDeflectionMessage()}`,
   // System prompt: stable prefix (cacheable) + volatile session
   const volatileSuffix = buildVolatileSuffix(session)
   const systemPrompt = `${stablePrompt}\n\n${volatileSuffix}`
+  console.log(`[kavi][${requestId}] model:      ${modelConfig.modelId}`)
+  console.log(`[kavi][${requestId}] stepBudget: ${stepBudget}`)
+  console.log(`[kavi][${requestId}] promptLen:  ${systemPrompt.length} chars`)
+  console.log(
+    `[kavi][${requestId}] messages:   ${standardMessages.length} (${historyLength} user turns)`,
+  )
+  console.log(`[kavi][${requestId}] cartItems:  ${session.cart?.length ?? 0}`)
+  console.log(`[kavi][${requestId}] phase:      ${session.phase}`)
 
   // Stage 3: stream
   const result = streamText({
@@ -183,10 +238,43 @@ Suggested message: ${getDeflectionMessage()}`,
     stopWhen: stepCountIs(stepBudget),
     maxOutputTokens: modelConfig.maxOutputTokens,
     maxRetries: 1,
+    onStepFinish: ({ toolCalls, toolResults, text, usage: stepUsage, finishReason }) => {
+      const toolNames = toolCalls?.map((tc: any) => tc.toolName).join(', ') || 'none'
+      console.log(`[kavi][${requestId}] ── step ─────────────────────────────────`)
+      console.log(`[kavi][${requestId}] finishReason: ${finishReason}`)
+      console.log(`[kavi][${requestId}] text:         ${text?.length ?? 0} chars`)
+      console.log(`[kavi][${requestId}] tools:        [${toolNames}]`)
+      if (toolCalls?.length) {
+        for (const tc of toolCalls) {
+          console.log(
+            `[kavi][${requestId}]   call:     ${tc.toolName}(${JSON.stringify((tc as any).input ?? {}).slice(0, 200)})`,
+          )
+        }
+      }
+      if (toolResults?.length) {
+        for (const tr of toolResults) {
+          const outputStr = JSON.stringify((tr as any).output ?? tr).slice(0, 300)
+          console.log(`[kavi][${requestId}]   result:   ${tr.toolName} → ${outputStr}`)
+        }
+      }
+      console.log(
+        `[kavi][${requestId}] stepTokens:   in=${stepUsage?.inputTokens ?? '?'} out=${stepUsage?.outputTokens ?? '?'}`,
+      )
+    },
     onFinish: async ({ totalUsage }) => {
       await mcpClient.close()
       // Stage 4: telemetry — fire-and-forget, never block the stream
       const usage = extractTokenUsage(totalUsage)
+      const cost = computeCostUsd(usage, modelConfig)
+      const latencyMs = Date.now() - turnStartMs
+      console.log(`[kavi][${requestId}] ── onFinish (${routing.tier}) ─────────────`)
+      console.log(
+        `[kavi][${requestId}] tokens:     in=${usage.inputTokens} out=${usage.outputTokens} cached=${usage.cachedInputTokens}`,
+      )
+      console.log(`[kavi][${requestId}] cost:       $${cost.toFixed(6)} USD`)
+      console.log(
+        `[kavi][${requestId}] latency:    ${latencyMs}ms  cacheHit=${usage.cachedInputTokens > 0}`,
+      )
       emitTurnTelemetry({
         requestId,
         language: normalizedInput.language,
@@ -196,8 +284,8 @@ Suggested message: ${getDeflectionMessage()}`,
         reply: '',
         modelUsed: modelConfig.modelId,
         usage,
-        costUsd: computeCostUsd(usage, modelConfig),
-        latencyMs: Date.now() - turnStartMs,
+        costUsd: cost,
+        latencyMs,
         cacheHit: usage.cachedInputTokens > 0,
       })
     },
