@@ -75,10 +75,14 @@ export default function KaviApp() {
     [phase, cart, recipient, delivery, sender, giftMessage, lastSearchResults],
   )
 
+  // Keep sessionRef in sync synchronously during render, NOT via useEffect.
+  // useEffect fires asynchronously (after paint), so if the user submits a
+  // message in the same render cycle where the cart changed (e.g. clicks
+  // "Add to Cart" then immediately sends a message), body() would read a
+  // stale ref. Assigning during render is safe — we only read this ref from
+  // event callbacks, never during render itself.
   const sessionRef = useRef(session)
-  useEffect(() => {
-    sessionRef.current = session
-  }, [session])
+  sessionRef.current = session
 
   const { messages, sendMessage, status, setMessages } = useChat({
     transport: new DefaultChatTransport({
