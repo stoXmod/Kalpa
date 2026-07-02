@@ -34,6 +34,10 @@ export function ChatThread({
     >
       <div className="max-w-3xl mx-auto px-4 sm:px-5 pt-4 pb-6 flex flex-col gap-3">
         {aiMessages
+          // Deduplicate by ID — AI SDK can produce duplicate IDs on stream
+          // reconnect or when setMessages merges local + server messages.
+          // Keep last occurrence so the most up-to-date state wins.
+          .filter((m, i, arr) => arr.findLastIndex((x) => x.id === m.id) === i)
           .filter((m) => {
             // Hide silent cart-notification messages sent by the UI on behalf
             // of the user. They reach the AI but are invisible in the chat.
