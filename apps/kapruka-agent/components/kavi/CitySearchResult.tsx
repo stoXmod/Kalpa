@@ -28,9 +28,9 @@ export function CitySearchResult({
         Pick the closest area:
       </p>
       <div className="flex flex-wrap gap-2">
-        {cities.map((c) => (
+        {cities.map((c, i) => (
           <button
-            key={c.id}
+            key={c.id || i}
             onClick={() => handle(c)}
             className="flex flex-col items-start gap-0.5 px-3 py-2 transition-all active:scale-[0.97]"
             style={{

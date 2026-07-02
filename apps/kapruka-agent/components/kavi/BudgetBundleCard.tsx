@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { byId, mainImage } from '@/data/catalog'
 import { useKavi } from '@/state/kavi-store'
 import { formatLKR } from '@/lib/format'
+import { ProductDetailPopup } from './ProductDetailPopup'
 
 export function BudgetBundleCard({
   productIds,
@@ -17,6 +19,7 @@ export function BudgetBundleCard({
   label?: string
   budget?: number
 }) {
+  const [openId, setOpenId] = useState<string | null>(null)
   const addToCart = useKavi((s) => s.addToCart)
   const setCartOpen = useKavi((s) => s.setCartOpen)
   const products = productIds.map(byId).filter((p): p is NonNullable<typeof p> => !!p)
@@ -45,13 +48,24 @@ export function BudgetBundleCard({
       <div className="flex flex-col gap-2">
         {products.map((p) => (
           <div key={p.id} className="flex items-center gap-2.5">
-            <img
-              src={mainImage(p)}
-              alt={p.name}
-              draggable={false}
-              className="h-12 w-12 object-cover shrink-0"
+            <button
+              type="button"
+              onClick={() => setOpenId(p.id)}
+              className="relative shrink-0 overflow-hidden group"
               style={{ borderRadius: 6, border: '1px solid var(--color-kavi-line)' }}
-            />
+            >
+              <img
+                src={mainImage(p)}
+                alt={p.name}
+                draggable={false}
+                className="h-12 w-12 object-cover transition-transform group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                <span className="text-[8px] font-bold text-white uppercase tracking-wider">
+                  View
+                </span>
+              </div>
+            </button>
             <span
               className="text-[13px] font-medium line-clamp-2 flex-1"
               style={{ color: 'var(--color-kavi-ink)' }}
@@ -72,22 +86,14 @@ export function BudgetBundleCard({
         className="pt-2.5 flex flex-col gap-1 text-[12px]"
         style={{ borderTop: '1px dashed var(--color-kavi-line)' }}
       >
-        <div className="flex justify-between" style={{ color: 'var(--color-kavi-mute)' }}>
-          <span>Items</span>
-          <span>{formatLKR(itemsTotal)}</span>
-        </div>
-        <div className="flex justify-between" style={{ color: 'var(--color-kavi-mute)' }}>
-          <span>Delivery</span>
-          <span>{formatLKR(deliveryFee)}</span>
-        </div>
         <div
           className="flex justify-between text-[14px] font-bold mt-1"
           style={{ color: 'var(--color-kavi-purple)' }}
         >
           <span>Total</span>
-          <span>{formatLKR(total)}</span>
+          <span>{formatLKR(itemsTotal)}</span>
         </div>
-        {budget !== undefined && total > budget && (
+        {budget !== undefined && itemsTotal > budget && (
           <div
             className="mt-1 text-[12px]"
             style={{
@@ -97,7 +103,7 @@ export function BudgetBundleCard({
               padding: '4px 10px',
             }}
           >
-            ⚠ {formatLKR(total - budget)} over budget
+            ⚠ {formatLKR(itemsTotal - budget)} over budget
           </div>
         )}
       </div>
@@ -114,6 +120,13 @@ export function BudgetBundleCard({
       >
         Add all to cart
       </button>
+
+      {openId && (
+        <ProductDetailPopup
+          product={products.find((p) => p.id === openId)!}
+          onClose={() => setOpenId(null)}
+        />
+      )}
     </div>
   )
 }
