@@ -167,14 +167,14 @@ A full-screen, immersive AI shopping experience named **Kavi** — Kapruka's fri
 | ---------- | ------------------------------------- | ------------------------------------------------------ |
 | Framework  | Next.js 14 (App Router)               | SSR + API routes in one deploy                         |
 | AI SDK     | Vercel AI SDK (`ai`, `@ai-sdk/react`) | Native MCP client + Groq provider, streaming built-in  |
-| LLM        | Groq — `llama-3.3-70b-versatile`      | Fast, low-cost, adequate tool calling                  |
+| LLM        | Groq — `openai/gpt-oss-120b`          | Fast, low-cost, adequate tool calling                  |
 | MCP        | `@ai-sdk/mcp` → `mcp.kapruka.com/mcp` | Auto-discovers all 7 Kapruka tools over HTTP           |
 | Validation | Zod                                   | Runtime request body validation (security requirement) |
 | Styling    | Tailwind CSS                          | Utility-first, fast to iterate                         |
 | Hosting    | Railway                               | Persistent URL, simple deploy                          |
 | Fonts      | Noto Sans Sinhala (Google Fonts)      | Sinhala script rendering                               |
 
-**LLM risk note:** Groq/Llama is cost-effective but has weaker structured tool calling than Claude Sonnet. The most likely failure point is `kapruka_create_order` dropping a required field. Test the full checkout flow in the terminal before building any UI. If checkout breaks consistently, swap to a more reliable model — the $2 cost difference for a hackathon is irrelevant.
+**LLM risk note:** Groq/openai/gpt-oss-120b is cost-effective but has weaker structured tool calling than Claude Sonnet. The most likely failure point is `kapruka_create_order` dropping a required field. Test the full checkout flow in the terminal before building any UI. If checkout breaks consistently, swap to a more reliable model — the $2 cost difference for a hackathon is irrelevant.
 
 **`@ai-sdk/mcp` beta fallback:** If `createMCPClient` HTTP transport fails on Railway, manually define the 7 tools as Vercel AI SDK `tool()` definitions calling the MCP endpoint via `fetch`. Scaffold `lib/kapruka-tools-manual.ts` before deployment as insurance.
 
@@ -1717,7 +1717,7 @@ Removes cold starts entirely. Worth it for the judging window (approximately 1�
 ```bash
 GROQ_API_KEY=gsk_...       # Required
 NODE_ENV=production         # Required for Next.js optimisation
-PORT=3000                   # Railway sets automatically; don't hardcode
+PORT=4137                   # Railway sets automatically; don't hardcode
 ```
 
 ---

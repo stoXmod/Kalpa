@@ -1084,7 +1084,7 @@ export async function POST(req: Request) {
     const tools = await mcpClient.tools()
 
     const result = streamText({
-      model: groq('llama-3.3-70b-versatile'),
+      model: groq('openai/gpt-oss-120b'),
       system: buildSystemPrompt(session),
       messages: await convertToModelMessages(messages),
       tools,

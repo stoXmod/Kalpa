@@ -4,7 +4,7 @@ import { useKavi } from '@/state/kavi-store'
 import { LanguageSelector } from './LanguageSelector'
 import { t } from '@/data/i18n'
 
-export function AgentHeader() {
+export function AgentHeader({ onReset }: { onReset?: () => void }) {
   const [mounted, setMounted] = useState(false)
   useEffect(() => {
     setMounted(true)
@@ -19,7 +19,13 @@ export function AgentHeader() {
 
   const count = cart.reduce((n, c) => n + c.qty, 0)
 
+  const handleReset = () => {
+    if (onReset) onReset()
+    else reset()
+  }
+
   const phasePillText: Record<typeof phase, string> = {
+    // ... rest of component
     browsing: tr.phaseBrowsing,
     cart: tr.phaseCart,
     delivery: tr.phaseDelivery,
@@ -55,7 +61,7 @@ export function AgentHeader() {
       <div className="flex items-center gap-1 sm:gap-2">
         <LanguageSelector />
         <button
-          onClick={reset}
+          onClick={handleReset}
           className="inline-flex items-center justify-center sm:gap-1 sm:px-2 h-11 w-11 sm:w-auto sm:min-w-11 text-white/70 hover:text-white text-xs"
           aria-label={tr.startOver}
           title={tr.startOver}

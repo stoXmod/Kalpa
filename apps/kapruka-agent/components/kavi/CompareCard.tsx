@@ -6,11 +6,18 @@ import { formatMoney } from '@/lib/format'
 import { t } from '@/data/i18n'
 import { CompareDetailPopup } from './CompareDetailPopup'
 
-export function CompareCard({ ids }: { ids: [string, string] }) {
+export function CompareCard({
+  ids,
+  onSendMessage,
+}: {
+  ids: [string, string]
+  onSendMessage?: (text: string) => void
+}) {
   const a = byId(ids[0])
   const b = byId(ids[1])
   const lang = useKavi((s) => s.language)
   const addToCart = useKavi((s) => s.addToCart)
+  const setCartOpen = useKavi((s) => s.setCartOpen)
   const tr = t[lang]
   const [open, setOpen] = useState(false)
   if (!a || !b) return null
@@ -93,7 +100,11 @@ export function CompareCard({ ids }: { ids: [string, string] }) {
           </div>
         )}
         <button
-          onClick={() => addToCart(p.id)}
+          onClick={() => {
+            addToCart(p.id)
+            setCartOpen(true)
+            onSendMessage?.(`__cart__:I've added the ${p.name} to my cart.`)
+          }}
           disabled={!p.in_stock}
           className="mt-auto h-9 text-[12px] font-bold disabled:opacity-40"
           style={{

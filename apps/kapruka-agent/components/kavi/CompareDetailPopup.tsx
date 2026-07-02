@@ -114,7 +114,6 @@ export function CompareDetailPopup({
             onClick={() => {
               addToCart(p.id)
               onClose()
-              setCartOpen(true)
             }}
             disabled={!p.in_stock}
             className="mt-auto w-full h-9 text-[12px] font-bold disabled:opacity-40"

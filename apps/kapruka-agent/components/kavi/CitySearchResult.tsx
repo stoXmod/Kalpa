@@ -1,25 +1,33 @@
-import { sendUserMessage } from './send'
-
-type City = { id: string; label: string; aliases: string[] }
+// MCP returns { name, aliases } — component also accepts legacy { label, aliases } shape
+type City = {
+  id?: string
+  // MCP canonical field
+  name?: string
+  // legacy / fallback field
+  label?: string
+  aliases?: string[]
+}
 
 const DEFAULT_CITIES: City[] = [
-  { id: 'col-01', label: 'Colombo 01', aliases: ['Fort', 'Pettah'] },
-  { id: 'col-02', label: 'Colombo 02', aliases: ['Slave Island'] },
-  { id: 'col-03', label: 'Colombo 03', aliases: ['Kollupitiya'] },
-  { id: 'col-04', label: 'Colombo 04', aliases: ['Bambalapitiya'] },
-  { id: 'col-05', label: 'Colombo 05', aliases: ['Havelock Town', 'Kirulapone'] },
+  { id: 'col-01', name: 'Colombo 01', aliases: ['Fort', 'Pettah'] },
+  { id: 'col-02', name: 'Colombo 02', aliases: ['Slave Island'] },
+  { id: 'col-03', name: 'Colombo 03', aliases: ['Kollupitiya'] },
+  { id: 'col-04', name: 'Colombo 04', aliases: ['Bambalapitiya'] },
+  { id: 'col-05', name: 'Colombo 05', aliases: ['Havelock Town', 'Kirulapone'] },
 ]
 
 export function CitySearchResult({
   cities = DEFAULT_CITIES,
-  onCitySelect,
+  onSendMessage,
 }: {
   cities?: City[]
-  onCitySelect?: (id: string, label: string) => void
+  onSendMessage?: (text: string) => void
 }) {
+  const displayName = (c: City) => c.name ?? c.label ?? ''
+
   const handle = (c: City) => {
-    if (onCitySelect) onCitySelect(c.id, c.label)
-    else sendUserMessage(`Deliver to ${c.label}`)
+    const city = displayName(c)
+    if (city) onSendMessage?.(`Deliver to ${city}`)
   }
 
   return (
@@ -31,9 +39,9 @@ export function CitySearchResult({
         Pick the closest area:
       </p>
       <div className="flex flex-wrap gap-2">
-        {cities.map((c) => (
+        {cities.map((c, i) => (
           <button
-            key={c.id}
+            key={c.id ?? i}
             onClick={() => handle(c)}
             className="flex flex-col items-start gap-0.5 px-3 py-2 transition-all active:scale-[0.97]"
             style={{
@@ -43,10 +51,15 @@ export function CitySearchResult({
               color: '#402970',
             }}
           >
-            <span className="text-[13px] font-semibold leading-tight">{c.label}</span>
-            <span className="text-[10px] leading-tight" style={{ color: 'var(--color-kavi-mute)' }}>
-              {c.aliases.join(' · ')}
-            </span>
+            <span className="text-[13px] font-semibold leading-tight">{displayName(c)}</span>
+            {c.aliases && c.aliases.length > 0 && (
+              <span
+                className="text-[10px] leading-tight"
+                style={{ color: 'var(--color-kavi-mute)' }}
+              >
+                {c.aliases.join(' · ')}
+              </span>
+            )}
           </button>
         ))}
       </div>

@@ -4,7 +4,15 @@ import { byId } from '@/data/catalog'
 import { ProductCard } from './ProductCard'
 import { ProductDetailPopup } from './ProductDetailPopup'
 
-export function ProductCarousel({ ids }: { ids: string[] }) {
+export function ProductCarousel({
+  ids,
+  singleProduct = false,
+  onAddToCart,
+}: {
+  ids: string[]
+  singleProduct?: boolean
+  onAddToCart?: (productName: string) => void
+}) {
   const [openId, setOpenId] = useState<string | null>(null)
   const products = ids.map(byId).filter((p): p is NonNullable<typeof p> => !!p)
   const scrollerRef = useRef<HTMLDivElement | null>(null)
@@ -13,14 +21,14 @@ export function ProductCarousel({ ids }: { ids: string[] }) {
 
   const update = () => {
     const el = scrollerRef.current
-    if (!el) return
+    if (!el || singleProduct) return
     setCanPrev(el.scrollLeft > 4)
     setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 4)
   }
 
   useEffect(() => {
     const el = scrollerRef.current
-    if (!el) return
+    if (!el || singleProduct) return
     update()
     el.addEventListener('scroll', update, { passive: true })
     const ro = new ResizeObserver(update)
@@ -29,10 +37,11 @@ export function ProductCarousel({ ids }: { ids: string[] }) {
       el.removeEventListener('scroll', update)
       ro.disconnect()
     }
-  }, [ids.length])
+  }, [ids.length, singleProduct])
 
   // Mouse drag-to-swipe (touch swipe already works natively)
   useEffect(() => {
+    if (singleProduct) return
     const el = scrollerRef.current
     if (!el) return
     let isDown = false
@@ -75,7 +84,7 @@ export function ProductCarousel({ ids }: { ids: string[] }) {
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
     }
-  }, [])
+  }, [singleProduct])
 
   const scrollBy = (dir: 1 | -1) => {
     const el = scrollerRef.current
@@ -86,6 +95,21 @@ export function ProductCarousel({ ids }: { ids: string[] }) {
 
   const arrowBase =
     'absolute top-1/2 -translate-y-1/2 z-10 h-9 w-9 rounded-full bg-white shadow-[var(--shadow-kavi-hover)] flex items-center justify-center transition-opacity hidden sm:flex'
+
+  if (singleProduct && products[0]) {
+    return (
+      <>
+        <div className="max-w-[200px]">
+          <ProductCard
+            product={products[0]}
+            onOpen={() => setOpenId(products[0].id)}
+            onAddToCart={onAddToCart}
+          />
+        </div>
+        {openId && <ProductDetailPopup product={byId(openId)!} onClose={() => setOpenId(null)} />}
+      </>
+    )
+  }
 
   return (
     <>
@@ -124,7 +148,12 @@ export function ProductCarousel({ ids }: { ids: string[] }) {
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
           {products.map((p) => (
-            <ProductCard key={p.id} product={p} onOpen={() => setOpenId(p.id)} />
+            <ProductCard
+              key={p.id}
+              product={p}
+              onOpen={() => setOpenId(p.id)}
+              onAddToCart={onAddToCart}
+            />
           ))}
         </div>
       </div>

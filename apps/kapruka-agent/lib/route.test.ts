@@ -1,0 +1,139 @@
+import { expect, test, describe, mock, beforeAll, afterAll } from 'bun:test'
+
+// Control variables for per-test mock behavior — read by the closures below
+let rateLimitEnabled = true
+let offTopic = false
+
+// Mocks are set up inside beforeAll (not top-level) so they don't pollute
+// the shared module registry when Bun evaluates other test files.
+describe('POST /api/chat route', () => {
+  let POST: (req: Request) => Promise<Response>
+
+  beforeAll(async () => {
+    mock.module('ai', () => ({
+      streamText: (_opts: any) => ({
+        toUIMessageStreamResponse: (_cfg?: any) =>
+          new Response(
+            new ReadableStream({
+              start: (c) => {
+                c.enqueue(new TextEncoder().encode('0:"hi"\n'))
+                c.close()
+              },
+            }),
+            { headers: { 'Content-Type': 'text/event-stream' } },
+          ),
+      }),
+      stepCountIs: (n: number) => ({ type: 'stepCount', value: n }),
+      convertToModelMessages: async (msgs: any[]) => msgs,
+    }))
+
+    mock.module('@ai-sdk/groq', () => ({
+      groq: (_m: string) => ({ modelId: 'llama-3.3-70b-versatile' }),
+    }))
+
+    mock.module('@kapruka/mcp-client', () => ({
+      connectToKaprukaMcp: async () => ({
+        tools: async () => ({ kapruka_search_products: {} }),
+        close: async () => {},
+      }),
+    }))
+
+    mock.module('@kapruka/security', () => ({
+      checkRateLimit: (_ip: string) => rateLimitEnabled,
+      isLikelyOffTopic: (_text: string) => offTopic,
+      getDeflectionMessage: () => 'Please stay on topic.',
+      sanitizeMessagesForApi: (msgs: any[]) => msgs,
+      sanitizeSessionForApi: (s: any) => s,
+      sanitiseForPrompt: (s: string) => s,
+      hasSinhala: () => false,
+    }))
+
+    mock.module('@kapruka/agent-persona', () => ({
+      buildSystemPrompt: () => 'You are Kavi.',
+      buildStableSystemPrompt: () => 'You are Kavi.',
+      buildVolatileSuffix: () => 'Session state.',
+    }))
+
+    mock.module('@kapruka/types', () => ({
+      SessionSchema: { parse: (s: any) => s },
+    }))
+
+    const mod = await import('../app/api/chat/route')
+    POST = mod.POST
+  })
+
+  afterAll(() => {
+    mock.restore()
+  })
+
+  const makeRequest = (body: object, ip = '127.0.0.1') =>
+    new Request('http://localhost:4137/api/chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
+      body: JSON.stringify(body),
+    })
+
+  const validBody = {
+    session: {
+      phase: 'browsing',
+      cart: [],
+      recipient: null,
+      delivery: null,
+      sender: null,
+      gift_message: null,
+      last_search_results: [],
+    },
+    messages: [{ role: 'user', content: 'I need a birthday cake for my girlfriend', id: 'msg-1' }],
+  }
+
+  test('returns 200 with streaming response for valid request', async () => {
+    rateLimitEnabled = true
+    offTopic = false
+    const res = await POST(makeRequest(validBody))
+    expect(res.status).toBe(200)
+  })
+
+  test('returns 429 when rate limited', async () => {
+    rateLimitEnabled = false
+    const res = await POST(makeRequest(validBody, '10.0.0.1'))
+    expect(res.status).toBe(429)
+    rateLimitEnabled = true
+  })
+
+  test('returns 500 on malformed JSON body', async () => {
+    const req = new Request('http://localhost:4137/api/chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': '127.0.0.1' },
+      body: 'not json{{{',
+    })
+    const res = await POST(req)
+    expect(res.status).toBe(500)
+  })
+
+  test('returns 200 for off-topic message (deflection stream)', async () => {
+    rateLimitEnabled = true
+    offTopic = true
+    const res = await POST(makeRequest(validBody))
+    expect(res.status).toBe(200)
+    offTopic = false
+  })
+
+  test('includes system prompt and tools in streamText call', async () => {
+    rateLimitEnabled = true
+    offTopic = false
+    let capturedOpts: any = null
+    mock.module('ai', () => ({
+      streamText: (opts: any) => {
+        capturedOpts = opts
+        return { toUIMessageStreamResponse: () => new Response('ok') }
+      },
+      stepCountIs: (n: number) => ({ type: 'stepCount', value: n }),
+      convertToModelMessages: async (msgs: any[]) => msgs,
+    }))
+
+    const { POST: POST2 } = await import('../app/api/chat/route')
+    await POST2(makeRequest(validBody))
+    expect(typeof capturedOpts?.system).toBe('string')
+    expect(capturedOpts?.tools).toBeDefined()
+  })
+})

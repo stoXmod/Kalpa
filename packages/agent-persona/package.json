@@ -7,7 +7,6 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@kapruka/types": "*",
-    "@kapruka/session": "*"
+    "@kapruka/types": "*"
   }
 }

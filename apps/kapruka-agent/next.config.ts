@@ -1,6 +1,12 @@
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
+  transpilePackages: [
+    '@kapruka/agent-persona',
+    '@kapruka/mcp-client',
+    '@kapruka/security',
+    '@kapruka/types',
+  ],
   async headers() {
     return [
       {
@@ -8,16 +14,8 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: 'Content-Security-Policy',
-            value: [
-              "default-src 'self'",
-              "script-src 'self' 'unsafe-eval' 'unsafe-inline'",
-              "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' https://www.kapruka.com data:",
-              "font-src 'self' https://fonts.gstatic.com",
-              "connect-src 'self' https://mcp.kapruka.com https://api.groq.com",
-              "frame-ancestors 'none'",
-              'upgrade-insecure-requests',
-            ].join('; '),
+            value:
+              "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://www.kapruka.com https://static2.kapruka.com https://partnercentral.kapruka.com https://images.unsplash.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://api.groq.com https://mcp.kapruka.com;",
           },
           {
             key: 'X-Frame-Options',

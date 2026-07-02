@@ -1,8 +1,10 @@
-export function formatLKR(n: number): string {
+export function formatLKR(n: number | undefined | null): string {
+  if (n == null || isNaN(n)) return ''
   return `LKR ${n.toLocaleString('en-US')}`
 }
 
-export function formatMoney(m: { amount: number; currency: string }): string {
+export function formatMoney(m: { amount: number; currency: string } | undefined | null): string {
+  if (!m || m.amount == null || isNaN(m.amount)) return ''
   return `${m.currency} ${m.amount.toLocaleString('en-US')}`
 }
 

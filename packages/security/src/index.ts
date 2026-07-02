@@ -1,74 +1,87 @@
-// ── Sanitisation ─────────────────────────────────────────────────────────────
+/**
+ * Security utilities for Kalpa AI Shopping Agent.
+ */
 
-export const sanitiseForPrompt = (s: string): string =>
-  s
-    .slice(0, 500)
-    .replace(/[`\\${}]/g, '')
-    .replace(/#{2,}/g, '')
-    .replace(/<[^>]*>/g, '')
-    .replace(/\binstructions?\b.*$/gim, '')
-    .trim()
-    .slice(0, 200)
+import type { ShoppingSession } from '@kapruka/types'
 
-// ── Rate Limiting ────────────────────────────────────────────────────────────
+// Pure functions live in core.ts so tests can import them without hitting the
+// package-level mock that route.test.ts installs on '@kapruka/security'.
+export { sanitiseForPrompt, sanitizeMessagesForApi, isLikelyOffTopic, hasSinhala } from './core'
 
-const ipCounts = new Map<string, { count: number; resetAt: number }>()
+export function sanitizeSessionForApi(session: any): Partial<ShoppingSession> {
+  if (!session) return {}
 
-export function checkRateLimit(ip: string, limit = 20): boolean {
+  return {
+    ...session,
+    last_search_results: (session.last_search_results || []).slice(0, 3).map((p: any) => ({
+      id: p.id,
+      name: p.name,
+      price: p.price,
+      in_stock: p.in_stock,
+      image_url: null,
+    })),
+    cart: (session.cart || []).map((item: any) => ({
+      ...item,
+      product: {
+        id: item.product?.id,
+        name: item.product?.name,
+        summary: item.product?.summary,
+        price: item.product?.price,
+        in_stock: item.product?.in_stock,
+        stock_level: item.product?.stock_level,
+        category: item.product?.category,
+        image_url: null,
+      },
+      icing_text: item.icing_text?.slice(0, 100) || null,
+    })),
+    gift_message: session.gift_message?.slice(0, 300) || null,
+    recipient: session.recipient
+      ? {
+          name: session.recipient.name?.slice(0, 80),
+          phone: session.recipient.phone?.slice(0, 20),
+        }
+      : null,
+    delivery: session.delivery
+      ? {
+          address: session.delivery.address?.slice(0, 200),
+          city: session.delivery.city?.slice(0, 80),
+          date: session.delivery.date,
+          location_type: session.delivery.location_type,
+          instructions: session.delivery.instructions?.slice(0, 200),
+        }
+      : null,
+    sender: session.sender
+      ? {
+          name: session.sender.name?.slice(0, 80),
+          anonymous: !!session.sender.anonymous,
+        }
+      : null,
+  }
+}
+
+const rateLimitMap = new Map<string, { count: number; reset: number }>()
+
+export function checkRateLimit(ip: string, limit = 20, windowMs = 60000): boolean {
   const now = Date.now()
-  const entry = ipCounts.get(ip)
-  if (!entry || entry.resetAt <= now) {
-    ipCounts.set(ip, { count: 1, resetAt: now + 60_000 })
+  const entry = rateLimitMap.get(ip)
+
+  if (!entry || now > entry.reset) {
+    rateLimitMap.set(ip, { count: 1, reset: now + windowMs })
     return true
   }
+
   if (entry.count >= limit) return false
   entry.count++
   return true
 }
 
-// ── Topic Guard ──────────────────────────────────────────────────────────────
-
-const OFF_TOPIC_PATTERNS: RegExp[] = [
-  /(?:solve|calculate|compute|what\s+is)\s+.{0,20}[\d\+\-\*\/\^=]/i,
-  /(?:integral|derivative|matrix|quadratic|algebra|calculus)/i,
-  /(?:who|what)\s+is\s+the\s+(?:president|prime\s+minister|king|queen)/i,
-  /write\s+(?:me\s+)?(?:a\s+)?(?:poem|essay|story|novel|code|script|program)/i,
-  /(?:debug|fix|refactor)\s+(?:this\s+)?(?:code|function|bug)/i,
-]
-
-// Competitors are a hard deflection
-const COMPETITOR_PATTERNS: RegExp[] = [/(?:amazon|ebay|aliexpress|daraz|shopify|walmart|lazada)/i]
-
-const SHOPPING_SIGNALS: RegExp[] = [
-  /(?:buy|order|find|search|show|deliver|cart|price|gift|cake|flower|chocolate)/i,
-  /kapruka/i,
-  /(?:lkr|rupee|rs\.)/i,
-  /(?:colombo|kandy|galle|jaffna|negombo|kurunegala|matara)/i,
-  /(?:birthday|anniversary|father|mother|wedding|valentine)/i,
-]
-
-export function isLikelyOffTopic(message: string): boolean {
-  if (!message?.trim() || message.trim().length < 3) return false
-
-  // 1. Hard off-topic check (Competitors)
-  if (COMPETITOR_PATTERNS.some((p) => p.test(message))) return true
-
-  // 2. Soft off-topic check (Math, Coding, Politics)
-  // Only deflect if no shopping intent is present
-  const hasSoftOffTopic = OFF_TOPIC_PATTERNS.some((p) => p.test(message))
-  if (hasSoftOffTopic) {
-    return !SHOPPING_SIGNALS.some((p) => p.test(message))
-  }
-
-  return false
-}
-
 const DEFLECTIONS = [
-  "That's a bit outside my lane! I'm Kavi, Kapruka's shopping guide. What can I help you find today? 🛒",
-  "Maths and I don't get along — but finding the perfect gift? That I can do. What are you looking for?",
-  "I'll leave that to the experts! My speciality is helping you shop on Kapruka. What do you need?",
-  'Good question, but beyond my wishing-tree powers 😄 Ask me about products, delivery, or orders instead!',
+  "I'm here to help you find the perfect gifts on Kapruka. I can't help with that, but I can find you a beautiful cake or some fresh flowers!",
+  "I'm Kavi, your Kapruka shopping guide. I'm afraid I only know about cakes, flowers, and gifts. Would you like to see our latest hampers?",
+  "That sounds interesting, but my roots are firmly planted in Kapruka's wishing tree. I'm here to help you shop — what can I find for you today?",
+  "I'm specialized in helping you shop on Kapruka. I don't have information on that topic, but I can help you track an order or find a birthday gift!",
 ]
 
-export const getDeflectionMessage = (): string =>
-  DEFLECTIONS[Math.floor(Math.random() * DEFLECTIONS.length)]
+export function getDeflectionMessage(): string {
+  return DEFLECTIONS[Math.floor(Math.random() * DEFLECTIONS.length)]
+}

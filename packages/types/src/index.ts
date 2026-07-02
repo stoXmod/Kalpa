@@ -1,300 +1,328 @@
 import { z } from 'zod'
 
-// ── MCP Response Shapes ──────────────────────────────────────────────────────
+// --- Money & Catalog Types ---
 
-export interface KaprukaPrice {
-  amount: number
-  currency: string
-}
+export const MoneySchema = z.object({
+  amount: z.number(),
+  currency: z.string(),
+})
 
-export interface KaprukaCategory {
-  id?: string
-  name: string
-  slug?: string
-  path?: string
-  url?: string
-  children?: KaprukaCategory[]
-}
+export type Money = z.infer<typeof MoneySchema>
 
-export interface KaprukaSearchResult {
-  id: string
-  name: string
-  summary: string | null
-  price: KaprukaPrice
-  compare_at_price: KaprukaPrice | null
-  in_stock: boolean
-  stock_level: 'in_stock' | 'low' | 'out_of_stock' | string
-  image_url: string | null
-  category: KaprukaCategory
-  rating: number | null
-  ships_internationally: boolean
-  url: string
-}
+export type StockLevel = 'low' | 'medium' | 'high'
 
-export interface KaprukaSearchResponse {
-  results: KaprukaSearchResult[]
-  total_results: number
-  next_cursor: string | null
-  applied_filters: Record<string, any>
-}
+export const ProductVariantSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  sku: z.string(),
+  price: MoneySchema,
+  in_stock: z.boolean(),
+  stock_level: z.enum(['low', 'medium', 'high', '']),
+  attributes: z.record(z.string().optional()),
+})
 
-export interface KaprukaProductAttribute {
-  type: string
-  subtype?: string
-  weight?: string
-  vendor?: string
-  [key: string]: any
-}
+export type ProductVariant = z.infer<typeof ProductVariantSchema>
 
-export interface KaprukaVariant {
-  id: string
-  name: string
-  sku: string
-  price: KaprukaPrice
-  in_stock: boolean
-  stock_level: string
-  attributes: Record<string, any>
-}
+export const ProductCategorySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  slug: z.string(),
+  path: z.string().optional(),
+})
 
-export interface KaprukaProduct {
-  id: string
-  name: string
-  description: string
-  description_format: 'html' | 'plain' | string
-  summary: string | null
-  price: KaprukaPrice
-  compare_at_price: KaprukaPrice | null
-  in_stock: boolean
-  stock_level: string
-  category: KaprukaCategory
-  variants: KaprukaVariant[]
-  images: string[]
-  attributes: KaprukaProductAttribute
-  shipping: {
-    ships_from: string
-    ships_internationally: boolean
-    restricted_countries: string[]
-  }
-  rating: number | null
-  url: string
-}
+export const ProductSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string(),
+  description_format: z.string().default('plain'),
+  summary: z.string(),
+  price: MoneySchema,
+  compare_at_price: MoneySchema.nullable(),
+  in_stock: z.boolean(),
+  stock_level: z.string(),
+  category: ProductCategorySchema,
+  variants: z.array(ProductVariantSchema),
+  images: z.array(z.string()),
+  attributes: z.object({
+    type: z.string(),
+    subtype: z.string(),
+    weight: z.string(),
+    vendor: z.string(),
+  }),
+  shipping: z.object({
+    ships_from: z.string(),
+    ships_internationally: z.boolean(),
+    restricted_countries: z.array(z.string()),
+  }),
+  rating: z.number().nullable(),
+  url: z.string(),
+})
 
-export interface KaprukaCategoriesResponse {
-  categories: KaprukaCategory[]
-}
+export type Product = z.infer<typeof ProductSchema>
 
-export interface KaprukaCity {
-  name: string
-  aliases: string[]
-}
+export const SearchResultSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  summary: z.string(),
+  price: MoneySchema,
+  compare_at_price: MoneySchema.nullable().optional(),
+  in_stock: z.boolean(),
+  stock_level: z.string(),
+  image_url: z.string().nullable().optional(),
+  category: z.object({
+    id: z.string(),
+    name: z.string(),
+    slug: z.string(),
+  }),
+  url: z.string().optional(),
+})
 
-export interface KaprukaDeliveryCitiesResponse {
-  cities: KaprukaCity[]
-  total_matched: number
-  showing: number
-}
+export type SearchResult = z.infer<typeof SearchResultSchema>
 
-export interface KaprukaDeliveryCheckResponse {
-  city: string
-  now: string
-  checked_date: string
-  available: boolean
-  rate: number
-  currency: string
-  reason: string | null
-  next_available_date: string | null
-  perishable_warning: string | null
-}
+// --- Session Types ---
 
-export interface KaprukaCreateOrderResponse {
-  checkout_url: string
-  order_ref: string
-  summary: {
-    items_total: number
-    delivery_fee: number
-    addons_total: number
-    grand_total: number
-    currency: string
-  }
-  expires_at: string
-}
+export const CartItemSchema = z.object({
+  product: SearchResultSchema,
+  quantity: z.number().int().min(1).max(99),
+  delivery_confirmed: z.boolean().default(false),
+  icing_text: z.string().max(120).optional().nullable(),
+})
 
-export interface KaprukaTrackOrderResponse {
-  order_number: string
-  pnref: string
-  status: string
-  status_display: string
-  order_date: string
-  delivery_date: string
-  shipped_date: string | null
-  amount: string
-  payment_method: string
-  comments: string | null
-  recipient: {
-    name: string
-    phone: string
-    address: string
-    city: string
-  }
-  greeting_message: string | null
-  special_instructions: string | null
-  progress: Array<{
-    step: string
-    timestamp: string
-  }>
-  live_tracking_available: boolean
-  has_delivery_video: boolean
-  has_delivery_photo: boolean
-  items: Array<{
-    product_id: string
-    name: string
-    quantity: number
-    selling_price: number
-  }>
-}
+export type CartItem = z.infer<typeof CartItemSchema>
 
-// ── Session & Application State ──────────────────────────────────────────────
+export const RecipientDetailsSchema = z.object({
+  name: z.string().min(1).max(80),
+  // Phone is collected after name — allow partial recipient objects mid-flow.
+  phone: z.string().min(7).max(30).optional().nullable(),
+})
+
+export type RecipientDetails = z.infer<typeof RecipientDetailsSchema>
+
+export const DeliveryInfoSchema = z.object({
+  address: z.string().min(3).max(250).optional().nullable(),
+  city: z.string().min(1).max(100).optional().nullable(),
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD')
+    .optional()
+    .nullable(),
+  location_type: z
+    .enum(['house', 'apartment', 'office', 'other'])
+    .default('house')
+    .optional()
+    .nullable(),
+  instructions: z.string().max(250).optional().nullable(),
+  rate_lkr: z.number().positive().optional().nullable(),
+  perishable_warning: z.string().optional().nullable(),
+  next_available_date: z.string().optional().nullable(),
+})
+
+export type DeliveryInfo = z.infer<typeof DeliveryInfoSchema>
+
+export const SenderDetailsSchema = z.object({
+  name: z.string().min(1).max(80),
+  anonymous: z.boolean().default(false),
+  email: z.string().email().optional().nullable(),
+})
+
+export type SenderDetails = z.infer<typeof SenderDetailsSchema>
 
 export type CheckoutPhase =
   | 'browsing'
   | 'cart'
   | 'delivery'
-  | 'recipient'
   | 'sender'
   | 'gift'
   | 'confirm'
   | 'ordered'
-
-export interface CartItem {
-  product: KaprukaSearchResult
-  quantity: number
-  icing_text?: string
-  delivery_confirmed: boolean
-}
-
-export interface RecipientDetails {
-  name: string
-  phone: string
-}
-
-export interface DeliveryInfo {
-  address: string
-  city: string
-  date: string
-  location_type: 'house' | 'apartment' | 'office' | 'other'
-  instructions?: string
-  rate_lkr?: number
-}
-
-export interface SenderDetails {
-  name: string
-  anonymous: boolean
-}
-
-export interface ShoppingSession {
-  phase: CheckoutPhase
-  cart: CartItem[]
-  recipient: RecipientDetails | null
-  delivery: DeliveryInfo | null
-  sender: SenderDetails | null
-  gift_message: string | null
-  last_search_results: KaprukaSearchResult[]
-}
-
-// ── Zod Schemas ─────────────────────────────────────────────────────────────
-
-export const PriceSchema = z.object({
-  amount: z.number(),
-  currency: z.string(),
-})
-
-export const CategorySchema = z.object({
-  id: z.string().optional(),
-  name: z.string(),
-  slug: z.string().optional(),
-  path: z.string().optional(),
-  url: z.string().url().optional(),
-})
-
-export const SearchResultSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  summary: z.string().nullable(),
-  price: PriceSchema,
-  compare_at_price: PriceSchema.nullable(),
-  in_stock: z.boolean(),
-  stock_level: z.string(),
-  image_url: z.string().nullable(),
-  category: CategorySchema,
-  rating: z.number().nullable(),
-  ships_internationally: z.boolean(),
-  url: z.string().url(),
-})
-
-export const CartItemSchema = z.object({
-  product: SearchResultSchema,
-  quantity: z.number().min(1).max(99),
-  icing_text: z.string().max(120).optional(),
-  delivery_confirmed: z.boolean(),
-})
-
-export const RecipientSchema = z.object({
-  name: z.string().min(1).max(80),
-  phone: z.string().min(1),
-})
-
-export const DeliverySchema = z.object({
-  address: z.string().min(3),
-  city: z.string().min(1),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  location_type: z.enum(['house', 'apartment', 'office', 'other']),
-  instructions: z.string().max(250).optional(),
-  rate_lkr: z.number().optional(),
-})
-
-export const SenderSchema = z.object({
-  name: z.string().min(1).max(80),
-  anonymous: z.boolean(),
-})
+  | 'error'
 
 export const SessionSchema = z.object({
-  phase: z.enum([
-    'browsing',
-    'cart',
-    'delivery',
-    'recipient',
-    'sender',
-    'gift',
-    'confirm',
-    'ordered',
-  ]),
-  cart: z.array(CartItemSchema),
-  recipient: RecipientSchema.nullable(),
-  delivery: DeliverySchema.nullable(),
-  sender: SenderSchema.nullable(),
-  gift_message: z.string().max(300).nullable(),
-  last_search_results: z.array(SearchResultSchema).max(10),
+  phase: z
+    .enum(['browsing', 'cart', 'delivery', 'sender', 'gift', 'confirm', 'ordered', 'error'])
+    .default('browsing'),
+  cart: z.array(CartItemSchema).max(20).default([]),
+  recipient: RecipientDetailsSchema.nullable().optional(),
+  delivery: DeliveryInfoSchema.nullable().optional(),
+  sender: SenderDetailsSchema.nullable().optional(),
+  gift_message: z.string().max(300).nullable().optional(),
+  last_search_results: z.array(z.any()).max(5).default([]),
+  order_number: z.string().max(50).optional().nullable(),
+  last_order_attempt_at: z.number().optional().nullable(),
 })
 
-export const MessageRoleSchema = z.enum(['user', 'assistant'])
+export type ShoppingSession = z.infer<typeof SessionSchema>
 
-export const MessageSchema = z.object({
-  id: z.string(),
-  role: MessageRoleSchema,
-  content: z.string().optional(),
-  parts: z.array(z.any()).optional(),
+// --- Message Types ---
+
+export const MessageRoleSchema = z.enum(['user', 'assistant', 'system'])
+
+const MessagePartSchema = z.object({
+  type: z.literal('text'),
+  text: z.string().max(2000),
 })
 
-export const MessagesSchema = z.array(z.any())
+export const MessageSchema = z
+  .object({
+    role: MessageRoleSchema,
+    id: z.string().optional(),
+    parts: z.array(MessagePartSchema).max(10).optional(),
+    content: z.string().max(2000).optional(),
+  })
+  .passthrough()
 
-// ── Factory ──────────────────────────────────────────────────────────────────
+export type Message = z.infer<typeof MessageSchema>
+export const MessagesSchema = z.array(MessageSchema).max(50)
 
-export const createEmptySession = (): ShoppingSession => ({
-  phase: 'browsing',
-  cart: [],
-  recipient: null,
-  delivery: null,
-  sender: null,
-  gift_message: null,
-  last_search_results: [],
+// --- MCP Tool Response Interfaces ---
+
+export const KaprukaSearchResultSchema = SearchResultSchema
+
+export type KaprukaSearchResult = z.infer<typeof KaprukaSearchResultSchema>
+
+export const KaprukaSearchResponseSchema = z.object({
+  results: z.array(KaprukaSearchResultSchema),
+  next_cursor: z.string().nullable(),
+  applied_filters: z.object({
+    q: z.string(),
+    limit: z.number(),
+    in_stock_only: z.boolean(),
+  }),
 })
+
+export type KaprukaSearchResponse = z.infer<typeof KaprukaSearchResponseSchema>
+
+export const KaprukaDeliveryCheckResponseSchema = z.object({
+  city: z.string(),
+  now: z.string(),
+  checked_date: z.string(),
+  available: z.boolean(),
+  rate: z.number(),
+  currency: z.literal('LKR'),
+  reason: z.string().nullable(),
+  next_available_date: z.string().nullable(),
+  perishable_warning: z.string().nullable(),
+})
+
+export type KaprukaDeliveryCheckResponse = z.infer<typeof KaprukaDeliveryCheckResponseSchema>
+
+export const KaprukaCreateOrderResponseSchema = z.object({
+  checkout_url: z.string().url(),
+  order_ref: z.string(),
+  summary: z.object({
+    items_total: z.number(),
+    delivery_fee: z.number(),
+    addons_total: z.number(),
+    grand_total: z.number(),
+    currency: z.string(),
+  }),
+  expires_at: z.string(),
+})
+
+export type KaprukaCreateOrderResponse = z.infer<typeof KaprukaCreateOrderResponseSchema>
+
+export const KaprukaTrackOrderResponseSchema = z.object({
+  order_number: z.string(),
+  pnref: z.string(),
+  status: z.string(),
+  status_display: z.string(),
+  order_date: z.string(),
+  delivery_date: z.string(),
+  shipped_date: z.string().nullable(),
+  amount: z.string(),
+  payment_method: z.string(),
+  comments: z.string().nullable(),
+  recipient: z.object({
+    name: z.string(),
+    phone: z.string(),
+    address: z.string(),
+    city: z.string(),
+  }),
+  greeting_message: z.string().nullable(),
+  special_instructions: z.string().nullable(),
+  progress: z.array(z.object({ step: z.string(), timestamp: z.string() })),
+  live_tracking_available: z.boolean(),
+  has_delivery_video: z.boolean(),
+  has_delivery_photo: z.boolean(),
+  items: z.array(
+    z.object({
+      product_id: z.string(),
+      name: z.string(),
+      quantity: z.number(),
+      selling_price: z.number(),
+    }),
+  ),
+})
+
+export type KaprukaTrackOrderResponse = z.infer<typeof KaprukaTrackOrderResponseSchema>
+
+// --- Tiered Model Routing Types ---
+
+export type Lang = 'en' | 'si' | 'ta'
+export type Language = Lang
+export type Script = 'unicode' | 'romanized' | 'mixed'
+export type Tier = 'SIMPLE' | 'STANDARD' | 'COMPLEX'
+
+export interface NormalizedInput {
+  raw: string
+  language: Language
+  languageConfidence: number // 0..1
+  script: Script
+  normalizedText: string // transliterated if applicable, else raw
+}
+
+export interface RoutingDecision {
+  tier: Tier
+  intent: string // one of: greeting_smalltalk, faq_policy, product_lookup, recommendation, persuasion_convert, multi_step
+  needsRetrieval: boolean
+  needsTools: boolean
+  routedBy: 'heuristic' | 'llm_fallback'
+  reason: string // human-readable for telemetry/debugging
+}
+
+export interface RetrievedItem {
+  id: string
+  name: string
+  price: number
+  attributes: Record<string, string>
+  inStock: boolean
+  score: number // relevance
+}
+
+export interface RetrievedContext {
+  items: RetrievedItem[]
+  tokenEstimate: number
+  formattedText: string // compact prompt block ready for system prompt injection
+}
+
+export interface ModelConfig {
+  tier: Tier
+  modelId: string // OpenRouter model string
+  inputCostPerM: number
+  outputCostPerM: number
+  maxOutputTokens: number
+  fallbackModelId?: string
+}
+
+export interface TokenUsage {
+  inputTokens: number
+  outputTokens: number
+  cachedInputTokens: number
+}
+
+export interface AgentResult {
+  reply: string
+  modelUsed: string
+  usage: TokenUsage
+  costUsd: number
+  latencyMs: number
+  cacheHit: boolean
+}
+
+export interface TurnTelemetry extends AgentResult {
+  requestId: string
+  language: Language
+  script: Script
+  tier: Tier
+  intent: string
+}

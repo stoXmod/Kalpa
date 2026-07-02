@@ -78,7 +78,7 @@ Register the challenge entry before writing any code. An unregistered submission
 **Acceptance criteria:**
 
 - Challenge entry confirmed
-- `npm run dev` serves on localhost:3000
+- `npm run dev` serves on localhost:4137
 - Repo exists with initial commit
 
 ---
@@ -282,7 +282,7 @@ The core streaming API route. This is the heart of the agent. Every security con
 - [ ] Zod validation of both `session` and `messages` bodies
 - [ ] Off-topic pre-check using `createDataStreamResponse`
 - [ ] MCP client creation and tool auto-discovery
-- [ ] `streamText` with Groq `llama-3.3-70b-versatile`, `stopWhen: stepCountIs(10)`, `parallelToolCalls: true`
+- [ ] `streamText` with Groq `openai/gpt-oss-120b`, `stopWhen: stepCountIs(10)`, `parallelToolCalls: true`
 - [ ] MCP client cleanup in `onFinish` AND try/finally
 - [ ] Generic error message to client (never raw error objects)
 - [ ] Implement `app/api/ping/route.ts` with `PING_SECRET` header check
@@ -290,7 +290,7 @@ The core streaming API route. This is the heart of the agent. Every security con
 **Terminal verification (must pass before any UI work):**
 
 ```bash
-curl -X POST http://localhost:3000/api/chat \
+curl -X POST http://localhost:4137/api/chat \
   -H "Content-Type: application/json" \
   -d '{"messages":[{"role":"user","parts":[{"type":"text","text":"show me birthday cakes"}]}],"session":{"phase":"browsing","cart":[],"last_search_results":[]}}'
 ```
