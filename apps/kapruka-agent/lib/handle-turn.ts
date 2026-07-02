@@ -86,10 +86,16 @@ export async function handleTurn({
   const normalizedInput = normalizeInput(lastUserText, {
     normalizeRomanized: registry.NORMALIZE_ROMANIZED,
   })
+  // User-selected language (UI toggle) takes priority for model selection and
+  // telemetry. Detected language is still logged for analytics but is overridden
+  // when the user has explicitly chosen SI or TA.
+  const uiLanguage = (session.language as 'en' | 'si' | 'ta') ?? 'en'
+  const effectiveLanguage: 'en' | 'si' | 'ta' =
+    uiLanguage !== 'en' ? uiLanguage : normalizedInput.language
   console.log(`[kavi][${requestId}] ── Stage 0 ──────────────────────────────`)
   console.log(`[kavi][${requestId}] input:      "${lastUserText.slice(0, 120)}"`)
   console.log(
-    `[kavi][${requestId}] language:   ${normalizedInput.language} (script: ${normalizedInput.script}, confidence: ${normalizedInput.languageConfidence?.toFixed(2) ?? 'n/a'})`,
+    `[kavi][${requestId}] language:   detected=${normalizedInput.language} ui=${uiLanguage} effective=${effectiveLanguage} (script: ${normalizedInput.script}, confidence: ${normalizedInput.languageConfidence?.toFixed(2) ?? 'n/a'})`,
   )
 
   // ── Stage 1: Route turn ───────────────────────────────────────────────────
@@ -127,7 +133,7 @@ export async function handleTurn({
   const isInCheckoutFlow = (session.cart?.length ?? 0) > 0
   const isShortContextualReply = historyLength >= 3 && wordCount <= 4
   if (!isInCheckoutFlow && !isShortContextualReply && isLikelyOffTopic(lastUserText)) {
-    const simpleConfig = getModelForTierAndLanguage(registry, 'SIMPLE', normalizedInput.language)
+    const simpleConfig = getModelForTierAndLanguage(registry, 'SIMPLE', effectiveLanguage)
     console.log(`[kavi][${requestId}] ── OFF-TOPIC deflection ──────────────────`)
     console.log(`[kavi][${requestId}] model:      ${simpleConfig.modelId}`)
     const deflectionResult = streamText({
@@ -151,7 +157,7 @@ Suggested message: ${getDeflectionMessage()}`,
         console.log(`[kavi][${requestId}] latency:    ${latencyMs}ms`)
         emitTurnTelemetry({
           requestId,
-          language: normalizedInput.language,
+          language: effectiveLanguage,
           script: normalizedInput.script,
           tier: 'SIMPLE',
           intent: 'off_topic_deflection',
@@ -170,7 +176,7 @@ Suggested message: ${getDeflectionMessage()}`,
   // ── SIMPLE path: greeting / small-talk — NO MCP, no retrieval ─────────────
   // Key cost + latency saving: skip connectToKaprukaMcp() entirely.
   if (!routing.needsTools) {
-    const simpleConfig = getModelForTierAndLanguage(registry, 'SIMPLE', normalizedInput.language)
+    const simpleConfig = getModelForTierAndLanguage(registry, 'SIMPLE', effectiveLanguage)
     const volatileSuffix = buildVolatileSuffix(session)
     console.log(`[kavi][${requestId}] ── Stage 3 (SIMPLE) ──────────────────────`)
     console.log(`[kavi][${requestId}] model:      ${simpleConfig.modelId}`)
@@ -202,7 +208,7 @@ Suggested message: ${getDeflectionMessage()}`,
         )
         emitTurnTelemetry({
           requestId,
-          language: normalizedInput.language,
+          language: effectiveLanguage,
           script: normalizedInput.script,
           tier: 'SIMPLE',
           intent: routing.intent,
@@ -242,7 +248,7 @@ Suggested message: ${getDeflectionMessage()}`,
   // Pre-fetch can be re-enabled here once query extraction is implemented.
 
   // Model + step budget
-  const modelConfig = getModelForTierAndLanguage(registry, routing.tier, normalizedInput.language)
+  const modelConfig = getModelForTierAndLanguage(registry, routing.tier, effectiveLanguage)
   // SIMPLE=1 (handled above).
   // STANDARD=2: delivery-unavailable flow needs 2 steps — step 1 calls
   //   kapruka_check_delivery, step 2 writes the apology text + calls
@@ -327,7 +333,7 @@ Suggested message: ${getDeflectionMessage()}`,
       )
       emitTurnTelemetry({
         requestId,
-        language: normalizedInput.language,
+        language: effectiveLanguage,
         script: normalizedInput.script,
         tier: routing.tier,
         intent: routing.intent,

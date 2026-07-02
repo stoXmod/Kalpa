@@ -138,6 +138,7 @@ export type CheckoutPhase =
   | 'error'
 
 export const SessionSchema = z.object({
+  language: z.enum(['en', 'si', 'ta']).default('en'),
   phase: z
     .enum(['browsing', 'cart', 'delivery', 'sender', 'gift', 'confirm', 'ordered', 'error'])
     .default('browsing'),

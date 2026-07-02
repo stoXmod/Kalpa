@@ -25,6 +25,7 @@ import { byId } from '@/data/catalog'
 function buildCurrentSession() {
   const s = useKavi.getState()
   return {
+    language: s.language,
     phase: s.phase,
     cart: s.cart.map((c) => {
       const cached = byId(c.productId)
@@ -69,6 +70,7 @@ export default function KaviApp() {
   const [input, setInput] = useState('')
 
   const phase = useKavi((s) => s.phase)
+  const language = useKavi((s) => s.language)
   const cart = useKavi((s) => s.cart)
   const recipient = useKavi((s) => s.recipient)
   const delivery = useKavi((s) => s.delivery)
@@ -78,6 +80,7 @@ export default function KaviApp() {
 
   const session = useMemo(
     () => ({
+      language,
       phase,
       cart: cart.map((c) => {
         // Prefer an already-hydrated product object, then fall back to
@@ -120,7 +123,7 @@ export default function KaviApp() {
       gift_message: giftMessage,
       last_search_results: lastSearchResults,
     }),
-    [phase, cart, recipient, delivery, sender, giftMessage, lastSearchResults],
+    [language, phase, cart, recipient, delivery, sender, giftMessage, lastSearchResults],
   )
 
   // Keep sessionRef in sync synchronously during render, NOT via useEffect.
