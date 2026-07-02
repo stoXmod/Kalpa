@@ -195,7 +195,11 @@ export function MessageBubble({
       // Register products so CompareCard's byId() can find them immediately
       registerProducts([outA, outB].filter(Boolean))
       compareCardNode = (
-        <CompareCard key="compare-card" ids={[outA.id as string, outB.id as string]} />
+        <CompareCard
+          key="compare-card"
+          ids={[outA.id as string, outB.id as string]}
+          onSendMessage={onSendMessage}
+        />
       )
       const idA = callIdOf(getProductParts[0])
       const idB = callIdOf(getProductParts[1])
