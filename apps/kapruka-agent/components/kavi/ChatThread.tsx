@@ -58,6 +58,7 @@ export function ChatThread({
                   'kapruka_create_order',
                   'kapruka_track_order',
                   'ask_delivery_date',
+                  'show_order_summary',
                 ])
                 return VISIBLE_TOOLS.has(name)
               })

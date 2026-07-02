@@ -9,6 +9,7 @@ export function PayNowButton({
   items,
   deliveryFee,
   expiresAt,
+  paymentUrl,
   onMount,
 }: {
   refNo: string
@@ -16,6 +17,7 @@ export function PayNowButton({
   items: number
   deliveryFee: number
   expiresAt: number
+  paymentUrl?: string
   onMount?: () => void
 }) {
   const lang = useKavi((s) => s.language)
@@ -36,7 +38,9 @@ export function PayNowButton({
   const secs = Math.floor((remainingMs % 60000) / 1000)
   const expired = remainingMs === 0
   const warning = remainingMs < 5 * 60 * 1000
-  const itemsTotal = total - deliveryFee
+  const safeTotal = total || 0
+  const safeDelivery = deliveryFee || 0
+  const itemsTotal = Math.max(0, safeTotal - safeDelivery)
 
   return (
     <div
@@ -72,7 +76,7 @@ export function PayNowButton({
         </p>
       ) : (
         <a
-          href="https://www.kapruka.com/"
+          href={paymentUrl || 'https://www.kapruka.com/'}
           target="_blank"
           rel="noreferrer"
           className="mt-3 inline-flex w-full items-center justify-center h-11 text-[15px] font-bold"

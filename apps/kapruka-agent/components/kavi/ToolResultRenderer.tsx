@@ -12,6 +12,7 @@ import { ProductSkeleton } from './ProductSkeleton'
 import { useKavi } from '@/state/kavi-store'
 import { registerProducts, byId } from '@/data/catalog'
 import { Calendar } from '@/components/ui/calendar'
+import { CheckoutSummaryCard } from './CheckoutSummaryCard'
 import { X } from 'lucide-react'
 
 interface ToolResultRendererProps {
@@ -180,6 +181,12 @@ export function ToolResultRenderer({
                   items={toolOutput?.cart?.length || store.cart.length || 1}
                   deliveryFee={safeDelivery}
                   expiresAt={safeExpiresAt}
+                  paymentUrl={
+                    toolOutput?.checkout_url ||
+                    toolOutput?.payment_url ||
+                    toolOutput?.pay_url ||
+                    toolOutput?.order_url
+                  }
                   onMount={() => setPhase('ordered')}
                 />
               )
@@ -224,6 +231,9 @@ export function ToolResultRenderer({
                   />
                 </div>
               )
+
+            case 'show_order_summary':
+              return <CheckoutSummaryCard onSendMessage={onSendMessage} />
 
             default:
               return null
