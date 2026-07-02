@@ -122,6 +122,7 @@ export type DeliveryInfo = z.infer<typeof DeliveryInfoSchema>
 export const SenderDetailsSchema = z.object({
   name: z.string().min(1).max(80),
   anonymous: z.boolean().default(false),
+  email: z.string().email().optional().nullable(),
 })
 
 export type SenderDetails = z.infer<typeof SenderDetailsSchema>

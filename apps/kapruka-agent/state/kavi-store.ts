@@ -70,6 +70,7 @@ export type DeliveryInfo = {
 export type SenderDetails = {
   name: string
   anonymous: boolean
+  email?: string | null
 }
 
 type Store = {
@@ -82,7 +83,7 @@ type Store = {
   cart: CartItem[]
   cartOpen: boolean
   setCartOpen: (b: boolean) => void
-  addToCart: (productId: string) => void
+  addToCart: (productId: string, qty?: number) => void
   setQty: (productId: string, qty: number) => void
   removeFromCart: (productId: string) => void
   setIcing: (productId: string, text?: string, skipped?: boolean) => void

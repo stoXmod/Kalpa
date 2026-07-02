@@ -86,6 +86,7 @@ export function buildOrderPayload(session: ShoppingSession) {
     sender: {
       name: sender.name,
       anonymous: sender.anonymous ?? false,
+      email: sender.email || null,
     },
     gift_message: session.gift_message || null,
   }
