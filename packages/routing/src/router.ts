@@ -208,6 +208,16 @@ function isGreeting(text: string, _language: Language): boolean {
   const words = t.split(/\s+/)
   if (words.length > 8) return false // too long to be a greeting
 
+  // Product-intent guard: if ANY product pattern matches, it's a shopping request —
+  // never a greeting, regardless of word count or script.
+  // Critical for Sinhala: "හෙට මල් අවශයයි" (3 words, contains "මල්"/"අවශය") must
+  // NOT be classified as a greeting just because it's short + native script.
+  const hasProductIntent =
+    countMatches(text, EN_PRODUCT_PATTERNS) > 0 ||
+    countMatches(text, SI_PRODUCT_PATTERNS) > 0 ||
+    countMatches(text, TA_PRODUCT_PATTERNS) > 0
+  if (hasProductIntent) return false
+
   const tokens = t.split(/[\s,!?.]+/).filter(Boolean)
 
   // Check all romanized greeting sets regardless of detected language.
@@ -217,9 +227,11 @@ function isGreeting(text: string, _language: Language): boolean {
   if (tokens.some((w) => SI_GREETINGS_ROM.has(w))) return true
   if (tokens.some((w) => TA_GREETINGS_ROM.has(w))) return true
 
-  // Unicode SI/TA greetings: short messages (≤ 3 words) with native script
-  if (words.length <= 3 && /[ු-෿]/.test(text)) return true
-  if (words.length <= 3 && /[஀-௿]/.test(text)) return true
+  // Unicode SI/TA greetings: ≤2 words with native script and no product intent
+  // (already ruled out above). "බොහොම ස්තූතිය" / "காலை வணக்கம்" = 2-word greetings ✅
+  // "මල් ඕනෑ" = 2 words but contains product term → caught by hasProductIntent above ✅
+  if (words.length <= 2 && /[඀-෿]/.test(text)) return true
+  if (words.length <= 2 && /[஀-௿]/.test(text)) return true
 
   // English: check against set + full phrase
   if (tokens.some((w) => EN_GREETINGS.has(w))) return true
