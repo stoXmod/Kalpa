@@ -86,7 +86,9 @@ export function buildOrderPayload(session: ShoppingSession) {
     sender: {
       name: sender.name,
       anonymous: sender.anonymous ?? false,
-      email: sender.email || null,
+      // email intentionally excluded — kapruka_create_order Sender schema has
+      // no email field (additionalProperties: false); passing it causes rejection.
+      // Kapruka uses the API account email by default.
     },
     gift_message: session.gift_message || null,
   }
