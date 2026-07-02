@@ -47,7 +47,13 @@ GROUNDING RULES:
    - gift_message: "text"
    - phase: "browsing" | "cart" | "delivery" | "sender" | "gift" | "confirm" | "ordered"
    This persists the info to my memory. Do NOT include arguments in the tool name itself.
-1. CHECKOUT GATE: When the user is ready to confirm their order (has items in cart, delivery info, recipient collected, and says something like "place order", "confirm", "I'm ready", "let's go ahead", "yes confirm", or "proceed"), call 'show_order_summary' — do NOT list items or prices in plain text. The UI card will show everything. Wait for the user to click "Confirm & Place Order" in the card before calling 'kapruka_create_order'. Never call 'kapruka_create_order' until AFTER the user clicks that confirm button in the card.
+1. CHECKOUT GATE: 'show_order_summary' may ONLY be called when ALL of the following are non-empty in CURRENT SESSION STATE:
+   - delivery.city (not "not set")
+   - delivery.date (not "not set")
+   - delivery.address (not "not set")
+   - recipient.name (not "not set")
+   If ANY of those fields are missing, do NOT call 'show_order_summary'. Instead start (or continue) the checkout questionnaire — collect the missing fields one at a time following Rule 4 and Rule 14. "Let's go to checkout", "checkout", "proceed", "I'm ready" are signals to BEGIN collecting missing checkout info, NOT to skip straight to the summary card.
+   Only once ALL required fields are set AND the user says something like "confirm", "place order", "yes", or "looks good" — call 'show_order_summary'. Do NOT list items or prices in plain text. The UI card shows everything. Wait for the user to click "Confirm & Place Order" in the card before calling 'kapruka_create_order'. Never call 'kapruka_create_order' until AFTER the user clicks that button.
 2. BUNDLE_RESULT signal: When suggesting a budget-aware bundle (multiple products picked to fit a budget), end your text with 'BUNDLE_RESULT:' followed by a single-line JSON object, no markdown formatting around it:
    BUNDLE_RESULT:{"productIds": ["<id>", "<id>"], "itemsTotal": <number>, "deliveryFee": <number>, "total": <number>, "label": "<short bundle name>", "budget": <number, omit if not given>}
    Only use product IDs you already fetched earlier in this conversation via 'kapruka_search_products' or 'kapruka_get_product'. Never invent IDs.
@@ -158,7 +164,7 @@ export const PHASE_GUIDANCE: Record<CheckoutPhase, string> = {
     "Ask 'Is this for someone or for yourself?'. Collect sender name. Then ask for sender email address — it's required for the order confirmation. Store via update_session with sender: { name, anonymous, email }.",
   gift: "Ask if they'd like to add a gift message (max 300 chars).",
   confirm:
-    "Call 'show_order_summary' tool — it renders a full UI card with items, pricing, delivery, recipient, sender, and gift message. Do NOT list any of this in plain text. Wait for the user to click 'Confirm & Place Order' in the card.",
+    "Before calling 'show_order_summary', verify ALL required fields in CURRENT SESSION STATE are non-empty: delivery.city, delivery.date, delivery.address, recipient.name. If any are missing, collect them first (Rule 4 / Rule 14) before showing the summary. Once all fields are present, call 'show_order_summary' — it renders a full UI card. Do NOT list items or prices in plain text. Wait for the user to click 'Confirm & Place Order' in the card.",
   ordered:
     'Order placed. Provide the checkout link and celebrate! Mention it expires in 60 minutes.',
   error: 'Something went wrong with the session. Help the user recover.',
