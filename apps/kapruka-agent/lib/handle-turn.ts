@@ -121,7 +121,7 @@ export async function handleTurn({
 
   // Stable system prompt prefix — same across turns, cache-friendly.
   // Volatile suffix (session state) appended after; retrieved context appended last.
-  const stablePrompt = buildStableSystemPrompt()
+  const stablePrompt = buildStableSystemPrompt(effectiveLanguage)
 
   // ── Off-topic deflection (pre-routing gate) ───────────────────────────────
   // Bypass conditions — never deflect when the user is clearly in context:
