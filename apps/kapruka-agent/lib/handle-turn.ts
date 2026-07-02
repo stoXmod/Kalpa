@@ -256,9 +256,12 @@ Suggested message: ${getDeflectionMessage()}`,
   const cartHasItems = (session.cart?.length ?? 0) > 0
   const stepBudget = routing.tier === 'STANDARD' ? (cartHasItems ? 2 : 1) : 3
 
-  // System prompt: stable prefix (cacheable) + volatile session
+  // System prompt: stable prefix (cacheable) + volatile session + available tool list.
+  // Appending exact tool names prevents the model from hallucinating tool names
+  // (e.g. calling 'KaprukaCreateOrderCart' instead of 'kapruka_create_order').
   const volatileSuffix = buildVolatileSuffix(session)
-  const systemPrompt = `${stablePrompt}\n\n${volatileSuffix}`
+  const toolNameList = Object.keys(tools).join(', ')
+  const systemPrompt = `${stablePrompt}\n\n${volatileSuffix}\n\nAVAILABLE TOOLS — these are the ONLY tool names you may call. Any other name is invalid:\n${toolNameList}`
   console.log(`[kavi][${requestId}] model:      ${modelConfig.modelId}`)
   console.log(`[kavi][${requestId}] stepBudget: ${stepBudget}`)
   console.log(`[kavi][${requestId}] promptLen:  ${systemPrompt.length} chars`)

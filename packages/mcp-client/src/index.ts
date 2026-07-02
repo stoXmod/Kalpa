@@ -120,6 +120,7 @@ export async function connectToKaprukaMcp() {
               properties: {
                 name: { type: ['string', 'null'] },
                 anonymous: { type: ['boolean', 'null'] },
+                email: { type: ['string', 'null'] },
               },
               additionalProperties: false,
             },
@@ -171,6 +172,20 @@ export async function connectToKaprukaMcp() {
       tools.ask_delivery_date = tool({
         description:
           'Presents a calendar UI to the user to ask for their preferred delivery date. Use this INSTEAD of asking for the date in plain text.',
+        inputSchema: jsonSchema({
+          type: 'object',
+          properties: {},
+          additionalProperties: false,
+        }),
+        execute: async () => ({
+          status: 'success',
+        }),
+      })
+
+      // Local tool: show_order_summary
+      tools.show_order_summary = tool({
+        description:
+          'Displays a full order summary card to the user showing all cart items, pricing, delivery details, recipient, sender, and gift message. Call this when the user has confirmed they are ready to place their order and all required information is collected (cart items, delivery city, delivery date, recipient name). This renders a UI card — do NOT list items or prices in plain text.',
         inputSchema: jsonSchema({
           type: 'object',
           properties: {},
