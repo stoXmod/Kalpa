@@ -12,6 +12,7 @@ import { CitySearchResult } from './CitySearchResult'
 import { BudgetBundleCard } from './BudgetBundleCard'
 import { IcingTextInput } from './IcingTextInput'
 import { byId, registerProducts } from '@/data/catalog'
+import { CartAddedBubble } from './CartAddedBubble'
 import { UIMessage as AIMessage, UIToolInvocation as ToolInvocation } from 'ai'
 import { ToolResultRenderer } from './ToolResultRenderer'
 
@@ -215,6 +216,20 @@ export function MessageBubble({
         if (!trimmed || seenTexts.has(trimmed)) continue
         seenTexts.add(trimmed)
         hasRenderedText = true
+
+        // Local cart-added bubble — never sent to LLM, rendered inline with buttons
+        if (trimmed.startsWith('__CART_ADDED__:')) {
+          const productName = trimmed.slice('__CART_ADDED__:'.length)
+          elements.push(
+            <CartAddedBubble
+              key={`cart-added-${i}`}
+              productName={productName}
+              onSendMessage={onSendMessage}
+            />,
+          )
+          continue
+        }
+
         elements.push(<div key={`text-${i}`}>{renderContent(p.text)}</div>)
       } else if (p.type.startsWith('tool-')) {
         const toolInvocation = invOf(p)

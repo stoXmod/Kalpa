@@ -232,10 +232,30 @@ export default function KaviApp() {
         if (!cartNotifAllowed.current || isLoadingRef.current) return
         // Close the gate — resets only when streaming ends (see prevStatusRef above)
         cartNotifAllowed.current = false
+
+        // Extract product name from the standard format:
+        // "__cart__:I've added the {name} to my cart."
+        const body = text.slice('__cart__:'.length)
+        const match = body.match(/^I've added the (.+) to my cart\.$/)
+        const productName = match?.[1] ?? body
+
+        // Inject a local assistant bubble with Yes/No quick-reply buttons.
+        // This does NOT go to the LLM — the user's button tap sends the
+        // follow-up message instead. The __CART_ADDED__: prefix is stripped
+        // server-side before messages reach the model.
+        setMessages((prev: any[]) => [
+          ...prev,
+          {
+            id: `cart-added-${Date.now()}`,
+            role: 'assistant',
+            parts: [{ type: 'text', text: `__CART_ADDED__:${productName}` }],
+          },
+        ])
+        return
       }
       sendMessage({ role: 'user', parts: [{ type: 'text', text }] })
     },
-    [sendMessage],
+    [sendMessage, setMessages],
   )
 
   if (!mounted) {

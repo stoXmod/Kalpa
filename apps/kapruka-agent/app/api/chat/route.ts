@@ -79,24 +79,36 @@ export async function POST(req: Request) {
     }
 
     // 4. Defensive message mapping (AI SDK v6: convertToModelMessages needs `parts` array)
-    // Also strip __cart__: prefix from all message parts so the AI never sees it.
-    const standardMessages = messages.map((m: any) => {
-      // Strip __cart__: prefix from text parts so the AI sees clean text.
-      const parts = (
-        Array.isArray(m.parts) ? m.parts : [{ type: 'text', text: m.content || '' }]
-      ).map((p: any) =>
-        p.type === 'text' && typeof p.text === 'string' && p.text.startsWith(CART_PREFIX)
-          ? { ...p, text: p.text.slice(CART_PREFIX.length) }
-          : p,
-      )
-      return {
-        id: m.id,
-        role: m.role,
-        content: (m.content || '').replace(CART_PREFIX, ''),
-        parts,
-        ...(m.toolInvocations ? { toolInvocations: m.toolInvocations } : {}),
-      }
-    })
+    // Filter out local-only assistant bubbles (__CART_ADDED__:) before reaching the model.
+    // Also strip __cart__: prefix from user message parts so the AI never sees it.
+    const standardMessages = messages
+      .filter((m: any) => {
+        if (m.role !== 'assistant') return true
+        const text = Array.isArray(m.parts)
+          ? m.parts
+              .filter((p: any) => p.type === 'text')
+              .map((p: any) => p.text ?? '')
+              .join('')
+          : (m.content ?? '')
+        return !text.startsWith('__CART_ADDED__:')
+      })
+      .map((m: any) => {
+        // Strip __cart__: prefix from text parts so the AI sees clean text.
+        const parts = (
+          Array.isArray(m.parts) ? m.parts : [{ type: 'text', text: m.content || '' }]
+        ).map((p: any) =>
+          p.type === 'text' && typeof p.text === 'string' && p.text.startsWith(CART_PREFIX)
+            ? { ...p, text: p.text.slice(CART_PREFIX.length) }
+            : p,
+        )
+        return {
+          id: m.id,
+          role: m.role,
+          content: (m.content || '').replace(CART_PREFIX, ''),
+          parts,
+          ...(m.toolInvocations ? { toolInvocations: m.toolInvocations } : {}),
+        }
+      })
 
     // 5. Delegate to orchestrator
     return await handleTurn({
