@@ -118,7 +118,15 @@ export async function handleTurn({
   const stablePrompt = buildStableSystemPrompt()
 
   // ── Off-topic deflection (pre-routing gate) ───────────────────────────────
-  if (isLikelyOffTopic(lastUserText)) {
+  // Bypass conditions — never deflect when the user is clearly in context:
+  //   1. Cart has items → they're in checkout flow; short answers = field responses
+  //      (city, date, phone, "yes/no") not random chat.
+  //   2. Short reply (≤ 4 words) in an ongoing conversation (≥ 3 turns) → almost
+  //      certainly answering Kavi's last question (city name, name, "Bandarawela" etc.)
+  const wordCount = lastUserText.trim().split(/\s+/).filter(Boolean).length
+  const isInCheckoutFlow = (session.cart?.length ?? 0) > 0
+  const isShortContextualReply = historyLength >= 3 && wordCount <= 4
+  if (!isInCheckoutFlow && !isShortContextualReply && isLikelyOffTopic(lastUserText)) {
     const simpleConfig = getModelForTierAndLanguage(registry, 'SIMPLE', normalizedInput.language)
     console.log(`[kavi][${requestId}] ── OFF-TOPIC deflection ──────────────────`)
     console.log(`[kavi][${requestId}] model:      ${simpleConfig.modelId}`)
