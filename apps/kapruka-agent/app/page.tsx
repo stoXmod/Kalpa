@@ -227,11 +227,11 @@ export default function KaviApp() {
   const onSend = useCallback(
     (text: string) => {
       if (text.startsWith('__cart__:')) {
-        // Drop if streaming OR if gate is closed (a notification was already
-        // sent and the AI hasn't finished responding yet).
-        if (!cartNotifAllowed.current || isLoadingRef.current) return
-        // Close the gate — resets only when streaming ends (see prevStatusRef above)
-        cartNotifAllowed.current = false
+        // Drop only if AI is currently streaming (avoids interrupting mid-response).
+        // The old cartNotifAllowed gate was designed to prevent duplicate LLM calls,
+        // but now cart adds inject a local bubble (no LLM call), so the gate
+        // should NOT close — it would stay shut forever since no stream fires.
+        if (isLoadingRef.current) return
 
         // Extract product name from the standard format:
         // "__cart__:I've added the {name} to my cart."
