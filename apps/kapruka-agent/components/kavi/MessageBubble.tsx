@@ -188,21 +188,29 @@ export function MessageBubble({
         const nextPart = i + 1 < parts.length ? parts[i + 1] : null
         const nextTool = nextPart ? (nextPart as any).toolInvocation || (nextPart as any) : null
 
+        // AI SDK uses 'output-available' in v6 streaming parts but falls back to
+        // legacy 'result' shape when parts are reconstructed from history.
+        const isDone = (inv: any) =>
+          inv?.state === 'output-available' || (inv?.state as string) === 'result'
+        const outputOf = (inv: any) => (inv?.output || inv?.result) as any
+
         if (
           nextTool &&
           toolInvocation.toolName === 'kapruka_get_product' &&
-          toolInvocation.state === 'output-available' &&
+          isDone(toolInvocation) &&
           nextPart?.type?.startsWith('tool-') &&
           nextTool.toolName === 'kapruka_get_product' &&
-          nextTool.state === 'output-available'
+          isDone(nextTool) &&
+          outputOf(toolInvocation)?.id &&
+          outputOf(nextTool)?.id
         ) {
           elements.push(
             <CompareCard
               key={`${toolInvocation.toolCallId}-compare`}
-              ids={[toolInvocation.output?.id, nextTool.output?.id]}
+              ids={[outputOf(toolInvocation).id, outputOf(nextTool).id]}
             />,
           )
-          i++ // Skip next
+          i++ // Skip next part — already consumed
         } else {
           const toolName = toolInvocation.toolName || p.type.replace('tool-', '')
           console.log('[DEBUG] MessageBubble tool rendering:', { p, toolInvocation, toolName })
