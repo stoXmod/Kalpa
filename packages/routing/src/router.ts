@@ -143,10 +143,18 @@ const EN_PRODUCT_PATTERNS = [
 ]
 
 /** Romanized Sinhala product terms */
-const SI_PRODUCT_PATTERNS = [/\b(mal|maala|puda|hadiyawa|keyk|cake|hamper)\b/i]
+const SI_PRODUCT_PATTERNS = [
+  /\b(mal|maala|puda|hadiyawa|keyk|cake|hamper)\b/i,
+  // Unicode Sinhala product + intent words (flowers, bouquet, rose, cake, gift, chocolate, want, need, send, deliver)
+  /(මල්|මාලා|රෝස|කේක්|තෑග්ගක්|හදියාව|ෂොකලේ|චොකලේ|ඕනෑ|අවශය|ගෙනියන්න|යවන්න|ඇණවුම)/,
+]
 
 /** Romanized Tamil product terms */
-const TA_PRODUCT_PATTERNS = [/\b(poo|pookkal|kek|kadesai|anuppu)\b/i]
+const TA_PRODUCT_PATTERNS = [
+  /\b(poo|pookkal|kek|kadesai|anuppu)\b/i,
+  // Unicode Tamil product + intent words (flowers, cake, gift, want, send, deliver)
+  /(பூக்கள்|கேக்|பரிசு|வேண்டும்|அனுப்ப|கொண்டு)/,
+]
 
 /** Recommendation / suggestion intent patterns */
 const RECOMMENDATION_PATTERNS = [
@@ -293,8 +301,11 @@ export function routeTurn(input: NormalizedInput, historyLength: number = 0): Ro
   } else if (faqHits > 0) {
     intent = 'faq_policy'
   } else {
-    // Fallback: if we have Sinhala/Tamil product-ish content, treat as product_lookup
-    if (language !== 'en' && wordCount > 3) {
+    // Fallback: non-English turns with ≥ 2 words are almost certainly product/shopping
+    // requests that the English keyword patterns can't classify. Route as product_lookup
+    // so MCP tools are available. Single-word SI/TA messages at depth 0 are likely greetings
+    // and are caught by the greeting detector above.
+    if (language !== 'en' && wordCount >= 2) {
       intent = 'product_lookup'
     } else {
       // Can't classify — treat as general STANDARD turn (needs tools for safety)
