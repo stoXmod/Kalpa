@@ -11,7 +11,7 @@ import { CategoryGrid } from './CategoryGrid'
 import { CitySearchResult } from './CitySearchResult'
 import { BudgetBundleCard } from './BudgetBundleCard'
 import { IcingTextInput } from './IcingTextInput'
-import { byId } from '@/data/catalog'
+import { byId, registerProducts } from '@/data/catalog'
 import { UIMessage as AIMessage, UIToolInvocation as ToolInvocation } from 'ai'
 import { ToolResultRenderer } from './ToolResultRenderer'
 
@@ -158,6 +158,51 @@ export function MessageBubble({
     let hasRenderedText = false
     let hasProductCards = false
 
+    // ── Pre-scan: detect comparison pair ───────────────────────────────────
+    // Collect ALL completed kapruka_get_product parts upfront. This avoids the
+    // fragile inline-lookahead approach which breaks when parts aren't adjacent
+    // or state names differ. Also ensures registerProducts() is called so
+    // CompareCard's byId() calls succeed (ToolResultRenderer is skipped for
+    // compare parts, so it won't register them via its own useEffect).
+    const invOf = (p: any) => p?.toolInvocation || p
+    const nameOf = (p: any) => invOf(p)?.toolName || p?.type?.replace('tool-', '')
+    const stateOf = (p: any) => invOf(p)?.state as string | undefined
+    const outputOf = (p: any) => {
+      const inv = invOf(p)
+      return inv?.output || inv?.result
+    }
+    const callIdOf = (p: any) => invOf(p)?.toolCallId
+
+    const isDone = (p: any) => stateOf(p) === 'output-available' || stateOf(p) === 'result'
+
+    const getProductParts = parts.filter(
+      (p) =>
+        p.type?.startsWith('tool-') &&
+        nameOf(p) === 'kapruka_get_product' &&
+        isDone(p) &&
+        outputOf(p)?.id,
+    )
+
+    // IDs of parts consumed by the compare card — skip in main loop
+    const compareConsumedIds = new Set<string>()
+    let compareCardNode: React.ReactNode = null
+    let compareCardInserted = false
+
+    if (getProductParts.length === 2) {
+      const outA = outputOf(getProductParts[0])
+      const outB = outputOf(getProductParts[1])
+      // Register products so CompareCard's byId() can find them immediately
+      registerProducts([outA, outB].filter(Boolean))
+      compareCardNode = (
+        <CompareCard key="compare-card" ids={[outA.id as string, outB.id as string]} />
+      )
+      const idA = callIdOf(getProductParts[0])
+      const idB = callIdOf(getProductParts[1])
+      if (idA) compareConsumedIds.add(idA)
+      if (idB) compareConsumedIds.add(idB)
+    }
+    // ── End pre-scan ────────────────────────────────────────────────────────
+
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i]
 
@@ -172,7 +217,7 @@ export function MessageBubble({
         hasRenderedText = true
         elements.push(<div key={`text-${i}`}>{renderContent(p.text)}</div>)
       } else if (p.type.startsWith('tool-')) {
-        const toolInvocation = (p as any).toolInvocation || (p as any)
+        const toolInvocation = invOf(p)
 
         // Guard: toolInvocation can be undefined/null during rapid streaming
         if (!toolInvocation) continue
@@ -182,50 +227,30 @@ export function MessageBubble({
         if (seenToolCalls.has(toolCallKey)) continue
         seenToolCalls.add(toolCallKey)
 
-        // Consecutive get_product detection for CompareCard
-        // Use safe extraction for the lookahead — parts[i+1] may be undefined
-        // or have a different structure during streaming.
-        const nextPart = i + 1 < parts.length ? parts[i + 1] : null
-        const nextTool = nextPart ? (nextPart as any).toolInvocation || (nextPart as any) : null
-
-        // AI SDK uses 'output-available' in v6 streaming parts but falls back to
-        // legacy 'result' shape when parts are reconstructed from history.
-        const isDone = (inv: any) =>
-          inv?.state === 'output-available' || (inv?.state as string) === 'result'
-        const outputOf = (inv: any) => (inv?.output || inv?.result) as any
-
-        if (
-          nextTool &&
-          toolInvocation.toolName === 'kapruka_get_product' &&
-          isDone(toolInvocation) &&
-          nextPart?.type?.startsWith('tool-') &&
-          nextTool.toolName === 'kapruka_get_product' &&
-          isDone(nextTool) &&
-          outputOf(toolInvocation)?.id &&
-          outputOf(nextTool)?.id
-        ) {
-          elements.push(
-            <CompareCard
-              key={`${toolInvocation.toolCallId}-compare`}
-              ids={[outputOf(toolInvocation).id, outputOf(nextTool).id]}
-            />,
-          )
-          i++ // Skip next part — already consumed
-        } else {
-          const toolName = toolInvocation.toolName || p.type.replace('tool-', '')
-          console.log('[DEBUG] MessageBubble tool rendering:', { p, toolInvocation, toolName })
-          if (toolName === 'kapruka_search_products' || toolName === 'kapruka_get_product') {
+        // If this part is consumed by the compare card, inject the card once
+        // at the position of the first consumed part, then skip both.
+        const thisCallId = callIdOf(p)
+        if (thisCallId && compareConsumedIds.has(thisCallId)) {
+          if (!compareCardInserted && compareCardNode) {
+            elements.push(compareCardNode)
+            compareCardInserted = true
             hasProductCards = true
           }
-          elements.push(
-            <ToolResultRenderer
-              key={toolInvocation.toolCallId || Math.random().toString()}
-              toolName={toolName}
-              toolInvocation={toolInvocation}
-              onSendMessage={onSendMessage}
-            />,
-          )
+          continue
         }
+
+        const toolName = nameOf(p)
+        if (toolName === 'kapruka_search_products' || toolName === 'kapruka_get_product') {
+          hasProductCards = true
+        }
+        elements.push(
+          <ToolResultRenderer
+            key={toolInvocation.toolCallId || Math.random().toString()}
+            toolName={toolName}
+            toolInvocation={toolInvocation}
+            onSendMessage={onSendMessage}
+          />,
+        )
       }
     }
 
