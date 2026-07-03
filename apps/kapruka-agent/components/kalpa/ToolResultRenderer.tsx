@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { type UIToolInvocation as ToolInvocation } from 'ai'
 import { ErrorBoundary } from './ErrorBoundary'
 import { ProductCarousel } from './ProductCarousel'
@@ -8,7 +8,7 @@ import { DeliveryStatus } from './DeliveryStatus'
 import { PayNowButton } from './PayNowButton'
 import { OrderTracker } from './OrderTracker'
 import { CompareCard } from './CompareCard'
-import { ProductSkeleton } from './ProductSkeleton'
+import { ProductSkeleton, ProductCarouselSkeleton } from './ProductSkeleton'
 import { useKalpa } from '@/state/kalpa-store'
 import { registerProducts, byId } from '@/data/catalog'
 import { Calendar } from '@/components/ui/calendar'
@@ -80,6 +80,16 @@ export function ToolResultRenderer({
     }
   }, [state, toolName, toolInvocation])
 
+  const [showSkeleton, setShowSkeleton] = useState(false)
+
+  useEffect(() => {
+    // Only delay showing the skeleton. If it's still loading after 300ms, show it.
+    // This prevents a single product skeleton from flashing before the second tool
+    // call in a comparison pair begins streaming from the LLM.
+    const timer = setTimeout(() => setShowSkeleton(true), 300)
+    return () => clearTimeout(timer)
+  }, [])
+
   // Guard after all hooks — safe to return early here
   if (!toolInvocation) return null
 
@@ -89,8 +99,13 @@ export function ToolResultRenderer({
     (state as string) === 'call' ||
     (state as string) === 'partial-call'
   ) {
+    if (!showSkeleton) return null // Hide briefly to wait for potential parallel tool calls
+
     // Show skeleton while tool is executing
-    if (toolName === 'kapruka_search_products' || toolName === 'kapruka_get_product') {
+    if (toolName === 'kapruka_search_products') {
+      return <ProductCarouselSkeleton />
+    }
+    if (toolName === 'kapruka_get_product') {
       return <ProductSkeleton />
     }
     return (
@@ -115,6 +130,7 @@ export function ToolResultRenderer({
                   onAddToCart={(name) =>
                     onSendMessage?.(`__cart__:I've added the ${name} to my cart.`)
                   }
+                  onSendMessage={onSendMessage}
                 />
               )
 

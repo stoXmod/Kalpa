@@ -264,13 +264,12 @@ Suggested message: ${getDeflectionMessage()}`,
   //                    step 1 (kapruka_check_delivery) + step 2 (apology text +
   //                    kapruka_search_products alternatives).
   const cartHasItems = (session.cart?.length ?? 0) > 0
-  // STANDARD gets 3 steps (same as COMPLEX) to avoid mid-sentence truncation.
-  // The previous cart-conditional (cartEmpty→1, cartFull→2) caused the model's
-  // text to be cut off mid-word: model generates partial intro text, then makes
-  // a tool call in step 1 → stepCountIs(1) fires before step 2 can respond with
-  // results. COMPLEX always gets 3. SIMPLE stays 1 (no tools, just text).
+  // STANDARD and COMPLEX get 5 steps to allow for tool retries.
+  // The previous budget of 3 was too restrictive for complex fallback logic
+  // (e.g. searching for a product, getting empty/contaminated results, and retrying 3 times).
+  // SIMPLE stays 1 (no tools, just text).
   void cartHasItems // still used for logging below if needed
-  const stepBudget = routing.tier === 'SIMPLE' ? 1 : 3
+  const stepBudget = routing.tier === 'SIMPLE' ? 1 : 5
 
   // System prompt: stable prefix (cacheable) + volatile session + available tool list.
   // Appending exact tool names prevents the model from hallucinating tool names
@@ -295,7 +294,7 @@ Suggested message: ${getDeflectionMessage()}`,
     tools,
     stopWhen: stepCountIs(stepBudget),
     maxOutputTokens: modelConfig.maxOutputTokens,
-    maxRetries: 1,
+    maxRetries: 3,
     onStepFinish: ({ toolCalls, toolResults, text, usage: stepUsage, finishReason }) => {
       const toolNames = toolCalls?.map((tc: any) => tc.toolName).join(', ') || 'none'
       console.log(`[kalpa][${requestId}] ── step ─────────────────────────────────`)

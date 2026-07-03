@@ -3,6 +3,16 @@ import { ShoppingCart, RotateCcw } from 'lucide-react'
 import { useKalpa } from '@/state/kalpa-store'
 import { LanguageSelector } from './LanguageSelector'
 import { t } from '@/data/i18n'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 
 export function AgentHeader({
   onReset,
@@ -12,6 +22,8 @@ export function AgentHeader({
   hasSession?: boolean
 }) {
   const [mounted, setMounted] = useState(false)
+  const [showResetConfirm, setShowResetConfirm] = useState(false)
+
   useEffect(() => {
     setMounted(true)
   }, [])
@@ -26,8 +38,13 @@ export function AgentHeader({
   const count = cart.reduce((n, c) => n + c.qty, 0)
 
   const handleReset = () => {
+    setShowResetConfirm(true)
+  }
+
+  const confirmReset = () => {
     if (onReset) onReset()
     else reset()
+    setShowResetConfirm(false)
   }
 
   const phasePillText: Record<typeof phase, string> = {
@@ -100,6 +117,19 @@ export function AgentHeader({
           )}
         </button>
       </div>
+
+      <AlertDialog open={showResetConfirm} onOpenChange={setShowResetConfirm}>
+        <AlertDialogContent className="max-w-[92vw] sm:max-w-md rounded-lg">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{tr.resetConfirmTitle}</AlertDialogTitle>
+            <AlertDialogDescription>{tr.resetConfirmBody}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{tr.cancel}</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmReset}>{tr.startOver}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </header>
   )
 }

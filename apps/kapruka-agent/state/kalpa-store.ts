@@ -86,6 +86,7 @@ type Store = {
   addToCart: (productId: string, qty?: number) => void
   setQty: (productId: string, qty: number) => void
   removeFromCart: (productId: string) => void
+  clearCart: () => void
   setIcing: (productId: string, text?: string, skipped?: boolean) => void
 
   recipient: RecipientDetails | null
@@ -186,6 +187,10 @@ export const useKalpa = create<Store>((set, get) => ({
       const cart = s.cart.filter((c) => c.productId !== productId)
       return { cart, phase: cart.length === 0 && s.phase !== 'browsing' ? 'browsing' : s.phase }
     })
+    persist(get)
+  },
+  clearCart: () => {
+    set((s) => ({ cart: [], phase: s.phase !== 'browsing' ? 'browsing' : s.phase }))
     persist(get)
   },
   setIcing: (productId, text, skipped) => {

@@ -24,9 +24,11 @@ export function CartDrawer() {
   const phase = useKalpa((s) => s.phase)
   const setQty = useKalpa((s) => s.setQty)
   const removeFromCart = useKalpa((s) => s.removeFromCart)
+  const clearCart = useKalpa((s) => s.clearCart)
   const tr = t[lang]
   const [isMobile, setIsMobile] = useState(false)
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null)
+  const [showClearConfirm, setShowClearConfirm] = useState(false)
   const confirmProduct = confirmRemoveId ? byId(confirmRemoveId) : null
 
   useEffect(() => {
@@ -85,24 +87,37 @@ export function CartDrawer() {
         aria-label="Cart"
       >
         {isMobile && (
-          <div className="flex justify-center pt-2">
-            <span className="block w-10 h-1 rounded-full bg-[var(--color-kalpa-line)]" />
+          <div
+            className="flex justify-center pt-2 pb-1"
+            style={{ background: 'var(--color-kalpa-purple)', borderRadius: '16px 16px 0 0' }}
+          >
+            <span className="block w-10 h-1 rounded-full bg-white/40" />
           </div>
         )}
         <header
-          className="flex items-center justify-between px-4 pt-4 pb-3 border-b"
-          style={{ borderColor: 'var(--color-kalpa-line)' }}
+          className="flex items-center justify-between px-4 pt-4 pb-3"
+          style={{ background: 'var(--color-kalpa-purple)' }}
         >
-          <h2 className="text-[14px] font-bold" style={{ color: 'var(--color-kalpa-ink)' }}>
+          <h2 className="text-[14px] font-bold" style={{ color: '#FFFFFF' }}>
             {tr.yourCart} ({count})
           </h2>
-          <button
-            onClick={() => setOpen(false)}
-            className="h-9 w-9 inline-flex items-center justify-center text-[var(--color-kalpa-mute)]"
-            aria-label="Close"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            {cart.length > 0 && (
+              <button
+                onClick={() => setShowClearConfirm(true)}
+                className="text-[12px] font-medium px-2 py-1 rounded text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+              >
+                {tr.clearCart}
+              </button>
+            )}
+            <button
+              onClick={() => setOpen(false)}
+              className="h-9 w-9 inline-flex items-center justify-center text-white/80 hover:text-white transition-colors"
+              aria-label="Close"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </header>
 
         <div className="flex-1 overflow-y-auto px-4 py-3 flex flex-col gap-3">
@@ -267,6 +282,27 @@ export function CartDrawer() {
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={showClearConfirm} onOpenChange={setShowClearConfirm}>
+        <AlertDialogContent className="max-w-[92vw] sm:max-w-md rounded-lg">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{tr.clearCartConfirmTitle}</AlertDialogTitle>
+            <AlertDialogDescription>{tr.clearCartConfirmBody}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{tr.cancel}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                clearCart()
+                setShowClearConfirm(false)
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {tr.clearCart}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -64,6 +64,13 @@ type Dict = {
   inputPlaceholderAddress: string
   inputPlaceholderInstructions: string
   inputPlaceholderWrite: string
+  resetConfirmTitle: string
+  resetConfirmBody: string
+  cancel: string
+  showMore: string
+  clearCart: string
+  clearCartConfirmTitle: string
+  clearCartConfirmBody: string
 }
 
 export const t: Record<Lang, Dict> = {
@@ -92,11 +99,13 @@ export const t: Record<Lang, Dict> = {
     inputPlaceholderWrite: 'Write a message…',
     welcomeTitle: 'I am Kalpa',
     welcomeSubtitle:
-      "Kapruka means \"wishing tree\" in Sinhala. It's a tree that grants what you wish for. That's what I'm here to do.",
-    chip1: 'Find a birthday cake for my dad in Kandy 🎂',
-    chip2: 'I have LKR 3000 for a gift — what do you suggest?',
-    chip3: 'I need flowers delivered tomorrow',
-    chip4: 'Track my order',
+      "In Sri Lankan legend, the Kapruka is a celestial tree that grants your deepest wishes. I am Kalpa, its digital form—tell me what you need, and I'll make it happen.",
+    chip1: 'Track my order',
+    chip2: 'Suggest me a gift for a birthday',
+    chip3: 'I need flowers tomorrow',
+    chip4: 'Looking for a gift for my girlfriend',
+    chip5: 'Looking for a gift for my boyfriend',
+    chip6: 'What are the gifts within my budget range?',
     hintCart: 'Tell me your delivery city and date to continue',
     hintDelivery: 'Checking delivery options…',
     hintSender: 'Just need your name and phone to place the order',
@@ -133,10 +142,18 @@ export const t: Record<Lang, Dict> = {
     compareSideBySide: 'Compare side by side →',
     pickClosestArea: 'Pick closest area',
     category: 'Category',
-    cartAddedTitle: 'added to your cart!',
+    cartAddedTitle: 'Added to cart!',
     cartAddedMore: 'Would you like to add anything else?',
     cartAddedYes: 'Yes, show me more',
-    cartAddedNo: 'No, checkout →',
+    cartAddedNo: 'No, proceed to checkout →',
+    resetConfirmTitle: 'Start over?',
+    resetConfirmBody:
+      'Are you sure you want to start a new session? Your current progress and cart will be cleared.',
+    cancel: 'Cancel',
+    showMore: 'Show More',
+    clearCart: 'Clear Cart',
+    clearCartConfirmTitle: 'Clear cart?',
+    clearCartConfirmBody: 'Are you sure you want to remove all items from your cart?',
   },
   si: {
     phaseBrowsing: 'බ්‍රවුස්',
@@ -163,11 +180,13 @@ export const t: Record<Lang, Dict> = {
     inputPlaceholderWrite: 'පණිවිඩයක් ලියන්න…',
     welcomeTitle: 'මම කල්ප',
     welcomeSubtitle:
-      'කප්රුක යනු සිංහලෙන් "කල්ප වෘක්ෂය" යන්නයි. එය ඔබ ප්‍රාර්ථනා කරන දෙය ලබා දෙන වෘක්ෂයකි. මාගේ කාර්යය එයයි.',
-    chip1: 'මහනුවරට මගේ තාත්තාට උපන්දින කේක් එකක් සොයන්න 🎂',
-    chip2: 'මට LKR 3000 ඇත — තෑග්ගක් යෝජනා කරන්න',
-    chip3: 'හෙට මල් අවශ්‍යයි',
-    chip4: 'මගේ ඇණවුම සොයන්න',
+      'ඔබේ පැතුම් ඉටු කරන කප්රුකක් ගැන අහලා තියෙනවා නේද? මම ඒ කප්රුකේ ඩිජිටල් ස්වරූපය, කල්ප. ඔබට අවශ්‍ය මොනවාද කියලා මට කියන්න, මම ඒක කරලා දෙන්නම්.',
+    chip1: 'මගේ ඇණවුම සොයන්න',
+    chip2: 'උපන්දින තෑග්ගක් යෝජනා කරන්න',
+    chip3: 'මට හෙට මල් අවශ්‍යයි',
+    chip4: 'මගේ පෙම්වතියට තෑග්ගක් සොයනවා',
+    chip5: 'මගේ පෙම්වතාට තෑග්ගක් සොයනවා',
+    chip6: 'මගේ අයවැයට ගැලපෙන තෑගි මොනවාද?',
     hintCart: 'ඉදිරියට යාමට නගරය සහ දිනය කියන්න',
     hintDelivery: 'බෙදාහැරීම පරීක්ෂා කරයි…',
     hintSender: 'ඇණවුම සඳහා නම සහ දුරකථන අංකය අවශ්‍යයි',
@@ -208,6 +227,14 @@ export const t: Record<Lang, Dict> = {
     cartAddedMore: 'ඔබට තවත් යමක් එක් කිරීමට අවශ්‍යද?',
     cartAddedYes: 'ඔව්, තව පෙන්වන්න',
     cartAddedNo: 'නැහැ, ගෙවන්න →',
+    resetConfirmTitle: 'නැවත අරඹන්නද?',
+    resetConfirmBody:
+      'ඔබට නව සැසියක් ආරම්භ කිරීමට අවශ්‍ය බව විශ්වාසද? ඔබේ වර්තමාන ප්‍රගතිය සහ කරත්තය මකා දැමෙනු ඇත.',
+    cancel: 'අවලංගු කරන්න',
+    showMore: 'තවත් පෙන්වන්න',
+    clearCart: 'සියල්ල ඉවත් කරන්න',
+    clearCartConfirmTitle: 'කරත්තය හිස් කරන්නද?',
+    clearCartConfirmBody: 'ඔබගේ කරත්තයෙන් සියලුම අයිතම ඉවත් කිරීමට ඔබට විශ්වාසද?',
   },
   ta: {
     phaseBrowsing: 'உலாவல்',
@@ -234,11 +261,13 @@ export const t: Record<Lang, Dict> = {
     inputPlaceholderWrite: 'செய்தியை எழுதுங்கள்…',
     welcomeTitle: 'நான் கல்பா',
     welcomeSubtitle:
-      'கப்ருகா என்பது சிங்களத்தில் "விருப்ப மரம்" ஆகும். இது விரும்பியதைத் தரும் மரம். அதைத்தான் நான் செய்கிறேன்.',
-    chip1: 'காண்டியில் எனது அப்பாவுக்கு பிறந்தநாள் கேக் 🎂',
-    chip2: 'எனக்கு LKR 3000 உள்ளது — பரிசு பரிந்துரையுங்கள்',
-    chip3: 'நாளை மலர்கள் தேவை',
-    chip4: 'எனது ஆர்டரைக் கண்காணி',
+      'இலங்கை இதிகாசங்களில், கப்ருகா என்பது உங்கள் விருப்பங்களை நிறைவேற்றும் ஒரு தெய்வீக மரமாகும். நான் கல்பா, அதன் டிஜிட்டல் வடிவம்—உங்களுக்கு என்ன வேண்டும் என்று சொல்லுங்கள், நான் அதை நிறைவேற்றுகிறேன்.',
+    chip1: 'எனது ஆர்டரைக் கண்காணி',
+    chip2: 'பிறந்தநாளுக்கு ஒரு பரிசைப் பரிந்துரைக்கவும்',
+    chip3: 'எனக்கு நாளை மலர்கள் தேவை',
+    chip4: 'எனது காதலிக்கு பரிசு தேடுகிறேன்',
+    chip5: 'எனது காதலனுக்கு பரிசு தேடுகிறேன்',
+    chip6: 'என் பட்ஜெட்டிற்குள் உள்ள பரிசுகள் என்ன?',
     hintCart: 'தொடர நகரம் மற்றும் தேதியைச் சொல்லுங்கள்',
     hintDelivery: 'டெலிவரி சரிபார்க்கப்படுகிறது…',
     hintSender: 'ஆர்டர் வைக்க பெயரும் எண்ணும் தேவை',
@@ -275,9 +304,17 @@ export const t: Record<Lang, Dict> = {
     compareSideBySide: 'ஒப்பிட்டுப் பார்க்க →',
     pickClosestArea: 'அருகிலுள்ள பகுதியைத் தேர்ந்தெடுக்கவும்',
     category: 'வகை',
-    cartAddedTitle: 'உங்கள் கார்ட்டில் சேர்க்கப்பட்டது!',
+    cartAddedTitle: 'கார்ட்டில் சேர்க்கப்பட்டது!',
     cartAddedMore: 'வேறேதேனும் சேர்க்க விரும்புகிறீர்களா?',
-    cartAddedYes: 'ஆம், மேலும் காட்டு',
-    cartAddedNo: 'இல்லை, வெளியேறு →',
+    cartAddedYes: 'ஆம், மேலும் காட்டுங்கள்',
+    cartAddedNo: 'இல்லை, செக்அவுட் செய் →',
+    resetConfirmTitle: 'மீண்டும் தொடங்கவா?',
+    resetConfirmBody:
+      'புதிய அமர்வைத் தொடங்க விரும்புகிறீர்களா? உங்கள் தற்போதைய முன்னேற்றம் மற்றும் கார்ட் அழிக்கப்படும்.',
+    cancel: 'ரத்துசெய்',
+    showMore: 'மேலும் காட்டு',
+    clearCart: 'அனைத்தையும் அகற்று',
+    clearCartConfirmTitle: 'கூடையை அழிக்கவா?',
+    clearCartConfirmBody: 'உங்கள் கூடையில் உள்ள அனைத்து பொருட்களையும் நீக்க விரும்புகிறீர்களா?',
   },
 }
