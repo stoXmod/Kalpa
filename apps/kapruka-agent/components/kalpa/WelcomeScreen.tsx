@@ -24,7 +24,7 @@ export function WelcomeScreen({ onSend, disabled }: WelcomeScreenProps) {
         aria-hidden
       >
         <Image
-          src="/kalpa_character.png"
+          src="/kalpa_character_v2.png"
           alt="Kalpa Character"
           fill
           sizes="(max-width: 768px) 100vw, 320px"

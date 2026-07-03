@@ -1,4 +1,18 @@
-export function ToolThinking({ text }: { text: string }) {
+import { useState, useEffect } from 'react'
+
+export function ToolThinking({ texts }: { texts: string[] }) {
+  const [index, setIndex] = useState(0)
+
+  useEffect(() => {
+    if (!texts || texts.length <= 1) return
+    const interval = setInterval(() => {
+      setIndex((prev) => (prev + 1) % texts.length)
+    }, 2500)
+    return () => clearInterval(interval)
+  }, [texts])
+
+  const text = texts && texts.length > 0 ? texts[index] : '...'
+
   return (
     <div className="flex items-center gap-2 kalpa-msg-in" aria-live="polite">
       <div className="flex items-center gap-1">

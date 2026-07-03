@@ -215,7 +215,9 @@ export default function KalpaApp() {
     }
   }, [phase, session])
 
-  const isLoading = status === 'streaming'
+  const lastMessage = messages[messages.length - 1]
+  const isAssistantStreaming = status === 'streaming' && lastMessage?.role === 'assistant'
+  const isLoading = (status === 'submitted' || status === 'streaming') && !isAssistantStreaming
   const isWelcome = messages.length === 0 && !isLoading
   const lang = useKalpa((s) => s.language)
 
@@ -300,11 +302,11 @@ export default function KalpaApp() {
   )
 
   if (!mounted) {
-    return <div className="h-[100dvh] w-full bg-white" />
+    return <div className="h-[100dvh] w-full bg-background" />
   }
 
   return (
-    <div className="flex flex-col h-[100dvh] w-full bg-white overflow-hidden">
+    <div className="flex flex-col h-[100dvh] w-full bg-background overflow-hidden">
       <AgentHeader onReset={handleReset} hasSession={!isWelcome} />
       <RestoreBanner onReset={handleReset} />
       <ErrorBoundary>
