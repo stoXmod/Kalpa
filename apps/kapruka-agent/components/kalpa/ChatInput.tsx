@@ -93,11 +93,14 @@ export function ChatInput({
 
   return (
     <div
-      className={`shrink-0 bg-white px-3 sm:px-5 ${inline ? 'py-0' : 'border-t py-3'}`}
+      className={`shrink-0 bg-background px-3 sm:px-5 ${inline ? 'py-0' : 'border-t py-3'}`}
       style={{ borderColor: inline ? undefined : 'var(--color-kalpa-line)' }}
     >
-      <div className="max-w-3xl mx-auto flex items-center gap-2">
-        <div className="flex-1 flex items-center gap-1 px-4 py-2.5 bg-white border border-[#EEEEEE] rounded-[24px]">
+      <div
+        className="w-full max-w-3xl mx-auto flex items-center gap-2 relative"
+        style={{ opacity: disabled ? 0.6 : 1 }}
+      >
+        <div className="flex-1 flex items-center gap-1 px-4 py-2.5 bg-white border border-[#e5e5e5] rounded-[24px]">
           <textarea
             ref={inputRef}
             value={value}
@@ -106,12 +109,12 @@ export function ChatInput({
             placeholder={placeholder}
             rows={1}
             disabled={disabled}
-            className="flex-1 resize-none bg-transparent border-0 outline-none focus:ring-0 placeholder:text-[var(--color-kalpa-mute)]"
+            className="flex-1 resize-none bg-transparent border-0 outline-none focus:ring-0 placeholder:text-[var(--color-kalpa-mute)] placeholder:text-[14px]"
             style={{
               fontSize: 16,
               maxHeight: 120,
-              minHeight: 28,
-              lineHeight: 1.4,
+              minHeight: 24,
+              lineHeight: '24px',
               color: 'var(--color-kalpa-ink)',
             }}
           />

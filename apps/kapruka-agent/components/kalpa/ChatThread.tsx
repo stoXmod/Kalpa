@@ -84,7 +84,7 @@ export function ChatThread({
               onSendMessage={onSendMessage}
             />
           ))}
-        {isThinking && <ToolThinking text={tr.thinkingSearch} />}
+        {isThinking && <ToolThinking texts={tr.thinkingMessages} />}
         <div ref={endRef} />
       </div>
     </div>

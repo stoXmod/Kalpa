@@ -47,10 +47,7 @@ type Dict = {
   details: string
   description: string
   variants: string
-  thinkingSearch: string
-  thinkingDelivery: string
-  thinkingOrder: string
-  thinkingTrack: string
+  thinkingMessages: string[]
   priceLocked: string
   orderRef: string
   noResultsTitle: string
@@ -121,10 +118,12 @@ export const t: Record<Lang, Dict> = {
     details: 'Details',
     description: 'Description',
     variants: 'Variants',
-    thinkingSearch: 'Searching the catalog…',
-    thinkingDelivery: 'Checking delivery…',
-    thinkingOrder: 'Placing your order…',
-    thinkingTrack: 'Looking up your order…',
+    thinkingMessages: [
+      'Thinking…',
+      'Searching the catalog…',
+      'Finding the best options…',
+      'Almost there…',
+    ],
     priceLocked: 'Price locked for',
     orderRef: 'Order ref',
     noResultsTitle: 'Nothing found for that.',
@@ -190,10 +189,12 @@ export const t: Record<Lang, Dict> = {
     details: 'විස්තර',
     description: 'විවරණය',
     variants: 'ප්‍රභේද',
-    thinkingSearch: 'කැටලොගය පරීක්ෂා කරයි…',
-    thinkingDelivery: 'බෙදාහැරීම පරීක්ෂා කරයි…',
-    thinkingOrder: 'ඇණවුම තබයි…',
-    thinkingTrack: 'ඇණවුම සොයයි…',
+    thinkingMessages: [
+      'කල්පනා කරමින්…',
+      'කැටලොගය පරීක්ෂා කරයි…',
+      'හොඳම දේ සොයමින්…',
+      'තව සුළු මොහොතකින්…',
+    ],
     priceLocked: 'මිල අගුළු දමා ඇත',
     orderRef: 'ඇණවුම් අංකය',
     noResultsTitle: 'කිසිවක් හමු නොවීය.',
@@ -259,10 +260,12 @@ export const t: Record<Lang, Dict> = {
     details: 'விவரங்கள்',
     description: 'விளக்கம்',
     variants: 'வகைகள்',
-    thinkingSearch: 'பட்டியலைத் தேடுகிறேன்…',
-    thinkingDelivery: 'டெலிவரி சரிபார்க்கிறேன்…',
-    thinkingOrder: 'ஆர்டர் வைக்கிறேன்…',
-    thinkingTrack: 'ஆர்டர் தேடுகிறேன்…',
+    thinkingMessages: [
+      'யோசிக்கிறேன்…',
+      'பட்டியலைத் தேடுகிறேன்…',
+      'சிறந்ததைத் தேடுகிறேன்…',
+      'கிட்டத்தட்ட முடிந்துவிட்டது…',
+    ],
     priceLocked: 'விலை பூட்டப்பட்டுள்ளது',
     orderRef: 'ஆர்டர் ref',
     noResultsTitle: 'எதுவும் கிடைக்கவில்லை.',

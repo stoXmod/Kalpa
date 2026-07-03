@@ -29,7 +29,7 @@ export function ProductCard({
 
   return (
     <div
-      className="shrink-0 h-full flex flex-col bg-white overflow-hidden transition-shadow hover:shadow-[var(--shadow-kalpa-hover)]"
+      className="shrink-0 flex flex-col bg-white overflow-hidden transition-shadow hover:shadow-[var(--shadow-kalpa-hover)]"
       style={{
         width: 180,
         border: '1px solid var(--color-kalpa-line)',
@@ -55,51 +55,54 @@ export function ProductCard({
           {tr.clickToView}
         </span>
       </button>
-      <div className="flex flex-1 flex-col gap-1.5 p-3">
-        <span
-          className="inline-flex items-center self-start text-[10px] font-semibold text-white px-1.5 py-[2px]"
-          style={{ background: badge.bg, borderRadius: 4 }}
-        >
-          {badge.text}
-        </span>
-        <button
-          type="button"
-          onClick={onOpen}
-          className="text-left text-[13px] font-semibold leading-snug line-clamp-2 min-h-[2.5rem]"
-          style={{ color: 'var(--color-kalpa-ink)' }}
-        >
-          {product.name}
-        </button>
-        <div className="flex items-baseline gap-1.5">
-          <span className="text-[15px] font-bold" style={{ color: 'var(--color-kalpa-purple)' }}>
-            {formatMoney(product.price)}
+      <div className="flex flex-1 flex-col justify-between p-3">
+        <div className="flex flex-col">
+          <span
+            className="inline-flex items-center self-start text-[10px] font-semibold text-white px-1.5 py-[2px]"
+            style={{ background: badge.bg, borderRadius: 4 }}
+          >
+            {badge.text}
           </span>
-          {product.compare_at_price && (
-            <span className="text-[12px] line-through" style={{ color: 'var(--color-kalpa-mute)' }}>
-              {formatMoney(product.compare_at_price)}
+          <button
+            type="button"
+            onClick={onOpen}
+            className="text-left text-[13px] font-semibold leading-snug line-clamp-2 mt-2"
+            style={{ color: 'var(--color-kalpa-ink)' }}
+          >
+            {product.name}
+          </button>
+          <div className="flex items-baseline gap-1.5 mt-1">
+            <span className="text-[15px] font-bold" style={{ color: 'var(--color-kalpa-purple)' }}>
+              {formatMoney(product.price)}
             </span>
+            {product.compare_at_price && (
+              <span
+                className="text-[12px] line-through"
+                style={{ color: 'var(--color-kalpa-mute)' }}
+              >
+                {formatMoney(product.compare_at_price)}
+              </span>
+            )}
+          </div>
+          {showRating && (
+            <div className="flex items-center gap-1 h-[18px] mt-0.5">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <Star
+                  key={i}
+                  fill={i < filled ? 'var(--color-kalpa-yellow)' : 'transparent'}
+                  strokeWidth={i < filled ? 0 : 1}
+                  color={i < filled ? 'var(--color-kalpa-yellow)' : 'var(--color-kalpa-line)'}
+                  size={12}
+                />
+              ))}
+              <span className="text-[11px]" style={{ color: 'var(--color-kalpa-mute)' }}>
+                ({rating!.toFixed(1)})
+              </span>
+            </div>
           )}
         </div>
-        {showRating ? (
-          <div className="flex items-center gap-1 h-[18px]">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <Star
-                key={i}
-                fill={i < filled ? 'var(--color-kalpa-yellow)' : 'transparent'}
-                strokeWidth={i < filled ? 0 : 1}
-                color={i < filled ? 'var(--color-kalpa-yellow)' : 'var(--color-kalpa-line)'}
-                size={12}
-              />
-            ))}
-            <span className="text-[11px]" style={{ color: 'var(--color-kalpa-mute)' }}>
-              ({rating!.toFixed(1)})
-            </span>
-          </div>
-        ) : (
-          <div aria-hidden className="h-[18px]" />
-        )}
 
-        <div className="mt-auto flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5 pt-2">
           <button
             onClick={onOpen}
             className="w-full text-[12px] font-semibold"

@@ -11,7 +11,6 @@ export function LanguageSelector() {
   return (
     <div
       role="radiogroup"
-      aria-label="Language"
       className="flex items-center rounded-full border border-white/30 p-0.5 text-[11px]"
     >
       {order.map((l) => {

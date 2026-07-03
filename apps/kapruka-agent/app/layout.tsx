@@ -44,7 +44,7 @@ export default function RootLayout({
       className={`${signika.variable} ${mukta.variable} antialiased h-full`}
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col bg-white">
+      <body className="min-h-full flex flex-col bg-background">
         <Providers>{children}</Providers>
       </body>
     </html>

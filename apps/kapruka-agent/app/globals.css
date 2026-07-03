@@ -38,7 +38,7 @@
   --color-kalpa-yellow-hover: #e6c900;
   --color-kalpa-ink: #1a1a1a;
   --color-kalpa-mute: #666666;
-  --color-kalpa-line: #eeeeee;
+  --color-kalpa-line: #e5e5e5;
   --color-kalpa-surface: #f7f7f7;
   --color-kalpa-green: #2e7d32;
   --color-kalpa-green-bg: #e8f5e9;
@@ -58,7 +58,7 @@
 }
 
 :root {
-  --background: #ffffff;
+  --background: #f9f8f6;
   --foreground: #1a1a1a;
   --card: #ffffff;
   --card-foreground: #1a1a1a;
@@ -76,8 +76,8 @@
   --accent-foreground: #1a1a1a;
   --destructive: #d32f2f;
   --destructive-foreground: #ffffff;
-  --border: #eeeeee;
-  --input: #eeeeee;
+  --border: #e5e5e5;
+  --input: #e5e5e5;
   --ring: #402970;
 }
 
