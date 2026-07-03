@@ -16,8 +16,6 @@ export function FloatingCartPill() {
 
   const count = cart.reduce((n, c) => n + c.qty, 0)
   if (count === 0 || open) {
-    // Reset position when closed
-    if (position.x !== 0 || position.y !== 0) setPosition({ x: 0, y: 0 })
     return null
   }
 
@@ -33,7 +31,7 @@ export function FloatingCartPill() {
     if (!isDragging.current) return
     const dx = e.clientX - dragStart.current.x
     const dy = e.clientY - dragStart.current.y
-    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+    if (Math.abs(dx) > 15 || Math.abs(dy) > 15) {
       hasDragged.current = true
     }
     setPosition({
