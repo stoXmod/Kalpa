@@ -97,10 +97,6 @@
   body {
     min-height: 100dvh;
   }
-  img {
-    -webkit-user-drag: none;
-    /* user-drag: none; standard property isn't widely supported yet, webkit covers most */
-  }
   button:not(:disabled),
   [role='button']:not(:disabled),
   a {
