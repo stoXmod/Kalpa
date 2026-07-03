@@ -60,6 +60,7 @@ export function ToolResultRenderer({
         if (toolInput?.delivery) store.setDelivery({ ...store.delivery, ...toolInput.delivery })
         if (toolInput?.sender) store.setSender({ ...store.sender, ...toolInput.sender })
         if (toolInput?.gift_message !== undefined) store.setGiftMessage(toolInput.gift_message)
+        if (toolInput?.special_note !== undefined) store.setSpecialNote(toolInput.special_note)
         if (toolInput?.phase) store.setPhase(toolInput.phase)
       }
 

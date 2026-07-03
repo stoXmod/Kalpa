@@ -77,6 +77,7 @@ export default function KalpaApp() {
   const delivery = useKalpa((s) => s.delivery)
   const sender = useKalpa((s) => s.sender)
   const giftMessage = useKalpa((s) => s.giftMessage)
+  const specialNote = useKalpa((s) => s.specialNote)
   const lastSearchResults = useKalpa((s) => s.lastSearchResults)
 
   const session = useMemo(
@@ -122,9 +123,20 @@ export default function KalpaApp() {
       delivery,
       sender,
       gift_message: giftMessage,
+      special_note: specialNote,
       last_search_results: lastSearchResults,
     }),
-    [language, phase, cart, recipient, delivery, sender, giftMessage, lastSearchResults],
+    [
+      language,
+      phase,
+      cart,
+      recipient,
+      delivery,
+      sender,
+      giftMessage,
+      specialNote,
+      lastSearchResults,
+    ],
   )
 
   // Keep sessionRef in sync synchronously during render, NOT via useEffect.
@@ -165,9 +177,30 @@ export default function KalpaApp() {
     },
   } as any)
 
+  // Load messages from localStorage on mount
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem('kalpa.messages.v1')
+        if (raw) {
+          const parsed = JSON.parse(raw)
+          if (parsed && parsed.length > 0) {
+            setMessages(parsed)
+          }
+        }
+      } catch (e) {
+        console.error('Failed to load messages:', e)
+      }
+    }
     setMounted(true)
-  }, [])
+  }, [setMessages])
+
+  // Persist messages to localStorage
+  useEffect(() => {
+    if (typeof window !== 'undefined' && messages.length > 0) {
+      localStorage.setItem('kalpa.messages.v1', JSON.stringify(messages))
+    }
+  }, [messages])
 
   // ── Checkout Gate Pre-flight ────────────────────────────────────────────────
   // Prevents advancing to 'confirm' phase if data is missing.
@@ -215,6 +248,9 @@ export default function KalpaApp() {
 
   const handleReset = useCallback(() => {
     useKalpa.getState().reset()
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('kalpa.messages.v1')
+    }
     setMessages([])
   }, [setMessages])
 
@@ -270,7 +306,7 @@ export default function KalpaApp() {
   return (
     <div className="flex flex-col h-[100dvh] w-full bg-white overflow-hidden">
       <AgentHeader onReset={handleReset} hasSession={!isWelcome} />
-      <RestoreBanner />
+      <RestoreBanner onReset={handleReset} />
       <ErrorBoundary>
         {isWelcome ? (
           <div className="flex-1 overflow-y-auto flex items-center justify-center">

@@ -125,6 +125,7 @@ export async function connectToKaprukaMcp() {
               additionalProperties: false,
             },
             gift_message: { type: ['string', 'null'] },
+            special_note: { type: ['string', 'null'] },
             phase: {
               type: 'string',
               enum: ['browsing', 'cart', 'delivery', 'sender', 'gift', 'confirm', 'ordered'],
