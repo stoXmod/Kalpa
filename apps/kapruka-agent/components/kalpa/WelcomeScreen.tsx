@@ -24,7 +24,7 @@ export function WelcomeScreen({ onSend, disabled }: WelcomeScreenProps) {
         aria-hidden
       >
         <Image
-          src="/kalpa_char.png"
+          src="/kalpa_character.png"
           alt="Kalpa Character"
           fill
           className="object-cover object-top scale-[1.9] origin-[50%_15%]"
@@ -41,12 +41,12 @@ export function WelcomeScreen({ onSend, disabled }: WelcomeScreenProps) {
         {tr.welcomeSubtitle}
       </p>
 
-      <div className="flex flex-wrap justify-center gap-2 mt-4 w-full max-w-[480px]">
+      <div className="flex flex-wrap justify-center gap-1.5 mt-4 w-full max-w-[480px]">
         {chips.map((chip) => (
           <button
             key={chip}
             onClick={() => handleSend(chip)}
-            className="min-h-11 w-full sm:w-auto rounded-full px-5 py-2.5 text-[13px] font-medium transition-all active:scale-[0.97]"
+            className="flex items-center justify-center text-center min-h-[40px] w-auto rounded-full px-4 py-1.5 text-[12.5px] leading-snug font-medium transition-all active:scale-[0.97]"
             style={{
               background: 'var(--color-kalpa-purple)',
               color: '#FFFFFF',

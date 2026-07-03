@@ -175,31 +175,31 @@ export function CartDrawer() {
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-1">
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1.5">
                         <button
                           onClick={() => setQty(item.productId, item.qty - 1)}
-                          className="h-6 w-6 inline-flex items-center justify-center bg-[var(--color-kalpa-surface)] rounded"
+                          className="h-8 w-8 inline-flex items-center justify-center bg-[var(--color-kalpa-surface)] rounded-md transition-colors active:bg-gray-100"
                           style={{ border: '1px solid var(--color-kalpa-line)' }}
                           aria-label="Decrease"
                         >
-                          <Minus className="h-3 w-3" />
+                          <Minus className="h-4 w-4" />
                         </button>
-                        <span className="text-[12px] font-bold w-5 text-center">{item.qty}</span>
+                        <span className="text-[14px] font-bold w-6 text-center">{item.qty}</span>
                         <button
                           onClick={() => setQty(item.productId, item.qty + 1)}
-                          className="h-6 w-6 inline-flex items-center justify-center bg-[var(--color-kalpa-surface)] rounded"
+                          className="h-8 w-8 inline-flex items-center justify-center bg-[var(--color-kalpa-surface)] rounded-md transition-colors active:bg-gray-100"
                           style={{ border: '1px solid var(--color-kalpa-line)' }}
                           aria-label="Increase"
                         >
-                          <Plus className="h-3 w-3" />
+                          <Plus className="h-4 w-4" />
                         </button>
                       </div>
                       <button
                         onClick={() => setConfirmRemoveId(item.productId)}
                         aria-label="Remove"
-                        className="h-6 w-6 inline-flex items-center justify-center text-[var(--color-kalpa-mute)]"
+                        className="h-8 w-8 inline-flex items-center justify-center text-[var(--color-kalpa-mute)] transition-colors active:text-red-500 mt-1"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
