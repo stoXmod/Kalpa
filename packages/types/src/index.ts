@@ -148,6 +148,7 @@ export const SessionSchema = z.object({
   delivery: DeliveryInfoSchema.nullable().optional(),
   sender: SenderDetailsSchema.nullable().optional(),
   gift_message: z.string().max(300).nullable().optional(),
+  special_note: z.string().max(300).nullable().optional(),
   last_search_results: z.array(z.any()).max(5).default([]),
   order_number: z.string().max(50).optional().nullable(),
   last_order_attempt_at: z.number().optional().nullable(),

@@ -91,6 +91,7 @@ export function buildOrderPayload(session: ShoppingSession) {
       // Kapruka uses the API account email by default.
     },
     gift_message: session.gift_message || null,
+    special_instructions: session.special_note || null,
   }
 }
 

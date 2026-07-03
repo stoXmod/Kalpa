@@ -2,8 +2,9 @@ import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useKalpa } from '@/state/kalpa-store'
 import { t } from '@/data/i18n'
+import { X } from 'lucide-react'
 
-export function RestoreBanner() {
+export function RestoreBanner({ onReset }: { onReset?: () => void }) {
   const restored = useKalpa((s) => s.restored)
   const setRestored = useKalpa((s) => s.setRestored)
   const reset = useKalpa((s) => s.reset)
@@ -12,7 +13,7 @@ export function RestoreBanner() {
 
   useEffect(() => {
     if (!restored) return
-    const id = setTimeout(() => setRestored(false), 4000)
+    const id = setTimeout(() => setRestored(false), 10000)
     return () => clearTimeout(id)
   }, [restored, setRestored])
 
@@ -31,10 +32,11 @@ export function RestoreBanner() {
         width: 'min(340px, calc(100vw - 24px))',
       }}
     >
-      <span className="text-[12px] leading-snug flex-1">🛒 {tr.restoreMsg}</span>
+      <span className="text-[12px] leading-snug flex-1">{tr.restoreMsg}</span>
       <button
         onClick={() => {
-          reset()
+          if (onReset) onReset()
+          else reset()
         }}
         className="shrink-0 text-[11px] px-2 py-1 whitespace-nowrap"
         style={{
@@ -44,6 +46,13 @@ export function RestoreBanner() {
         }}
       >
         {tr.startFresh}
+      </button>
+      <button
+        onClick={() => setRestored(false)}
+        className="shrink-0 p-1 opacity-70 hover:opacity-100 transition-opacity"
+        aria-label="Close"
+      >
+        <X size={14} />
       </button>
     </div>,
     document.body,

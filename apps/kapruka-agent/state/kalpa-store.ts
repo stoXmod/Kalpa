@@ -97,6 +97,9 @@ type Store = {
   giftMessage: string | null
   setGiftMessage: (m: string | null) => void
 
+  specialNote: string | null
+  setSpecialNote: (m: string | null) => void
+
   lastSearchResults: any[]
   setLastSearchResults: (r: any[]) => void
 
@@ -115,13 +118,14 @@ type Persisted = {
   delivery: DeliveryInfo | null
   sender: SenderDetails | null
   giftMessage: string | null
+  specialNote: string | null
   lastSearchResults: any[]
 }
 
 function load(): Persisted | null {
   if (typeof window === 'undefined') return null
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY)
+    const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return null
     return JSON.parse(raw) as Persisted
   } catch {
@@ -132,7 +136,7 @@ function load(): Persisted | null {
 function save(s: Persisted) {
   if (typeof window === 'undefined') return
   try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(s))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(s))
   } catch {}
 }
 
@@ -214,6 +218,12 @@ export const useKalpa = create<Store>((set, get) => ({
     persist(get)
   },
 
+  specialNote: initial?.specialNote ?? null,
+  setSpecialNote: (specialNote) => {
+    set({ specialNote })
+    persist(get)
+  },
+
   lastSearchResults: initial?.lastSearchResults ?? [],
   setLastSearchResults: (results) => {
     set({ lastSearchResults: results })
@@ -225,7 +235,7 @@ export const useKalpa = create<Store>((set, get) => ({
 
   reset: () => {
     if (typeof window !== 'undefined') {
-      sessionStorage.removeItem(STORAGE_KEY)
+      localStorage.removeItem(STORAGE_KEY)
     }
     set({
       cart: [],
@@ -236,15 +246,35 @@ export const useKalpa = create<Store>((set, get) => ({
       delivery: null,
       sender: null,
       giftMessage: null,
+      specialNote: null,
       lastSearchResults: [],
     })
   },
 }))
 
 function persist(get: () => Store) {
-  const { language, phase, cart, recipient, delivery, sender, giftMessage, lastSearchResults } =
-    get()
-  save({ language, phase, cart, recipient, delivery, sender, giftMessage, lastSearchResults })
+  const {
+    language,
+    phase,
+    cart,
+    recipient,
+    delivery,
+    sender,
+    giftMessage,
+    specialNote,
+    lastSearchResults,
+  } = get()
+  save({
+    language,
+    phase,
+    cart,
+    recipient,
+    delivery,
+    sender,
+    giftMessage,
+    specialNote,
+    lastSearchResults,
+  })
 }
 
 export function cartProducts(): { item: CartItem; product: Product }[] {
