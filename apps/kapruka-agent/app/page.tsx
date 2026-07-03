@@ -269,7 +269,7 @@ export default function KalpaApp() {
 
   return (
     <div className="flex flex-col h-[100dvh] w-full bg-white overflow-hidden">
-      <AgentHeader onReset={handleReset} />
+      <AgentHeader onReset={handleReset} hasSession={!isWelcome} />
       <RestoreBanner />
       <ErrorBoundary>
         {isWelcome ? (

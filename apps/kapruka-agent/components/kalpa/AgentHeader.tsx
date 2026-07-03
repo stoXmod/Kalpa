@@ -4,7 +4,13 @@ import { useKalpa } from '@/state/kalpa-store'
 import { LanguageSelector } from './LanguageSelector'
 import { t } from '@/data/i18n'
 
-export function AgentHeader({ onReset }: { onReset?: () => void }) {
+export function AgentHeader({
+  onReset,
+  hasSession = true,
+}: {
+  onReset?: () => void
+  hasSession?: boolean
+}) {
   const [mounted, setMounted] = useState(false)
   useEffect(() => {
     setMounted(true)
@@ -60,16 +66,18 @@ export function AgentHeader({ onReset }: { onReset?: () => void }) {
 
       <div className="flex items-center gap-1 sm:gap-2">
         <LanguageSelector />
-        <button
-          onClick={handleReset}
-          className="inline-flex items-center justify-center sm:gap-1.5 sm:px-3 h-8 w-8 sm:h-8 sm:w-auto sm:min-w-8 text-[11px] font-bold rounded-full transition-colors hover:opacity-90"
-          style={{ background: 'var(--color-kalpa-yellow)', color: 'var(--color-kalpa-ink)' }}
-          aria-label={tr.startOver}
-          title={tr.startOver}
-        >
-          <RotateCcw className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-          <span className="hidden sm:inline">{tr.startOver}</span>
-        </button>
+        {hasSession && (
+          <button
+            onClick={handleReset}
+            className="inline-flex items-center justify-center sm:gap-1.5 sm:px-3 h-8 w-8 sm:h-8 sm:w-auto sm:min-w-8 text-[11px] font-bold rounded-full transition-colors hover:opacity-90"
+            style={{ background: 'var(--color-kalpa-yellow)', color: 'var(--color-kalpa-ink)' }}
+            aria-label={tr.startOver}
+            title={tr.startOver}
+          >
+            <RotateCcw className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+            <span className="hidden sm:inline">{tr.startOver}</span>
+          </button>
+        )}
         <button
           onClick={() => setCartOpen(true)}
           className="relative inline-flex items-center justify-center h-11 w-11 text-white"
