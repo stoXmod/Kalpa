@@ -30,3 +30,6 @@ jobs:
 
       - name: Run Tests
         run: bun run test
+
+      - name: Run Buid
+        run: bun run build

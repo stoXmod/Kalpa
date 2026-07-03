@@ -22,7 +22,7 @@ export async function retrieveProducts(
   tokenBudget: number,
 ): Promise<RetrievedContext> {
   // Guard: tool may not be available (MCP offline, tool list changed)
-  const searchTool = tools['kapruka_search_products']
+  const searchTool = tools['kapruka_search_products'] as any
   if (!searchTool?.execute) {
     return { items: [], tokenEstimate: 0, formattedText: '' }
   }

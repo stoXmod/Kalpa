@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { X, Star, ChevronLeft, ChevronRight } from 'lucide-react'
 import { mainImage, type Product } from '@/data/catalog'
 import { useKalpa } from '@/state/kalpa-store'
-import { t } from '@/data/i18n'
+import { t, type Dict } from '@/data/i18n'
 import { formatMoney } from '@/lib/format'
 import { ImageLightbox } from './ImageLightbox'
 
@@ -26,7 +26,7 @@ function Stars({ rating }: { rating: number }) {
   )
 }
 
-const stockLabel = (p: Product, tr: Record<string, string>) =>
+const stockLabel = (p: Product, tr: Dict) =>
   !p.in_stock
     ? tr.soldOut
     : p.stock_level === 'high'
@@ -43,7 +43,7 @@ function CompareColumn({
   setZoom,
 }: {
   p: Product
-  tr: Record<string, string>
+  tr: Dict
   addToCart: (id: string) => void
   onClose: () => void
   setZoom: (v: { p: Product; idx: number }) => void

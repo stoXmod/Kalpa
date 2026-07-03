@@ -1,6 +1,6 @@
 export type Lang = 'en' | 'si' | 'ta'
 
-type Dict = {
+export type Dict = {
   phaseBrowsing: string
   phaseCart: string
   phaseDelivery: string

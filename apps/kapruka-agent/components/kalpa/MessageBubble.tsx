@@ -6,16 +6,17 @@ import { timeOf } from '@/lib/format'
 import { ProductCarousel } from './ProductCarousel'
 import { CompareCard } from './CompareCard'
 import { CompareCardSkeleton } from './ProductSkeleton'
-import { DeliveryStatus } from './DeliveryStatus'
+import { DeliveryStatus, type DeliveryInfo } from './DeliveryStatus'
 import { PayNowButton } from './PayNowButton'
 import { OrderTracker } from './OrderTracker'
 import { CategoryGrid } from './CategoryGrid'
 import { CitySearchResult } from './CitySearchResult'
+
 import { BudgetBundleCard } from './BudgetBundleCard'
 import { IcingTextInput } from './IcingTextInput'
-import { byId, registerProducts } from '@/data/catalog'
+import { byId, registerProducts, type Product } from '@/data/catalog'
 import { CartAddedBubble } from './CartAddedBubble'
-import { UIMessage as AIMessage } from 'ai'
+import { UIMessage as AIMessage, type UIToolInvocation } from 'ai'
 import { ToolResultRenderer } from './ToolResultRenderer'
 
 interface MessageBubbleProps {
@@ -90,8 +91,6 @@ export function MessageBubble({
             <BudgetBundleCard
               productIds={bundle.productIds}
               itemsTotal={bundle.itemsTotal}
-              deliveryFee={bundle.deliveryFee}
-              total={bundle.total}
               label={bundle.label}
               budget={bundle.budget}
             />
@@ -114,8 +113,8 @@ export function MessageBubble({
           .filter((p): p is { type: 'text'; text: string } => p.type === 'text')
           .map((p) => p.text)
           .join(' ')
-      } else if ((aiMessage as Record<string, unknown>).content) {
-        text = (aiMessage as Record<string, unknown>).content as string
+      } else if ((aiMessage as unknown as Record<string, unknown>).content) {
+        text = (aiMessage as unknown as Record<string, unknown>).content as string
       }
     } else if (message) {
       if (message.parts) {
@@ -181,7 +180,7 @@ export function MessageBubble({
       (invOf(p) as Record<string, unknown>)?.state as string | undefined
     const outputOf = (p: unknown) => {
       const inv = invOf(p) as Record<string, unknown>
-      return inv?.output || inv?.result
+      return (inv?.output || inv?.result) as Record<string, unknown> | undefined
     }
     const callIdOf = (p: unknown) => (invOf(p) as Record<string, unknown>)?.toolCallId as string
 
@@ -210,7 +209,7 @@ export function MessageBubble({
         const outB = outputOf(pB)
         if (outA?.id && outB?.id) {
           // Register products so CompareCard's byId() can find them immediately
-          registerProducts([outA, outB].filter(Boolean))
+          registerProducts([outA, outB].filter(Boolean) as unknown as Product[])
           compareCardNode = (
             <CompareCard
               key="compare-card"
@@ -253,7 +252,7 @@ export function MessageBubble({
 
         elements.push(<div key={`text-${i}`}>{renderContent(p.text)}</div>)
       } else if (p.type.startsWith('tool-')) {
-        const toolInvocation = invOf(p)
+        const toolInvocation = invOf(p) as Record<string, unknown>
 
         // Guard: toolInvocation can be undefined/null during rapid streaming
         if (!toolInvocation) continue
@@ -281,9 +280,10 @@ export function MessageBubble({
         }
         elements.push(
           <ToolResultRenderer
-            key={toolInvocation.toolCallId || `tool-${i}`}
+            key={(toolInvocation.toolCallId as string) || `tool-${i}`}
             toolName={toolName}
-            toolInvocation={toolInvocation}
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            toolInvocation={toolInvocation as any}
             onSendMessage={onSendMessage}
           />,
         )
@@ -306,7 +306,7 @@ export function MessageBubble({
   }
 
   const renderLegacyToolInvocations = () => {
-    const msg = aiMessage as Record<string, unknown> | undefined
+    const msg = aiMessage as unknown as Record<string, unknown> | undefined
     if (!msg || !msg.toolInvocations) return null
     return (msg.toolInvocations as unknown[]).map((t: unknown, idx: number) => {
       const tool = t as Record<string, unknown>
@@ -314,7 +314,8 @@ export function MessageBubble({
         <ToolResultRenderer
           key={(tool.toolCallId as string) || `tool-legacy-${idx}`}
           toolName={tool.toolName as string}
-          toolInvocation={tool as Record<string, unknown>}
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          toolInvocation={tool as any}
           onSendMessage={onSendMessage}
         />
       )
@@ -328,8 +329,8 @@ export function MessageBubble({
           <>
             {aiMessage.parts
               ? renderAiParts()
-              : (aiMessage as Record<string, unknown>).content
-                ? renderContent((aiMessage as Record<string, unknown>).content as string)
+              : (aiMessage as unknown as Record<string, unknown>).content
+                ? renderContent((aiMessage as unknown as Record<string, unknown>).content as string)
                 : null}
             {(!aiMessage.parts ||
               !aiMessage.parts.some(
@@ -355,7 +356,7 @@ export function MessageBubble({
             if (p.kind === 'compare')
               return <CompareCard key={i} ids={p.productIds as [string, string]} />
             if (p.kind === 'delivery')
-              return <DeliveryStatus key={i} info={p as Record<string, unknown>} />
+              return <DeliveryStatus key={i} info={p as unknown as DeliveryInfo} />
             if (p.kind === 'order')
               return (
                 <PayNowButton
@@ -384,8 +385,6 @@ export function MessageBubble({
                   key={i}
                   productIds={p.productIds}
                   itemsTotal={p.itemsTotal}
-                  deliveryFee={p.deliveryFee}
-                  total={p.total}
                   label={p.label}
                   budget={p.budget}
                 />

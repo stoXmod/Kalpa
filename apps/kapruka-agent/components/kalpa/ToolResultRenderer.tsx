@@ -4,18 +4,19 @@ import { ErrorBoundary } from './ErrorBoundary'
 import { ProductCarousel } from './ProductCarousel'
 import { CategoryGrid } from './CategoryGrid'
 import { CitySearchResult } from './CitySearchResult'
-import { DeliveryStatus } from './DeliveryStatus'
+import { DeliveryStatus, type DeliveryInfo } from './DeliveryStatus'
 import { PayNowButton } from './PayNowButton'
 import { OrderTracker } from './OrderTracker'
 import { ProductSkeleton, ProductCarouselSkeleton } from './ProductSkeleton'
 import { useKalpa } from '@/state/kalpa-store'
-import { registerProducts } from '@/data/catalog'
+import { registerProducts, byId, type Product } from '@/data/catalog'
 import { Calendar } from '@/components/ui/calendar'
 import { CheckoutSummaryCard } from './CheckoutSummaryCard'
 
 interface ToolResultRendererProps {
   toolName: string
-  toolInvocation: ToolInvocation<unknown>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  toolInvocation: ToolInvocation<any>
   onSendMessage?: (text: string) => void
 }
 
@@ -42,15 +43,16 @@ export function ToolResultRenderer({
       processedRef.current = true
       const { output, input, result, args } = toolInvocation as Record<string, unknown>
       const toolOutput = (output || result) as Record<string, unknown>
-      const toolInput = input || args
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const toolInput = (input || args) as Record<string, any>
 
       if (toolName === 'kapruka_search_products' && toolOutput?.results) {
-        setLastSearchResults(toolOutput.results)
-        registerProducts(toolOutput.results)
+        setLastSearchResults(toolOutput.results as Product[])
+        registerProducts(toolOutput.results as Product[])
       }
 
       if (toolName === 'kapruka_get_product' && toolOutput) {
-        registerProducts([toolOutput])
+        registerProducts([toolOutput as unknown as Product])
       }
 
       if (toolName === 'update_session' && toolOutput?.status === 'success') {
@@ -65,7 +67,8 @@ export function ToolResultRenderer({
       if (toolName === 'update_cart' && toolOutput?.status === 'success') {
         if (Array.isArray((toolInput as Record<string, unknown>)?.items)) {
           ;((toolInput as Record<string, unknown>).items as Record<string, unknown>[]).forEach(
-            (item) => {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (item: any) => {
               if (item.action === 'add') {
                 store.addToCart(item.product_id, item.qty || 1)
               } else if (item.action === 'remove') {
@@ -142,7 +145,7 @@ export function ToolResultRenderer({
             case 'kapruka_get_product':
               return (
                 <ProductCarousel
-                  ids={[toolOutput?.id]}
+                  ids={[toolOutput?.id as string]}
                   singleProduct
                   onAddToCart={(name) =>
                     onSendMessage?.(`__cart__:I've added the ${name} to my cart.`)
@@ -154,7 +157,12 @@ export function ToolResultRenderer({
               return <CategoryGrid onSendMessage={onSendMessage} />
 
             case 'kapruka_list_delivery_cities':
-              return <CitySearchResult cities={toolOutput?.cities} onSendMessage={onSendMessage} />
+              return (
+                <CitySearchResult
+                  cities={toolOutput?.cities as any}
+                  onSendMessage={onSendMessage}
+                />
+              )
 
             case 'kapruka_check_delivery':
               const mappedInfo = {
@@ -166,14 +174,20 @@ export function ToolResultRenderer({
                 reason: toolOutput?.reason || toolOutput?.perishable_warning,
                 nextAvailable: toolOutput?.next_available_date,
               }
-              return <DeliveryStatus info={mappedInfo} onSendMessage={onSendMessage} />
+              return (
+                <DeliveryStatus
+                  info={mappedInfo as unknown as DeliveryInfo}
+                  onSendMessage={onSendMessage}
+                />
+              )
 
             case 'kapruka_create_order': {
-              const parsedExpiresAt = new Date(toolOutput?.expires_at).getTime()
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              const tOut = toolOutput as any
+              const parsedExpiresAt = new Date(tOut?.expires_at as string).getTime()
               const safeExpiresAt = isNaN(parsedExpiresAt) ? now + 60 * 60 * 1000 : parsedExpiresAt
 
-              const safeDelivery =
-                toolOutput?.summary?.delivery_fee || store.delivery?.rate_lkr || 0
+              const safeDelivery = tOut?.summary?.delivery_fee || store.delivery?.rate_lkr || 0
               let calculatedItemsTotal = 0
               store.cart.forEach((item) => {
                 const product = byId(item.productId)
@@ -183,50 +197,44 @@ export function ToolResultRenderer({
               })
 
               const safeTotal =
-                toolOutput?.summary?.grand_total ||
-                toolOutput?.total ||
-                calculatedItemsTotal + safeDelivery
+                tOut?.summary?.grand_total || tOut?.total || calculatedItemsTotal + safeDelivery
 
               return (
                 <PayNowButton
                   refNo={
-                    toolOutput?.order_ref ||
-                    toolOutput?.order_number ||
-                    toolOutput?.order_id ||
-                    toolOutput?.ref ||
-                    toolOutput?.id ||
+                    tOut?.order_ref ||
+                    tOut?.order_number ||
+                    tOut?.order_id ||
+                    tOut?.ref ||
+                    tOut?.id ||
                     'Unknown'
                   }
                   total={safeTotal}
-                  items={toolOutput?.cart?.length || store.cart.length || 1}
+                  items={tOut?.cart?.length || store.cart.length || 1}
                   deliveryFee={safeDelivery}
                   expiresAt={safeExpiresAt}
                   paymentUrl={
-                    toolOutput?.checkout_url ||
-                    toolOutput?.payment_url ||
-                    toolOutput?.pay_url ||
-                    toolOutput?.order_url
+                    tOut?.checkout_url || tOut?.payment_url || tOut?.pay_url || tOut?.order_url
                   }
                   onMount={() => setPhase('ordered')}
                 />
               )
             }
 
-            case 'kapruka_track_order':
+            case 'kapruka_track_order': {
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              const tOut = toolOutput as any
               return (
                 <OrderTracker
-                  refNo={toolOutput?.order_number}
-                  step={['received', 'confirmed', 'shipped', 'delivered'].indexOf(
-                    toolOutput?.status,
-                  )}
-                  items={toolOutput?.items}
+                  refNo={tOut?.order_number}
+                  step={['received', 'confirmed', 'shipped', 'delivered'].indexOf(tOut?.status)}
+                  items={tOut?.items}
                   onReorder={() =>
-                    onSendMessage?.(
-                      `I'd like to reorder items from order ${toolOutput?.order_number}`,
-                    )
+                    onSendMessage?.(`I'd like to reorder items from order ${tOut?.order_number}`)
                   }
                 />
               )
+            }
 
             case 'ask_delivery_date':
               return (
