@@ -1,6 +1,7 @@
 import { useKalpa } from '@/state/kalpa-store'
 import { t } from '@/data/i18n'
 import { ChatInput } from './ChatInput'
+import Image from 'next/image'
 
 interface WelcomeScreenProps {
   onSend?: (text: string) => void
@@ -18,8 +19,18 @@ export function WelcomeScreen({ onSend, disabled }: WelcomeScreenProps) {
 
   return (
     <div className="flex flex-col items-center justify-center gap-4 px-5 py-10 text-center max-w-2xl mx-auto">
-      <div className="text-5xl" aria-hidden>
-        🌳
+      <div
+        className="relative w-28 h-28 rounded-full overflow-hidden shrink-0"
+        aria-hidden
+        style={{ border: '2px solid var(--color-kalpa-purple)', background: '#f5efff' }}
+      >
+        <Image
+          src="/kalpa_char.png"
+          alt="Kalpa Character"
+          fill
+          className="object-cover object-top scale-[1.3] origin-top"
+          priority
+        />
       </div>
       <h1 className="text-[22px] font-bold" style={{ color: 'var(--color-kalpa-ink)' }}>
         {tr.welcomeTitle}
