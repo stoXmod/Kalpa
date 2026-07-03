@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useRef } from 'react'
 import { ShoppingCart, ChevronRight } from 'lucide-react'
 import { useKalpa, cartTotal } from '@/state/kalpa-store'
 import { formatLKRShort } from '@/lib/format'

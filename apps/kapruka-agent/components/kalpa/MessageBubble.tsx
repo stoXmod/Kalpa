@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import ReactMarkdown from 'react-markdown'
-import type { Message, MessagePart } from '@/state/kalpa-store'
+import type { Message } from '@/state/kalpa-store'
 import type { Lang } from '@/data/i18n'
 import { timeOf } from '@/lib/format'
 import { ProductCarousel } from './ProductCarousel'
@@ -14,7 +15,7 @@ import { BudgetBundleCard } from './BudgetBundleCard'
 import { IcingTextInput } from './IcingTextInput'
 import { byId, registerProducts } from '@/data/catalog'
 import { CartAddedBubble } from './CartAddedBubble'
-import { UIMessage as AIMessage, UIToolInvocation as ToolInvocation } from 'ai'
+import { UIMessage as AIMessage } from 'ai'
 import { ToolResultRenderer } from './ToolResultRenderer'
 
 interface MessageBubbleProps {
@@ -22,7 +23,7 @@ interface MessageBubbleProps {
   prev?: Message
   aiMessage?: AIMessage
   prevAi?: AIMessage
-  lang: Lang
+  lang?: Lang
   onSendMessage?: (text: string) => void
 }
 
@@ -31,11 +32,11 @@ export function MessageBubble({
   prev,
   aiMessage,
   prevAi,
-  lang,
+
   onSendMessage,
 }: MessageBubbleProps) {
   const isUser = (aiMessage?.role ?? message?.role) === 'user'
-  const ts = message?.ts ?? Date.now()
+  const [ts] = useState(() => message?.ts ?? Date.now())
   const grouped =
     isUser && (aiMessage && prevAi ? prevAi.role === 'user' : prev && prev.role === 'user')
 
@@ -96,7 +97,7 @@ export function MessageBubble({
             />
           </>
         )
-      } catch (e) {
+      } catch {
         // Silently swallow parse errors while streaming.
         // Return just the text part so the raw JSON isn't visible to the user.
         return <>{textPart && renderMarkdown(textPart)}</>
@@ -113,14 +114,14 @@ export function MessageBubble({
           .filter((p): p is { type: 'text'; text: string } => p.type === 'text')
           .map((p) => p.text)
           .join(' ')
-      } else if ((aiMessage as any).content) {
-        text = (aiMessage as any).content
+      } else if ((aiMessage as Record<string, unknown>).content) {
+        text = (aiMessage as Record<string, unknown>).content as string
       }
     } else if (message) {
       if (message.parts) {
         text = message.parts
           .filter((p) => p.kind === 'text')
-          .map((p) => (p as any).text)
+          .map((p) => (p as Record<string, unknown>).text as string)
           .join(' ')
       }
     }
@@ -172,16 +173,19 @@ export function MessageBubble({
     // or state names differ. Also ensures registerProducts() is called so
     // CompareCard's byId() calls succeed (ToolResultRenderer is skipped for
     // compare parts, so it won't register them via its own useEffect).
-    const invOf = (p: any) => p?.toolInvocation || p
-    const nameOf = (p: any) => invOf(p)?.toolName || p?.type?.replace('tool-', '')
-    const stateOf = (p: any) => invOf(p)?.state as string | undefined
-    const outputOf = (p: any) => {
-      const inv = invOf(p)
+    const invOf = (p: unknown) => (p as Record<string, unknown>)?.toolInvocation || p
+    const nameOf = (p: unknown) =>
+      ((invOf(p) as Record<string, unknown>)?.toolName as string) ||
+      ((p as Record<string, unknown>)?.type as string)?.replace('tool-', '')
+    const stateOf = (p: unknown) =>
+      (invOf(p) as Record<string, unknown>)?.state as string | undefined
+    const outputOf = (p: unknown) => {
+      const inv = invOf(p) as Record<string, unknown>
       return inv?.output || inv?.result
     }
-    const callIdOf = (p: any) => invOf(p)?.toolCallId
+    const callIdOf = (p: unknown) => (invOf(p) as Record<string, unknown>)?.toolCallId as string
 
-    const isDone = (p: any) => stateOf(p) === 'output-available' || stateOf(p) === 'result'
+    const isDone = (p: unknown) => stateOf(p) === 'output-available' || stateOf(p) === 'result'
 
     const getProductParts = parts.filter(
       (p) => p.type?.startsWith('tool-') && nameOf(p) === 'kapruka_get_product',
@@ -277,7 +281,7 @@ export function MessageBubble({
         }
         elements.push(
           <ToolResultRenderer
-            key={toolInvocation.toolCallId || Math.random().toString()}
+            key={toolInvocation.toolCallId || `tool-${i}`}
             toolName={toolName}
             toolInvocation={toolInvocation}
             onSendMessage={onSendMessage}
@@ -302,15 +306,19 @@ export function MessageBubble({
   }
 
   const renderLegacyToolInvocations = () => {
-    if (!aiMessage || !(aiMessage as any).toolInvocations) return null
-    return (aiMessage as any).toolInvocations.map((t: any) => (
-      <ToolResultRenderer
-        key={t.toolCallId || Math.random().toString()}
-        toolName={t.toolName}
-        toolInvocation={t}
-        onSendMessage={onSendMessage}
-      />
-    ))
+    const msg = aiMessage as Record<string, unknown> | undefined
+    if (!msg || !msg.toolInvocations) return null
+    return (msg.toolInvocations as unknown[]).map((t: unknown, idx: number) => {
+      const tool = t as Record<string, unknown>
+      return (
+        <ToolResultRenderer
+          key={(tool.toolCallId as string) || `tool-legacy-${idx}`}
+          toolName={tool.toolName as string}
+          toolInvocation={tool as Record<string, unknown>}
+          onSendMessage={onSendMessage}
+        />
+      )
+    })
   }
 
   return (
@@ -320,10 +328,15 @@ export function MessageBubble({
           <>
             {aiMessage.parts
               ? renderAiParts()
-              : (aiMessage as any).content
-                ? renderContent((aiMessage as any).content)
+              : (aiMessage as Record<string, unknown>).content
+                ? renderContent((aiMessage as Record<string, unknown>).content as string)
                 : null}
-            {(!aiMessage.parts || !aiMessage.parts.some((p: any) => p.type.startsWith('tool-'))) &&
+            {(!aiMessage.parts ||
+              !aiMessage.parts.some(
+                (p: unknown) =>
+                  typeof (p as Record<string, unknown>).type === 'string' &&
+                  ((p as Record<string, unknown>).type as string).startsWith('tool-'),
+              )) &&
               renderLegacyToolInvocations()}
           </>
         ) : message && message.parts ? (
@@ -341,7 +354,8 @@ export function MessageBubble({
               )
             if (p.kind === 'compare')
               return <CompareCard key={i} ids={p.productIds as [string, string]} />
-            if (p.kind === 'delivery') return <DeliveryStatus key={i} info={p as any} />
+            if (p.kind === 'delivery')
+              return <DeliveryStatus key={i} info={p as Record<string, unknown>} />
             if (p.kind === 'order')
               return (
                 <PayNowButton

@@ -101,8 +101,8 @@ const ChartTooltipContent = React.forwardRef<
       indicator?: 'line' | 'dot' | 'dashed'
       nameKey?: string
       labelKey?: string
-      payload?: any[]
-      label?: any
+      payload?: Record<string, unknown>[]
+      label?: unknown
     }
 >(
   (
@@ -245,7 +245,7 @@ const ChartLegend = RechartsPrimitive.Legend
 const ChartLegendContent = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<'div'> & {
-    payload?: any[]
+    payload?: Record<string, unknown>[]
     verticalAlign?: 'top' | 'bottom' | 'middle'
     hideIcon?: boolean
     nameKey?: string

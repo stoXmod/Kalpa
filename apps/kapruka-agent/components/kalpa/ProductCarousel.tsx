@@ -43,6 +43,7 @@ export function ProductCarousel({
       el.removeEventListener('scroll', update)
       ro.disconnect()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids.length, singleProduct])
 
   // Mouse drag-to-swipe (touch swipe already works natively)

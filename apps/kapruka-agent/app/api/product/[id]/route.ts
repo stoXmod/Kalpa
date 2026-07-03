@@ -12,11 +12,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       throw new Error('Tool kapruka_get_product not found')
     }
 
-    // @ts-ignore
+    // @ts-expect-error - MCP tool type might not match exact signature
     const result = await getProductTool.execute({ product_id: id, response_format: 'json' })
 
     return NextResponse.json(result)
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+  } catch (error: unknown) {
+    return NextResponse.json({ error: (error as Error).message }, { status: 500 })
   }
 }

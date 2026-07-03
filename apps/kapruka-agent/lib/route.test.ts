@@ -13,8 +13,8 @@ describe('POST /api/chat route', () => {
 
   beforeAll(async () => {
     mock.module('ai', () => ({
-      streamText: (_opts: unknown) => ({
-        toUIMessageStreamResponse: (_cfg?: unknown) =>
+      streamText: () => ({
+        toUIMessageStreamResponse: () =>
           new Response(
             new ReadableStream({
               start: (c) => {
@@ -30,7 +30,7 @@ describe('POST /api/chat route', () => {
     }))
 
     mock.module('@ai-sdk/groq', () => ({
-      groq: (_m: string) => ({ modelId: 'llama-3.3-70b-versatile' }),
+      groq: () => ({ modelId: 'llama-3.3-70b-versatile' }),
     }))
 
     mock.module('@kapruka/mcp-client', () => ({
@@ -41,8 +41,8 @@ describe('POST /api/chat route', () => {
     }))
 
     mock.module('@kapruka/security', () => ({
-      checkRateLimit: (_ip: string) => rateLimitEnabled,
-      isLikelyOffTopic: (_text: string) => offTopic,
+      checkRateLimit: () => rateLimitEnabled,
+      isLikelyOffTopic: () => offTopic,
       getDeflectionMessage: () => 'Please stay on topic.',
       sanitizeMessagesForApi: (msgs: SanitizableMessage[]) => msgs,
       sanitizeSessionForApi: (s: ShoppingSession) => s,

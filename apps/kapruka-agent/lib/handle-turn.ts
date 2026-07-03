@@ -191,7 +191,7 @@ Suggested message: ${getDeflectionMessage()}`,
       maxOutputTokens: simpleConfig.maxOutputTokens,
       stopWhen: stepCountIs(1),
       maxRetries: 1,
-      onStepFinish: ({ toolCalls, toolResults, text, usage: stepUsage, finishReason }) => {
+      onStepFinish: ({ toolCalls, text, usage: stepUsage, finishReason }) => {
         console.log(
           `[kalpa][${requestId}] step(SIMPLE) finish=${finishReason} text=${text?.length ?? 0}chars tools=${toolCalls?.length ?? 0} in=${stepUsage?.inputTokens ?? '?'} out=${stepUsage?.outputTokens ?? '?'}`,
         )

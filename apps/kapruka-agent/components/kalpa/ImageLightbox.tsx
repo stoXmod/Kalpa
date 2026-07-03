@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react'
 
-type Pt = { x: number; y: number }
-
 export function ImageLightbox({
   images,
   index,
@@ -180,6 +178,7 @@ export function ImageLightbox({
           onDoubleClick={onDoubleClick}
           style={{
             transform: `translate(${tx}px, ${ty}px) scale(${scale})`,
+            // eslint-disable-next-line react-hooks/refs
             transition: dragRef.current || pinchRef.current ? 'none' : 'transform 0.15s ease-out',
             cursor: scale > 1 ? 'grab' : 'zoom-in',
             maxWidth: '92vw',

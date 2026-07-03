@@ -66,18 +66,15 @@ export function ProductCard({
               {badge.text}
             </span>
           </div>
-          <div className="flex items-start justify-start gap-1 mt-2">
-            <button
-              type="button"
-              onClick={onOpen}
-              className="text-left text-[13px] font-semibold leading-snug line-clamp-2"
-              style={{ color: 'var(--color-kalpa-ink)' }}
-            >
-              {product.name}
-            </button>
-            <div className="shrink-0 -mt-0.5">
-              <CopyButton text={product.name} tooltip="Copy Title" size={16} />
-            </div>
+          <div
+            className="text-left text-[13px] font-semibold leading-snug line-clamp-2 cursor-pointer mb-1"
+            style={{ color: 'var(--color-kalpa-ink)' }}
+            onClick={onOpen}
+          >
+            {product.name}
+            <span className="inline-flex items-center ml-1.5 align-text-bottom translate-y-[2px]">
+              <CopyButton text={product.name} tooltip="Copy Title" size={18} />
+            </span>
           </div>
           <div className="flex items-baseline gap-1.5 mt-1">
             <span className="text-[15px] font-bold" style={{ color: 'var(--color-kalpa-purple)' }}>

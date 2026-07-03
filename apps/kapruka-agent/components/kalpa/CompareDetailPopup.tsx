@@ -26,6 +26,132 @@ function Stars({ rating }: { rating: number }) {
   )
 }
 
+const stockLabel = (p: Product, tr: Record<string, string>) =>
+  !p.in_stock
+    ? tr.soldOut
+    : p.stock_level === 'high'
+      ? tr.inStock
+      : p.stock_level === 'medium'
+        ? 'Medium'
+        : tr.lowStock
+
+function CompareColumn({
+  p,
+  tr,
+  addToCart,
+  onClose,
+  setZoom,
+}: {
+  p: Product
+  tr: Record<string, string>
+  addToCart: (id: string) => void
+  onClose: () => void
+  setZoom: (v: { p: Product; idx: number }) => void
+}) {
+  const gallery = p.images.length > 0 ? p.images : [mainImage(p)]
+  const [imgIdx, setImgIdx] = useState(0)
+
+  return (
+    <div
+      className="flex h-full flex-col bg-white overflow-hidden"
+      style={{ border: '1px solid var(--color-kalpa-line)', borderRadius: 8 }}
+    >
+      <div className="relative h-44 sm:h-56 bg-[var(--color-kalpa-surface)] overflow-hidden shrink-0 group">
+        <img
+          src={gallery[imgIdx]}
+          alt={p.name}
+          draggable={false}
+          className="w-full h-full object-contain cursor-zoom-in"
+          onClick={() => setZoom({ p, idx: imgIdx })}
+        />
+        <span
+          className="absolute top-2 left-2 text-[10px] font-semibold px-1.5 py-[3px] rounded-full text-white pointer-events-none"
+          style={{ background: 'rgba(0,0,0,0.6)' }}
+        >
+          {tr.clickToView}
+        </span>
+        {gallery.length > 1 && (
+          <>
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                setImgIdx((i) => (i - 1 + gallery.length) % gallery.length)
+              }}
+              className="absolute left-1 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full bg-white/90 inline-flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
+              aria-label="Previous"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                setImgIdx((i) => (i + 1) % gallery.length)
+              }}
+              className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full bg-white/90 inline-flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
+              aria-label="Next"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+            <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1">
+              {gallery.map((_, i) => (
+                <span
+                  key={i}
+                  className="block rounded-full"
+                  style={{
+                    width: 5,
+                    height: 5,
+                    background:
+                      i === imgIdx ? 'var(--color-kalpa-purple)' : 'rgba(255,255,255,0.75)',
+                  }}
+                />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+      <div className="p-3 flex flex-1 flex-col gap-2">
+        <h3
+          className="text-[14px] font-bold leading-snug"
+          style={{ color: 'var(--color-kalpa-ink)' }}
+        >
+          {p.name}
+        </h3>
+        <div className="flex items-baseline gap-2">
+          <span className="text-[16px] font-bold" style={{ color: 'var(--color-kalpa-purple)' }}>
+            {formatMoney(p.price)}
+          </span>
+          {p.compare_at_price && (
+            <span className="text-[12px] line-through" style={{ color: 'var(--color-kalpa-mute)' }}>
+              {formatMoney(p.compare_at_price)}
+            </span>
+          )}
+        </div>
+        {p.rating !== null && p.rating > 0 && <Stars rating={p.rating} />}
+        {p.summary && (
+          <p className="text-[12px]" style={{ color: 'var(--color-kalpa-mute)' }}>
+            {p.summary}
+          </p>
+        )}
+        <button
+          onClick={() => {
+            addToCart(p.id)
+            onClose()
+          }}
+          disabled={!p.in_stock}
+          className="mt-auto w-full h-9 text-[12px] font-bold disabled:opacity-40"
+          style={{
+            background: 'var(--color-kalpa-yellow)',
+            color: 'var(--color-kalpa-ink)',
+            borderRadius: 6,
+          }}
+        >
+          {p.in_stock ? tr.addToCart : tr.soldOut}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export function CompareDetailPopup({
   products,
   onClose,
@@ -36,7 +162,6 @@ export function CompareDetailPopup({
   const lang = useKalpa((s) => s.language)
   const tr = t[lang]
   const addToCart = useKalpa((s) => s.addToCart)
-  const setCartOpen = useKalpa((s) => s.setCartOpen)
   const [zoom, setZoom] = useState<{ p: Product; idx: number } | null>(null)
 
   useEffect(() => {
@@ -49,135 +174,6 @@ export function CompareDetailPopup({
 
   if (typeof document === 'undefined') return null
 
-  const stockLabel = (p: Product) =>
-    !p.in_stock
-      ? tr.soldOut
-      : p.stock_level === 'high'
-        ? tr.inStock
-        : p.stock_level === 'medium'
-          ? 'Medium'
-          : tr.lowStock
-
-  function CompareColumn({
-    p,
-    tr,
-    addToCart,
-    onClose,
-    setZoom,
-  }: {
-    p: Product
-    tr: any
-    addToCart: (id: string) => void
-    onClose: () => void
-    setZoom: (v: { p: Product; idx: number }) => void
-  }) {
-    const gallery = p.images.length > 0 ? p.images : [mainImage(p)]
-    const [imgIdx, setImgIdx] = useState(0)
-
-    return (
-      <div
-        className="flex h-full flex-col bg-white overflow-hidden"
-        style={{ border: '1px solid var(--color-kalpa-line)', borderRadius: 8 }}
-      >
-        <div className="relative h-44 sm:h-56 bg-[var(--color-kalpa-surface)] overflow-hidden shrink-0 group">
-          <img
-            src={gallery[imgIdx]}
-            alt={p.name}
-            draggable={false}
-            className="w-full h-full object-contain cursor-zoom-in"
-            onClick={() => setZoom({ p, idx: imgIdx })}
-          />
-          <span
-            className="absolute top-2 left-2 text-[10px] font-semibold px-1.5 py-[3px] rounded-full text-white pointer-events-none"
-            style={{ background: 'rgba(0,0,0,0.6)' }}
-          >
-            {tr.clickToView}
-          </span>
-          {gallery.length > 1 && (
-            <>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setImgIdx((i) => (i - 1 + gallery.length) % gallery.length)
-                }}
-                className="absolute left-1 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full bg-white/90 inline-flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
-                aria-label="Previous"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setImgIdx((i) => (i + 1) % gallery.length)
-                }}
-                className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full bg-white/90 inline-flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
-                aria-label="Next"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-              <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1">
-                {gallery.map((_, i) => (
-                  <span
-                    key={i}
-                    className="block rounded-full"
-                    style={{
-                      width: 5,
-                      height: 5,
-                      background:
-                        i === imgIdx ? 'var(--color-kalpa-purple)' : 'rgba(255,255,255,0.75)',
-                    }}
-                  />
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-        <div className="p-3 flex flex-1 flex-col gap-2">
-          <h3
-            className="text-[14px] font-bold leading-snug"
-            style={{ color: 'var(--color-kalpa-ink)' }}
-          >
-            {p.name}
-          </h3>
-          <div className="flex items-baseline gap-2">
-            <span className="text-[16px] font-bold" style={{ color: 'var(--color-kalpa-purple)' }}>
-              {formatMoney(p.price)}
-            </span>
-            {p.compare_at_price && (
-              <span
-                className="text-[12px] line-through"
-                style={{ color: 'var(--color-kalpa-mute)' }}
-              >
-                {formatMoney(p.compare_at_price)}
-              </span>
-            )}
-          </div>
-          {p.rating !== null && p.rating > 0 && <Stars rating={p.rating} />}
-          {p.summary && (
-            <p className="text-[12px]" style={{ color: 'var(--color-kalpa-mute)' }}>
-              {p.summary}
-            </p>
-          )}
-          <button
-            onClick={() => {
-              addToCart(p.id)
-              onClose()
-            }}
-            disabled={!p.in_stock}
-            className="mt-auto w-full h-9 text-[12px] font-bold disabled:opacity-40"
-            style={{
-              background: 'var(--color-kalpa-yellow)',
-              color: 'var(--color-kalpa-ink)',
-              borderRadius: 6,
-            }}
-          >
-            {p.in_stock ? tr.addToCart : tr.soldOut}
-          </button>
-        </div>
-      </div>
-    )
-  }
-
   const [a, b] = products
 
   const rows: Array<{ label: string; a: React.ReactNode; b: React.ReactNode }> = [
@@ -185,7 +181,7 @@ export function CompareDetailPopup({
     { label: tr.category, a: a.category.name, b: b.category.name },
     { label: 'Vendor', a: a.attributes.vendor, b: b.attributes.vendor },
     { label: 'Weight', a: a.attributes.weight || '—', b: b.attributes.weight || '—' },
-    { label: 'Stock', a: stockLabel(a), b: stockLabel(b) },
+    { label: 'Stock', a: stockLabel(a, tr), b: stockLabel(b, tr) },
     {
       label: 'Rating',
       a: a.rating ? a.rating.toFixed(1) : '—',

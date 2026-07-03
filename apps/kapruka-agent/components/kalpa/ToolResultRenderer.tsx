@@ -7,17 +7,15 @@ import { CitySearchResult } from './CitySearchResult'
 import { DeliveryStatus } from './DeliveryStatus'
 import { PayNowButton } from './PayNowButton'
 import { OrderTracker } from './OrderTracker'
-import { CompareCard } from './CompareCard'
 import { ProductSkeleton, ProductCarouselSkeleton } from './ProductSkeleton'
 import { useKalpa } from '@/state/kalpa-store'
-import { registerProducts, byId } from '@/data/catalog'
+import { registerProducts } from '@/data/catalog'
 import { Calendar } from '@/components/ui/calendar'
 import { CheckoutSummaryCard } from './CheckoutSummaryCard'
-import { X } from 'lucide-react'
 
 interface ToolResultRendererProps {
   toolName: string
-  toolInvocation: ToolInvocation<any>
+  toolInvocation: ToolInvocation<unknown>
   onSendMessage?: (text: string) => void
 }
 
@@ -26,10 +24,10 @@ export function ToolResultRenderer({
   toolInvocation,
   onSendMessage,
 }: ToolResultRendererProps) {
+  const [now] = useState(() => Date.now())
   // Safe extraction — toolInvocation can be undefined during rapid streaming.
   // Must happen before hooks to avoid Rules-of-Hooks violation (no early return before hooks).
-  const toolCallId = (toolInvocation as any)?.toolCallId
-  const state = (toolInvocation as any)?.state
+  const state = (toolInvocation as Record<string, unknown>)?.state
 
   console.log(`[DEBUG] ToolResultRenderer for ${toolName}:`, { state, toolInvocation })
   const setPhase = useKalpa((s) => s.setPhase)
@@ -42,8 +40,8 @@ export function ToolResultRenderer({
     if (!toolInvocation) return
     if ((state === 'output-available' || (state as string) === 'result') && !processedRef.current) {
       processedRef.current = true
-      const { output, input, result, args } = toolInvocation as any
-      const toolOutput = output || result
+      const { output, input, result, args } = toolInvocation as Record<string, unknown>
+      const toolOutput = (output || result) as Record<string, unknown>
       const toolInput = input || args
 
       if (toolName === 'kapruka_search_products' && toolOutput?.results) {
@@ -65,19 +63,22 @@ export function ToolResultRenderer({
       }
 
       if (toolName === 'update_cart' && toolOutput?.status === 'success') {
-        if (Array.isArray(toolInput?.items)) {
-          toolInput.items.forEach((item: any) => {
-            if (item.action === 'add') {
-              store.addToCart(item.product_id, item.qty || 1)
-            } else if (item.action === 'remove') {
-              store.removeFromCart(item.product_id)
-            } else if (item.action === 'set') {
-              store.setQty(item.product_id, item.qty || 1)
-            }
-          })
+        if (Array.isArray((toolInput as Record<string, unknown>)?.items)) {
+          ;((toolInput as Record<string, unknown>).items as Record<string, unknown>[]).forEach(
+            (item) => {
+              if (item.action === 'add') {
+                store.addToCart(item.product_id, item.qty || 1)
+              } else if (item.action === 'remove') {
+                store.removeFromCart(item.product_id)
+              } else if (item.action === 'set') {
+                store.setQty(item.product_id, item.qty || 1)
+              }
+            },
+          )
         }
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, toolName, toolInvocation])
 
   const [showSkeleton, setShowSkeleton] = useState(false)
@@ -116,8 +117,8 @@ export function ToolResultRenderer({
   }
 
   if (state === 'output-available' || (state as string) === 'result') {
-    const { output, result } = toolInvocation as any
-    const toolOutput = output || result
+    const { output, result } = toolInvocation as Record<string, unknown>
+    const toolOutput = (output || result) as Record<string, unknown>
 
     return (
       <ErrorBoundary>
@@ -126,7 +127,11 @@ export function ToolResultRenderer({
             case 'kapruka_search_products':
               return (
                 <ProductCarousel
-                  ids={toolOutput?.results?.map((p: any) => p.id) || []}
+                  ids={
+                    (toolOutput?.results as Record<string, unknown>[])?.map(
+                      (p) => p.id as string,
+                    ) || []
+                  }
                   onAddToCart={(name) =>
                     onSendMessage?.(`__cart__:I've added the ${name} to my cart.`)
                   }
@@ -165,9 +170,7 @@ export function ToolResultRenderer({
 
             case 'kapruka_create_order': {
               const parsedExpiresAt = new Date(toolOutput?.expires_at).getTime()
-              const safeExpiresAt = isNaN(parsedExpiresAt)
-                ? Date.now() + 60 * 60 * 1000
-                : parsedExpiresAt
+              const safeExpiresAt = isNaN(parsedExpiresAt) ? now + 60 * 60 * 1000 : parsedExpiresAt
 
               const safeDelivery =
                 toolOutput?.summary?.delivery_fee || store.delivery?.rate_lkr || 0

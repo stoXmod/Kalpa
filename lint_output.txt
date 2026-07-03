@@ -1,0 +1,501 @@
+$ turbo run lint
+• turbo 2.10.2
+
+   • Packages in scope: @kapruka/agent-persona, @kapruka/mcp-client, @kapruka/routing, @kapruka/security, @kapruka/types, @kapruka/ui, kapruka-agent
+   • Running lint in 7 packages
+   • Remote caching disabled
+
+kapruka-agent:lint: cache miss, executing 8121c4c17392d02a
+kapruka-agent:lint: $ eslint
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/app/api/product/[id]/route.ts
+kapruka-agent:lint:   15:5   error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+kapruka-agent:lint:   19:19  error  Unexpected any. Specify a different type                                                                             @typescript-eslint/no-explicit-any
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/app/page.tsx
+kapruka-agent:lint:    17:33  warning  'sanitizeMessagesForApi' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       @typescript-eslint/no-unused-vars
+kapruka-agent:lint:    93:17  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   147:3   error    Error: Cannot access refs during render
+kapruka-agent:lint: 
+kapruka-agent:lint: React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/app/page.tsx:147:3
+kapruka-agent:lint:   145 |   // event callbacks, never during render itself.
+kapruka-agent:lint:   146 |   const sessionRef = useRef(session)
+kapruka-agent:lint: > 147 |   sessionRef.current = session
+kapruka-agent:lint:       |   ^^^^^^^^^^^^^^^^^^ Cannot update ref during render
+kapruka-agent:lint:   148 |
+kapruka-agent:lint:   149 |   const { messages, sendMessage, status, setMessages } = useChat({
+kapruka-agent:lint:   150 |     transport: new DefaultChatTransport({                                                                                                                                                                                                                                       react-hooks/refs
+kapruka-agent:lint:   194:5   error    Error: Calling setState synchronously within an effect can trigger cascading renders
+kapruka-agent:lint: 
+kapruka-agent:lint: Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+kapruka-agent:lint: * Update external systems with the latest state from React.
+kapruka-agent:lint: * Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+kapruka-agent:lint: 
+kapruka-agent:lint: Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/app/page.tsx:194:5
+kapruka-agent:lint:   192 |       }
+kapruka-agent:lint:   193 |     }
+kapruka-agent:lint: > 194 |     setMounted(true)
+kapruka-agent:lint:       |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+kapruka-agent:lint:   195 |   }, [setMessages])
+kapruka-agent:lint:   196 |
+kapruka-agent:lint:   197 |   // Persist messages to localStorage  react-hooks/set-state-in-effect
+kapruka-agent:lint:   226:3   error    Error: Cannot access refs during render
+kapruka-agent:lint: 
+kapruka-agent:lint: React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/app/page.tsx:226:3
+kapruka-agent:lint:   224 |   // the function (which would cause prop churn down the tree).
+kapruka-agent:lint:   225 |   const isLoadingRef = useRef(isLoading)
+kapruka-agent:lint: > 226 |   isLoadingRef.current = isLoading
+kapruka-agent:lint:       |   ^^^^^^^^^^^^^^^^^^^^ Cannot update ref during render
+kapruka-agent:lint:   227 |
+kapruka-agent:lint:   228 |   // Gate for silent cart notifications:
+kapruka-agent:lint:   229 |   //  - true  → next __cart__: notification may be sent                                                                                                                                                                                                                           react-hooks/refs
+kapruka-agent:lint:   239:7   error    Error: Cannot access refs during render
+kapruka-agent:lint: 
+kapruka-agent:lint: React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/app/page.tsx:239:7
+kapruka-agent:lint:   237 |   const cartNotifAllowed = useRef(true)
+kapruka-agent:lint:   238 |   const prevStatusRef = useRef(status)
+kapruka-agent:lint: > 239 |   if (prevStatusRef.current !== status) {
+kapruka-agent:lint:       |       ^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+kapruka-agent:lint:   240 |     const prevStatus = prevStatusRef.current
+kapruka-agent:lint:   241 |     prevStatusRef.current = status
+kapruka-agent:lint:   242 |     // Reopen gate ONLY when transitioning FROM streaming → idle/error                                                                                                                                                                             react-hooks/refs
+kapruka-agent:lint:   240:24  error    Error: Cannot access refs during render
+kapruka-agent:lint: 
+kapruka-agent:lint: React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/app/page.tsx:240:24
+kapruka-agent:lint:   238 |   const prevStatusRef = useRef(status)
+kapruka-agent:lint:   239 |   if (prevStatusRef.current !== status) {
+kapruka-agent:lint: > 240 |     const prevStatus = prevStatusRef.current
+kapruka-agent:lint:       |                        ^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+kapruka-agent:lint:   241 |     prevStatusRef.current = status
+kapruka-agent:lint:   242 |     // Reopen gate ONLY when transitioning FROM streaming → idle/error.
+kapruka-agent:lint:   243 |     // If we used `status !== 'streaming'` we'd also fire on idle→submitted,                                                                                                                     react-hooks/refs
+kapruka-agent:lint:   241:5   error    Error: Cannot access refs during render
+kapruka-agent:lint: 
+kapruka-agent:lint: React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/app/page.tsx:241:5
+kapruka-agent:lint:   239 |   if (prevStatusRef.current !== status) {
+kapruka-agent:lint:   240 |     const prevStatus = prevStatusRef.current
+kapruka-agent:lint: > 241 |     prevStatusRef.current = status
+kapruka-agent:lint:       |     ^^^^^^^^^^^^^^^^^^^^^ Cannot update ref during render
+kapruka-agent:lint:   242 |     // Reopen gate ONLY when transitioning FROM streaming → idle/error.
+kapruka-agent:lint:   243 |     // If we used `status !== 'streaming'` we'd also fire on idle→submitted,
+kapruka-agent:lint:   244 |     // which resets the gate immediately after the first notification is sent                                                                                                        react-hooks/refs
+kapruka-agent:lint:   246:7   error    Error: Cannot access refs during render
+kapruka-agent:lint: 
+kapruka-agent:lint: React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/app/page.tsx:246:7
+kapruka-agent:lint:   244 |     // which resets the gate immediately after the first notification is sent.
+kapruka-agent:lint:   245 |     if (prevStatus === 'streaming' && status !== 'streaming') {
+kapruka-agent:lint: > 246 |       cartNotifAllowed.current = true
+kapruka-agent:lint:       |       ^^^^^^^^^^^^^^^^^^^^^^^^ Cannot update ref during render
+kapruka-agent:lint:   247 |     }
+kapruka-agent:lint:   248 |   }
+kapruka-agent:lint:   249 |                                                                                                                                                                                                                                                                 react-hooks/refs
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/AgentHeader.tsx
+kapruka-agent:lint:   27:5  error    Error: Calling setState synchronously within an effect can trigger cascading renders
+kapruka-agent:lint: 
+kapruka-agent:lint: Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+kapruka-agent:lint: * Update external systems with the latest state from React.
+kapruka-agent:lint: * Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+kapruka-agent:lint: 
+kapruka-agent:lint: Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/AgentHeader.tsx:27:5
+kapruka-agent:lint:   25 |
+kapruka-agent:lint:   26 |   useEffect(() => {
+kapruka-agent:lint: > 27 |     setMounted(true)
+kapruka-agent:lint:      |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+kapruka-agent:lint:   28 |   }, [])
+kapruka-agent:lint:   29 |
+kapruka-agent:lint:   30 |   const lang = useKalpa((s) => s.language)  react-hooks/set-state-in-effect
+kapruka-agent:lint:   66:9  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              @next/next/no-img-element
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/BudgetBundleCard.tsx
+kapruka-agent:lint:   10:3   warning  'deliveryFee' is defined but never used                                                                                                                                                                                                                                                  @typescript-eslint/no-unused-vars
+kapruka-agent:lint:   11:3   warning  'total' is defined but never used                                                                                                                                                                                                                                                        @typescript-eslint/no-unused-vars
+kapruka-agent:lint:   24:9   warning  'setCartOpen' is assigned a value but never used                                                                                                                                                                                                                                         @typescript-eslint/no-unused-vars
+kapruka-agent:lint:   57:15  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/CartDrawer.tsx
+kapruka-agent:lint:   145:21  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/ChatInput.tsx
+kapruka-agent:lint:   23:9  warning  'phase' is assigned a value but never used  @typescript-eslint/no-unused-vars
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/ChatThread.tsx
+kapruka-agent:lint:     1:29  warning  'useState' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           @typescript-eslint/no-unused-vars
+kapruka-agent:lint:    26:28  error    Error: Cannot call impure function during render
+kapruka-agent:lint: 
+kapruka-agent:lint: `Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/ChatThread.tsx:26:28
+kapruka-agent:lint:   24 |
+kapruka-agent:lint:   25 |   const prevMessagesLength = useRef(aiMessages.length)
+kapruka-agent:lint: > 26 |   const mountTime = useRef(Date.now())
+kapruka-agent:lint:      |                            ^^^^^^^^^^ Cannot call impure function
+kapruka-agent:lint:   27 |
+kapruka-agent:lint:   28 |   useEffect(() => {
+kapruka-agent:lint:   29 |     // If going from 0 to N messages, it's a hydration from localStorage. Snap instantly  react-hooks/purity
+kapruka-agent:lint:    91:48  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       @typescript-eslint/no-explicit-any
+kapruka-agent:lint:    92:55  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       @typescript-eslint/no-explicit-any
+kapruka-agent:lint:    94:35  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   114:30  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   115:26  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       @typescript-eslint/no-explicit-any
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/CheckoutSummaryCard.tsx
+kapruka-agent:lint:    32:24  error  Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+kapruka-agent:lint:    33:25  error  Unexpected any. Specify a different type                         @typescript-eslint/no-explicit-any
+kapruka-agent:lint:    82:30  error  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+kapruka-agent:lint:    82:44  error  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+kapruka-agent:lint:   187:17  error  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+kapruka-agent:lint:   187:31  error  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/CompareCard.tsx
+kapruka-agent:lint:   46:9  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/CompareDetailPopup.tsx
+kapruka-agent:lint:    39:9   warning  'setCartOpen' is assigned a value but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-unused-vars
+kapruka-agent:lint:    69:9   error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           @typescript-eslint/no-explicit-any
+kapruka-agent:lint:    83:11  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            @next/next/no-img-element
+kapruka-agent:lint:   239:14  error    Error: Cannot create components during render
+kapruka-agent:lint: 
+kapruka-agent:lint: Components created during render will reset their state each time they are created. Declare components outside of render.
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/CompareDetailPopup.tsx:239:14
+kapruka-agent:lint:   237 |         <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
+kapruka-agent:lint:   238 |           <div className="grid grid-cols-2 gap-3 items-stretch">
+kapruka-agent:lint: > 239 |             <CompareColumn
+kapruka-agent:lint:       |              ^^^^^^^^^^^^^ This component is created during render
+kapruka-agent:lint:   240 |               p={a}
+kapruka-agent:lint:   241 |               tr={tr}
+kapruka-agent:lint:   242 |               addToCart={addToCart}
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/CompareDetailPopup.tsx:61:3
+kapruka-agent:lint:    59 |           : tr.lowStock
+kapruka-agent:lint:    60 |
+kapruka-agent:lint: >  61 |   function CompareColumn({
+kapruka-agent:lint:       |   ^^^^^^^^^^^^^^^^^^^^^^^^
+kapruka-agent:lint: >  62 |     p,
+kapruka-agent:lint:       | ^^^^^^
+kapruka-agent:lint: >  63 |     tr,
+kapruka-agent:lint:       …
+kapruka-agent:lint:       | ^^^^^^
+kapruka-agent:lint: > 178 |     )
+kapruka-agent:lint:       | ^^^^^^
+kapruka-agent:lint: > 179 |   }
+kapruka-agent:lint:       | ^^^^ The component is created during render here
+kapruka-agent:lint:   180 |
+kapruka-agent:lint:   181 |   const [a, b] = products
+kapruka-agent:lint:   182 |  react-hooks/static-components
+kapruka-agent:lint:   246:14  error    Error: Cannot create components during render
+kapruka-agent:lint: 
+kapruka-agent:lint: Components created during render will reset their state each time they are created. Declare components outside of render.
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/CompareDetailPopup.tsx:246:14
+kapruka-agent:lint:   244 |               setZoom={setZoom}
+kapruka-agent:lint:   245 |             />
+kapruka-agent:lint: > 246 |             <CompareColumn
+kapruka-agent:lint:       |              ^^^^^^^^^^^^^ This component is created during render
+kapruka-agent:lint:   247 |               p={b}
+kapruka-agent:lint:   248 |               tr={tr}
+kapruka-agent:lint:   249 |               addToCart={addToCart}
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/CompareDetailPopup.tsx:61:3
+kapruka-agent:lint:    59 |           : tr.lowStock
+kapruka-agent:lint:    60 |
+kapruka-agent:lint: >  61 |   function CompareColumn({
+kapruka-agent:lint:       |   ^^^^^^^^^^^^^^^^^^^^^^^^
+kapruka-agent:lint: >  62 |     p,
+kapruka-agent:lint:       | ^^^^^^
+kapruka-agent:lint: >  63 |     tr,
+kapruka-agent:lint:       …
+kapruka-agent:lint:       | ^^^^^^
+kapruka-agent:lint: > 178 |     )
+kapruka-agent:lint:       | ^^^^^^
+kapruka-agent:lint: > 179 |   }
+kapruka-agent:lint:       | ^^^^ The component is created during render here
+kapruka-agent:lint:   180 |
+kapruka-agent:lint:   181 |   const [a, b] = products
+kapruka-agent:lint:   182 |                                                                                             react-hooks/static-components
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/DeliveryStatus.tsx
+kapruka-agent:lint:   50:6   warning  React Hook useEffect has a missing dependency: 'updateStore'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+kapruka-agent:lint:   83:19  error    Unexpected any. Specify a different type                                                                        @typescript-eslint/no-explicit-any
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/ErrorBoundary.tsx
+kapruka-agent:lint:   18:25  error  `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`  react/no-unescaped-entities
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/FloatingCartPill.tsx
+kapruka-agent:lint:   1:10  warning  'useState' is defined but never used  @typescript-eslint/no-unused-vars
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/IcingTextInput.tsx
+kapruka-agent:lint:   32:37  error  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+kapruka-agent:lint:   32:51  error  `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`  react/no-unescaped-entities
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/ImageLightbox.tsx
+kapruka-agent:lint:     5:6   warning  'Pt' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         @typescript-eslint/no-unused-vars
+kapruka-agent:lint:    33:5   error    Error: Calling setState synchronously within an effect can trigger cascading renders
+kapruka-agent:lint: 
+kapruka-agent:lint: Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+kapruka-agent:lint: * Update external systems with the latest state from React.
+kapruka-agent:lint: * Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+kapruka-agent:lint: 
+kapruka-agent:lint: Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/ImageLightbox.tsx:33:5
+kapruka-agent:lint:   31 |
+kapruka-agent:lint:   32 |   useEffect(() => {
+kapruka-agent:lint: > 33 |     reset()
+kapruka-agent:lint:      |     ^^^^^ Avoid calling setState() directly within an effect
+kapruka-agent:lint:   34 |   }, [index])
+kapruka-agent:lint:   35 |
+kapruka-agent:lint:   36 |   useEffect(() => {  react-hooks/set-state-in-effect
+kapruka-agent:lint:   176:9   warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                @next/next/no-img-element
+kapruka-agent:lint:   183:25  error    Error: Cannot access refs during render
+kapruka-agent:lint: 
+kapruka-agent:lint: React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/ImageLightbox.tsx:183:25
+kapruka-agent:lint:   181 |           style={{
+kapruka-agent:lint:   182 |             transform: `translate(${tx}px, ${ty}px) scale(${scale})`,
+kapruka-agent:lint: > 183 |             transition: dragRef.current || pinchRef.current ? 'none' : 'transform 0.15s ease-out',
+kapruka-agent:lint:       |                         ^^^^^^^^^^^^^^^ Cannot access ref value during render
+kapruka-agent:lint:   184 |             cursor: scale > 1 ? 'grab' : 'zoom-in',
+kapruka-agent:lint:   185 |             maxWidth: '92vw',
+kapruka-agent:lint:   186 |             maxHeight: '88vh',                                                                                           react-hooks/refs
+kapruka-agent:lint:   183:25  error    Error: Cannot access refs during render
+kapruka-agent:lint: 
+kapruka-agent:lint: React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/ImageLightbox.tsx:183:25
+kapruka-agent:lint:   181 |           style={{
+kapruka-agent:lint:   182 |             transform: `translate(${tx}px, ${ty}px) scale(${scale})`,
+kapruka-agent:lint: > 183 |             transition: dragRef.current || pinchRef.current ? 'none' : 'transform 0.15s ease-out',
+kapruka-agent:lint:       |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+kapruka-agent:lint:   184 |             cursor: scale > 1 ? 'grab' : 'zoom-in',
+kapruka-agent:lint:   185 |             maxWidth: '92vw',
+kapruka-agent:lint:   186 |             maxHeight: '88vh',                                                                       react-hooks/refs
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/MessageBubble.tsx
+kapruka-agent:lint:     2:24  warning  'MessagePart' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    @typescript-eslint/no-unused-vars
+kapruka-agent:lint:    17:54  warning  'ToolInvocation' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 @typescript-eslint/no-unused-vars
+kapruka-agent:lint:    34:3   warning  'lang' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           @typescript-eslint/no-unused-vars
+kapruka-agent:lint:    38:29  error    Error: Cannot call impure function during render
+kapruka-agent:lint: 
+kapruka-agent:lint: `Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/MessageBubble.tsx:38:29
+kapruka-agent:lint:   36 | }: MessageBubbleProps) {
+kapruka-agent:lint:   37 |   const isUser = (aiMessage?.role ?? message?.role) === 'user'
+kapruka-agent:lint: > 38 |   const ts = message?.ts ?? Date.now()
+kapruka-agent:lint:      |                             ^^^^^^^^^^ Cannot call impure function
+kapruka-agent:lint:   39 |   const grouped =
+kapruka-agent:lint:   40 |     isUser && (aiMessage && prevAi ? prevAi.role === 'user' : prev && prev.role === 'user')
+kapruka-agent:lint:   41 |                                        react-hooks/purity
+kapruka-agent:lint:    99:16  warning  'e' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              @typescript-eslint/no-unused-vars
+kapruka-agent:lint:   116:32  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   117:30  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   123:29  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   175:23  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   176:24  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   177:25  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   178:26  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   182:26  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   184:24  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   280:47  error    Error: Cannot call impure function during render
+kapruka-agent:lint: 
+kapruka-agent:lint: `Math.random` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/MessageBubble.tsx:280:47
+kapruka-agent:lint:   278 |         elements.push(
+kapruka-agent:lint:   279 |           <ToolResultRenderer
+kapruka-agent:lint: > 280 |             key={toolInvocation.toolCallId || Math.random().toString()}
+kapruka-agent:lint:       |                                               ^^^^^^^^^^^^^ Cannot call impure function
+kapruka-agent:lint:   281 |             toolName={toolName}
+kapruka-agent:lint:   282 |             toolInvocation={toolInvocation}
+kapruka-agent:lint:   283 |             onSendMessage={onSendMessage}  react-hooks/purity
+kapruka-agent:lint:   305:38  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   306:26  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   306:55  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   323:31  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   324:47  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   326:61  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   344:82  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-explicit-any
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/OrderTracker.tsx
+kapruka-agent:lint:   15:23  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/PayNowButton.tsx
+kapruka-agent:lint:   25:34  error    Error: Cannot call impure function during render
+kapruka-agent:lint: 
+kapruka-agent:lint: `Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/PayNowButton.tsx:25:34
+kapruka-agent:lint:   23 |   const lang = useKalpa((s) => s.language)
+kapruka-agent:lint:   24 |   const tr = t[lang]
+kapruka-agent:lint: > 25 |   const [now, setNow] = useState(Date.now())
+kapruka-agent:lint:      |                                  ^^^^^^^^^^ Cannot call impure function
+kapruka-agent:lint:   26 |
+kapruka-agent:lint:   27 |   useEffect(() => {
+kapruka-agent:lint:   28 |     onMount?.()  react-hooks/purity
+kapruka-agent:lint:   29:6   warning  React Hook useEffect has a missing dependency: 'onMount'. Either include it or remove the dependency array. If 'onMount' changes too often, find the parent component that defines it and wrap that definition in useCallback                                                                                                                                                                                                                                                                                                                                                                                                                                                                react-hooks/exhaustive-deps
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/ProductCard.tsx
+kapruka-agent:lint:   45:9  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/ProductCarousel.tsx
+kapruka-agent:lint:   46:6  warning  React Hook useEffect has a missing dependency: 'update'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/ProductDetailPopup.tsx
+kapruka-agent:lint:   20:9   warning  'setCartOpen' is assigned a value but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             @typescript-eslint/no-unused-vars
+kapruka-agent:lint:   32:5   error    Error: Calling setState synchronously within an effect can trigger cascading renders
+kapruka-agent:lint: 
+kapruka-agent:lint: Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+kapruka-agent:lint: * Update external systems with the latest state from React.
+kapruka-agent:lint: * Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+kapruka-agent:lint: 
+kapruka-agent:lint: Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/ProductDetailPopup.tsx:32:5
+kapruka-agent:lint:   30 |
+kapruka-agent:lint:   31 |   useEffect(() => {
+kapruka-agent:lint: > 32 |     setIsFetchingDetails(true)
+kapruka-agent:lint:      |     ^^^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+kapruka-agent:lint:   33 |     fetch(`/api/product/${product.id}`)
+kapruka-agent:lint:   34 |       .then((res) => res.json())
+kapruka-agent:lint:   35 |       .then((data) => {  react-hooks/set-state-in-effect
+kapruka-agent:lint:   92:13  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      @next/next/no-img-element
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/ToolResultRenderer.tsx
+kapruka-agent:lint:    10:10  warning  'CompareCard' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-unused-vars
+kapruka-agent:lint:    16:10  warning  'X' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             @typescript-eslint/no-unused-vars
+kapruka-agent:lint:    20:34  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  @typescript-eslint/no-explicit-any
+kapruka-agent:lint:    31:9   warning  'toolCallId' is assigned a value but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           @typescript-eslint/no-unused-vars
+kapruka-agent:lint:    31:41  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  @typescript-eslint/no-explicit-any
+kapruka-agent:lint:    32:36  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  @typescript-eslint/no-explicit-any
+kapruka-agent:lint:    45:65  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  @typescript-eslint/no-explicit-any
+kapruka-agent:lint:    69:42  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  @typescript-eslint/no-explicit-any
+kapruka-agent:lint:    81:6   warning  React Hook useEffect has missing dependencies: 'setLastSearchResults' and 'store'. Either include them or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     react-hooks/exhaustive-deps
+kapruka-agent:lint:   119:50  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   129:53  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   169:19  error    Error: Cannot call impure function during render
+kapruka-agent:lint: 
+kapruka-agent:lint: `Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/kalpa/ToolResultRenderer.tsx:169:19
+kapruka-agent:lint:   167 |               const parsedExpiresAt = new Date(toolOutput?.expires_at).getTime()
+kapruka-agent:lint:   168 |               const safeExpiresAt = isNaN(parsedExpiresAt)
+kapruka-agent:lint: > 169 |                 ? Date.now() + 60 * 60 * 1000
+kapruka-agent:lint:       |                   ^^^^^^^^^^ Cannot call impure function
+kapruka-agent:lint:   170 |                 : parsedExpiresAt
+kapruka-agent:lint:   171 |
+kapruka-agent:lint:   172 |               const safeDelivery =  react-hooks/purity
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/ui/carousel.tsx
+kapruka-agent:lint:   98:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+kapruka-agent:lint: 
+kapruka-agent:lint: Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+kapruka-agent:lint: * Update external systems with the latest state from React.
+kapruka-agent:lint: * Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+kapruka-agent:lint: 
+kapruka-agent:lint: Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/ui/carousel.tsx:98:5
+kapruka-agent:lint:    96 |     }
+kapruka-agent:lint:    97 |
+kapruka-agent:lint: >  98 |     onSelect(api)
+kapruka-agent:lint:       |     ^^^^^^^^ Avoid calling setState() directly within an effect
+kapruka-agent:lint:    99 |     api.on('reInit', onSelect)
+kapruka-agent:lint:   100 |     api.on('select', onSelect)
+kapruka-agent:lint:   101 |  react-hooks/set-state-in-effect
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/ui/chart.tsx
+kapruka-agent:lint:   104:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   105:15  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   248:15  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/ui/sidebar.tsx
+kapruka-agent:lint:   643:26  error  Error: Cannot call impure function during render
+kapruka-agent:lint: 
+kapruka-agent:lint: `Math.random` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/components/ui/sidebar.tsx:643:26
+kapruka-agent:lint:   641 |   // Random width between 50 to 90%.
+kapruka-agent:lint:   642 |   const width = React.useMemo(() => {
+kapruka-agent:lint: > 643 |     return `${Math.floor(Math.random() * 40) + 50}%`
+kapruka-agent:lint:       |                          ^^^^^^^^^^^^^ Cannot call impure function
+kapruka-agent:lint:   644 |   }, [])
+kapruka-agent:lint:   645 |
+kapruka-agent:lint:   646 |   return (  react-hooks/purity
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/hooks/use-mobile.tsx
+kapruka-agent:lint:   14:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+kapruka-agent:lint: 
+kapruka-agent:lint: Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+kapruka-agent:lint: * Update external systems with the latest state from React.
+kapruka-agent:lint: * Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+kapruka-agent:lint: 
+kapruka-agent:lint: Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/hooks/use-mobile.tsx:14:5
+kapruka-agent:lint:   12 |     }
+kapruka-agent:lint:   13 |     mql.addEventListener('change', onChange)
+kapruka-agent:lint: > 14 |     setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
+kapruka-agent:lint:      |     ^^^^^^^^^^^ Avoid calling setState() directly within an effect
+kapruka-agent:lint:   15 |     return () => mql.removeEventListener('change', onChange)
+kapruka-agent:lint:   16 |   }, [])
+kapruka-agent:lint:   17 |  react-hooks/set-state-in-effect
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/lib/config.server.ts
+kapruka-agent:lint:   99:58  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/lib/handle-turn.ts
+kapruka-agent:lint:   194:35  warning  'toolResults' is defined but never used  @typescript-eslint/no-unused-vars
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/lib/retrieve.ts
+kapruka-agent:lint:   21:25  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   43:23  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/lib/route.test.ts
+kapruka-agent:lint:   16:20  warning  '_opts' is defined but never used  @typescript-eslint/no-unused-vars
+kapruka-agent:lint:   17:37  warning  '_cfg' is defined but never used   @typescript-eslint/no-unused-vars
+kapruka-agent:lint:   33:14  warning  '_m' is defined but never used     @typescript-eslint/no-unused-vars
+kapruka-agent:lint:   44:24  warning  '_ip' is defined but never used    @typescript-eslint/no-unused-vars
+kapruka-agent:lint:   45:26  warning  '_text' is defined but never used  @typescript-eslint/no-unused-vars
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/lib/session-utils.ts
+kapruka-agent:lint:   5:3  warning  'RecipientDetails' is defined but never used  @typescript-eslint/no-unused-vars
+kapruka-agent:lint:   6:3  warning  'DeliveryInfo' is defined but never used      @typescript-eslint/no-unused-vars
+kapruka-agent:lint:   7:3  warning  'SenderDetails' is defined but never used     @typescript-eslint/no-unused-vars
+kapruka-agent:lint: 
+kapruka-agent:lint: /Users/stoxmod/zed/kavi/apps/kapruka-agent/state/kalpa-store.ts
+kapruka-agent:lint:     2:10  warning  'catalog' is defined but never used       @typescript-eslint/no-unused-vars
+kapruka-agent:lint:   104:22  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   105:29  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+kapruka-agent:lint:   123:22  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+kapruka-agent:lint: 
+kapruka-agent:lint: ✖ 113 problems (74 errors, 39 warnings)
+kapruka-agent:lint: 
+kapruka-agent:lint: error: script "lint" exited with code 1
+ ERROR  kapruka-agent#lint: command (/Users/stoxmod/zed/kavi/apps/kapruka-agent) /Users/stoxmod/.bun/bin/bun run lint exited (1)
+
+ Tasks:    0 successful, 1 total
+Cached:    0 cached, 1 total
+  Time:    2.975s 
+Failed:    kapruka-agent#lint
+
+ ERROR  run failed: command  exited (1)
+error: script "lint" exited with code 1

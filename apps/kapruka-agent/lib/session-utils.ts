@@ -1,11 +1,4 @@
-import type {
-  ShoppingSession,
-  CartItem,
-  KaprukaSearchResult,
-  RecipientDetails,
-  DeliveryInfo,
-  SenderDetails,
-} from '@kapruka/types'
+import type { ShoppingSession, CartItem, KaprukaSearchResult } from '@kapruka/types'
 import { sanitiseForPrompt } from '@kapruka/security'
 
 // ── Cart total ────────────────────────────────────────────────────────────────

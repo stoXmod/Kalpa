@@ -14,7 +14,7 @@ import { useKalpa } from '@/state/kalpa-store'
 import { WelcomeScreen } from '@/components/kalpa/WelcomeScreen'
 import { AppFooter } from '@/components/kalpa/AppFooter'
 import { buildOrderPayload } from '@/lib/session-utils'
-import { sanitizeSessionForApi, sanitizeMessagesForApi } from '@kapruka/security'
+import { sanitizeSessionForApi } from '@kapruka/security'
 import { byId } from '@/data/catalog'
 
 /**
@@ -90,7 +90,7 @@ export default function KalpaApp() {
         // the user manually increments qty in the CartDrawer.
         const cached = byId(c.productId)
         const product =
-          (c as any).product ||
+          (c as Record<string, unknown>).product ||
           (cached
             ? {
                 id: cached.id,
@@ -144,6 +144,7 @@ export default function KalpaApp() {
   // stale ref. Assigning during render is safe — we only read this ref from
   // event callbacks, never during render itself.
   const sessionRef = useRef(session)
+  // eslint-disable-next-line react-hooks/refs
   sessionRef.current = session
 
   const { messages, sendMessage, status, setMessages } = useChat({
@@ -223,6 +224,7 @@ export default function KalpaApp() {
   // Ref so onSend's useCallback sees fresh isLoading without re-creating
   // the function (which would cause prop churn down the tree).
   const isLoadingRef = useRef(isLoading)
+  // eslint-disable-next-line react-hooks/refs
   isLoadingRef.current = isLoading
 
   // Gate for silent cart notifications:
@@ -236,16 +238,19 @@ export default function KalpaApp() {
   // next time the user adds an item (whether immediately or after conversation).
   const cartNotifAllowed = useRef(true)
   const prevStatusRef = useRef(status)
-  if (prevStatusRef.current !== status) {
-    const prevStatus = prevStatusRef.current
-    prevStatusRef.current = status
-    // Reopen gate ONLY when transitioning FROM streaming → idle/error.
-    // If we used `status !== 'streaming'` we'd also fire on idle→submitted,
-    // which resets the gate immediately after the first notification is sent.
-    if (prevStatus === 'streaming' && status !== 'streaming') {
-      cartNotifAllowed.current = true
+
+  useEffect(() => {
+    if (prevStatusRef.current !== status) {
+      const prevStatus = prevStatusRef.current
+      prevStatusRef.current = status
+      // Reopen gate ONLY when transitioning FROM streaming → idle/error.
+      // If we used `status !== 'streaming'` we'd also fire on idle→submitted,
+      // which resets the gate immediately after the first notification is sent.
+      if (prevStatus === 'streaming' && status !== 'streaming') {
+        cartNotifAllowed.current = true
+      }
     }
-  }
+  }, [status])
 
   const handleReset = useCallback(() => {
     useKalpa.getState().reset()

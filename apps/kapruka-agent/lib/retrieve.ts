@@ -18,7 +18,7 @@ import { formatRetrievedContext } from '@kapruka/routing'
 export async function retrieveProducts(
   query: string,
   topK: number,
-  tools: Record<string, any>,
+  tools: Record<string, Record<string, unknown>>,
   tokenBudget: number,
 ): Promise<RetrievedContext> {
   // Guard: tool may not be available (MCP offline, tool list changed)
@@ -40,7 +40,8 @@ export async function retrieveProducts(
       return { items: [], tokenEstimate: 0, formattedText: '' }
     }
 
-    const rawResults: any[] = result?.results ?? []
+    const rawResults: Record<string, unknown>[] =
+      ((result as Record<string, unknown>)?.results as Record<string, unknown>[]) ?? []
     return formatRetrievedContext(rawResults, topK, tokenBudget)
   } catch {
     // Never let retrieval failure crash the request — fall back to tool-call mode

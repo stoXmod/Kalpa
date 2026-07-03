@@ -12,7 +12,7 @@ interface OrderTrackerProps {
     quantity: number
     selling_price: number
   }>
-  onReorder?: (items: any[]) => void
+  onReorder?: (items: Record<string, unknown>[]) => void
 }
 
 export function OrderTracker({ refNo, step, items = [], onReorder }: OrderTrackerProps) {

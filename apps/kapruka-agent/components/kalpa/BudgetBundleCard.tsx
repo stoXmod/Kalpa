@@ -7,21 +7,19 @@ import { ProductDetailPopup } from './ProductDetailPopup'
 export function BudgetBundleCard({
   productIds,
   itemsTotal,
-  deliveryFee,
-  total,
+
   label = 'Budget pick',
   budget,
 }: {
   productIds: string[]
   itemsTotal: number
-  deliveryFee: number
-  total: number
+
   label?: string
   budget?: number
 }) {
   const [openId, setOpenId] = useState<string | null>(null)
   const addToCart = useKalpa((s) => s.addToCart)
-  const setCartOpen = useKalpa((s) => s.setCartOpen)
+
   const products = productIds.map(byId).filter((p): p is NonNullable<typeof p> => !!p)
 
   const addAll = () => {

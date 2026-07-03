@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { catalog, search, registerProducts, type Product, byId, priceAmount } from '@/data/catalog'
+import { search, registerProducts, type Product, byId, priceAmount } from '@/data/catalog'
 import type { Lang } from '@/data/i18n'
 
 export type Phase = 'browsing' | 'cart' | 'delivery' | 'sender' | 'gift' | 'confirm' | 'ordered'
@@ -101,8 +101,8 @@ type Store = {
   specialNote: string | null
   setSpecialNote: (m: string | null) => void
 
-  lastSearchResults: any[]
-  setLastSearchResults: (r: any[]) => void
+  lastSearchResults: Product[]
+  setLastSearchResults: (r: Product[]) => void
 
   restored: boolean
   setRestored: (b: boolean) => void
@@ -120,7 +120,7 @@ type Persisted = {
   sender: SenderDetails | null
   giftMessage: string | null
   specialNote: string | null
-  lastSearchResults: any[]
+  lastSearchResults: Product[]
 }
 
 function load(): Persisted | null {
