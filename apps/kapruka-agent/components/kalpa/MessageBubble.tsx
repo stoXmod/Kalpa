@@ -16,7 +16,7 @@ import { BudgetBundleCard } from './BudgetBundleCard'
 import { IcingTextInput } from './IcingTextInput'
 import { byId, registerProducts, type Product } from '@/data/catalog'
 import { CartAddedBubble } from './CartAddedBubble'
-import { UIMessage as AIMessage, type UIToolInvocation } from 'ai'
+import { UIMessage as AIMessage } from 'ai'
 import { ToolResultRenderer } from './ToolResultRenderer'
 
 interface MessageBubbleProps {

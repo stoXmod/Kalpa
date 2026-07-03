@@ -159,7 +159,7 @@ export function ToolResultRenderer({
             case 'kapruka_list_delivery_cities':
               return (
                 <CitySearchResult
-                  cities={toolOutput?.cities as any}
+                  cities={toolOutput?.cities as { id: string; name: string; aliases: string[] }[]}
                   onSendMessage={onSendMessage}
                 />
               )

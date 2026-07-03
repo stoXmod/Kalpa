@@ -141,6 +141,7 @@ const ChartTooltipContent = React.forwardRef<
       if (labelFormatter) {
         return (
           <div className={cn('font-medium', labelClassName)}>
+            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
             {labelFormatter(value, payload as any)}
           </div>
         )
