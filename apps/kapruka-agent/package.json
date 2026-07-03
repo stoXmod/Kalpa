@@ -13,6 +13,7 @@
   "dependencies": {
     "@ai-sdk/mcp": "^1.0.50",
     "@ai-sdk/react": "^3.0.206",
+    "@fontsource/inter": "^5.2.8",
     "@hookform/resolvers": "^5.4.0",
     "@kapruka/agent-persona": "*",
     "@kapruka/mcp-client": "*",

@@ -3,15 +3,15 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useChat } from '@ai-sdk/react'
 import { DefaultChatTransport } from 'ai'
-import { AgentHeader } from '@/components/kavi/AgentHeader'
-import { ChatThread } from '@/components/kavi/ChatThread'
-import { ChatInput } from '@/components/kavi/ChatInput'
-import { FloatingCartPill } from '@/components/kavi/FloatingCartPill'
-import { CartDrawer } from '@/components/kavi/CartDrawer'
-import { RestoreBanner } from '@/components/kavi/RestoreBanner'
-import { ErrorBoundary } from '@/components/kavi/ErrorBoundary'
-import { useKavi } from '@/state/kavi-store'
-import { WelcomeScreen } from '@/components/kavi/WelcomeScreen'
+import { AgentHeader } from '@/components/kalpa/AgentHeader'
+import { ChatThread } from '@/components/kalpa/ChatThread'
+import { ChatInput } from '@/components/kalpa/ChatInput'
+import { FloatingCartPill } from '@/components/kalpa/FloatingCartPill'
+import { CartDrawer } from '@/components/kalpa/CartDrawer'
+import { RestoreBanner } from '@/components/kalpa/RestoreBanner'
+import { ErrorBoundary } from '@/components/kalpa/ErrorBoundary'
+import { useKalpa } from '@/state/kalpa-store'
+import { WelcomeScreen } from '@/components/kalpa/WelcomeScreen'
 import { buildOrderPayload } from '@/lib/session-utils'
 import { sanitizeSessionForApi, sanitizeMessagesForApi } from '@kapruka/security'
 import { byId } from '@/data/catalog'
@@ -23,7 +23,7 @@ import { byId } from '@/data/catalog'
  * before React re-renders (sessionRef would be stale in that window).
  */
 function buildCurrentSession() {
-  const s = useKavi.getState()
+  const s = useKalpa.getState()
   return {
     language: s.language,
     phase: s.phase,
@@ -65,18 +65,18 @@ function buildCurrentSession() {
   }
 }
 
-export default function KaviApp() {
+export default function KalpaApp() {
   const [mounted, setMounted] = useState(false)
   const [input, setInput] = useState('')
 
-  const phase = useKavi((s) => s.phase)
-  const language = useKavi((s) => s.language)
-  const cart = useKavi((s) => s.cart)
-  const recipient = useKavi((s) => s.recipient)
-  const delivery = useKavi((s) => s.delivery)
-  const sender = useKavi((s) => s.sender)
-  const giftMessage = useKavi((s) => s.giftMessage)
-  const lastSearchResults = useKavi((s) => s.lastSearchResults)
+  const phase = useKalpa((s) => s.phase)
+  const language = useKalpa((s) => s.language)
+  const cart = useKalpa((s) => s.cart)
+  const recipient = useKalpa((s) => s.recipient)
+  const delivery = useKalpa((s) => s.delivery)
+  const sender = useKalpa((s) => s.sender)
+  const giftMessage = useKalpa((s) => s.giftMessage)
+  const lastSearchResults = useKalpa((s) => s.lastSearchResults)
 
   const session = useMemo(
     () => ({
@@ -183,6 +183,7 @@ export default function KaviApp() {
 
   const isLoading = status === 'streaming'
   const isWelcome = messages.length === 0 && !isLoading
+  const lang = useKalpa((s) => s.language)
 
   // Ref so onSend's useCallback sees fresh isLoading without re-creating
   // the function (which would cause prop churn down the tree).
@@ -212,7 +213,7 @@ export default function KaviApp() {
   }
 
   const handleReset = useCallback(() => {
-    useKavi.getState().reset()
+    useKalpa.getState().reset()
     setMessages([])
   }, [setMessages])
 
@@ -280,6 +281,7 @@ export default function KaviApp() {
       </ErrorBoundary>
       {!isWelcome && (
         <ChatInput
+          key={lang}
           value={input}
           onChange={handleInputChange}
           onSubmit={handleSubmit}

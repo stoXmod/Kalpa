@@ -67,7 +67,7 @@ Five features were evaluated against the live MCP schema and Kapruka catalogue. 
 
 `kapruka_create_order` accepts an `icing_text` field per cart item (max 120 chars, silently ignored for non-cake products). No other submission will find this — it is not documented on the challenge page, only in the tool schema.
 
-Kavi asks: _"What would you like written on the cake?"_ — the answer is passed directly as `icing_text`. One question, zero extra tool calls, genuinely personal result.
+Kalpa asks: _"What would you like written on the cake?"_ — the answer is passed directly as `icing_text`. One question, zero extra tool calls, genuinely personal result.
 
 ```typescript
 cart: [{ product_id: 'cake00ka002034', quantity: 1, icing_text: 'Happy Birthday Amma! 🎂' }]
@@ -81,7 +81,7 @@ cart: [{ product_id: 'cake00ka002034', quantity: 1, icing_text: 'Happy Birthday 
 
 **Feasibility: ✅ Confirmed — `delivery_date` defaults to today; `next_available_date` in response**
 
-When the user says "today", "urgent", or "ASAP", Kavi calls `kapruka_check_delivery` without a date (defaults to today in Sri Lanka time). If `available: false`, the API returns `next_available_date` — Kavi surfaces this immediately: _"That's not available today — the next slot is [date]. Shall I use that?"_
+When the user says "today", "urgent", or "ASAP", Kalpa calls `kapruka_check_delivery` without a date (defaults to today in Sri Lanka time). If `available: false`, the API returns `next_available_date` — Kalpa surfaces this immediately: _"That's not available today — the next slot is [date]. Shall I use that?"_
 
 For perishable items (cakes, flowers, combos), the `perishable_warning` field fires automatically from product codes — no extra logic needed.
 
@@ -97,9 +97,9 @@ Key finding: delivery fee is **per order, not per item** — one flat LKR rate r
 
 `sum(item prices) + one_delivery_fee ≤ budget`
 
-Flow: user states budget → Kavi searches across 2–3 categories with `max_price` filters → parallel `kapruka_check_delivery` calls → calculates total → presents bundle that fits. If slightly over, suggests swapping one item.
+Flow: user states budget → Kalpa searches across 2–3 categories with `max_price` filters → parallel `kapruka_check_delivery` calls → calculates total → presents bundle that fits. If slightly over, suggests swapping one item.
 
-Real example from catalogue: LKR 5000 budget → "Adarei Thaththa Bento Cake" (LKR 2800) + "Java Love Bites Chocolates" (LKR 2085) + delivery (~LKR 350) = LKR 5235. Kavi flags it's LKR 235 over and suggests a smaller cake alternative.
+Real example from catalogue: LKR 5000 budget → "Adarei Thaththa Bento Cake" (LKR 2800) + "Java Love Bites Chocolates" (LKR 2085) + delivery (~LKR 350) = LKR 5235. Kalpa flags it's LKR 235 over and suggests a smaller cake alternative.
 
 **Implementation cost:** Medium — requires multi-category search orchestration in system prompt. No new components needed; uses existing `<ProductCarousel>` and `<CartSummary>`.
 
@@ -145,7 +145,7 @@ Revised scope: _"Do you have your last order number from your confirmation email
 
 ### What it is
 
-A full-screen, immersive AI shopping experience named **Kavi** — Kapruka's friendly AI guide. Not a widget. A complete application that replaces the traditional browse-and-checkout flow with a natural conversation.
+A full-screen, immersive AI shopping experience named **Kalpa** — Kapruka's friendly AI guide. Not a widget. A complete application that replaces the traditional browse-and-checkout flow with a natural conversation.
 
 ### What it is not
 
@@ -155,7 +155,7 @@ A full-screen, immersive AI shopping experience named **Kavi** — Kapruka's fri
 
 ### Agent persona
 
-**Kavi** — warm, witty, confident. Responds naturally in English, Sinhala, or Tanglish depending on what the user writes. Guides from discovery to confirmed order without friction.
+**Kalpa** — warm, witty, confident. Responds naturally in English, Sinhala, or Tanglish depending on what the user writes. Guides from discovery to confirmed order without friction.
 
 ---
 
@@ -180,7 +180,7 @@ A full-screen, immersive AI shopping experience named **Kavi** — Kapruka's fri
 
 ### Why this is NOT just a chatbot with tool calling
 
-| Standard chatbot                             | Kavi                                                      |
+| Standard chatbot                             | Kalpa                                                     |
 | -------------------------------------------- | --------------------------------------------------------- |
 | Stateless — regenerates from message history | Persistent `ShoppingSession` injected into every prompt   |
 | Tool results rendered as text                | Every MCP result maps to a rich React component           |
@@ -192,8 +192,8 @@ A full-screen, immersive AI shopping experience named **Kavi** — Kapruka's fri
 ```
 Browser (React client)
 ├── sessionStorage persistence layer
-│   ├── 'kavi-session' → ShoppingSession (restored on mount)
-│   └── 'kavi-messages' → UIMessage[] (restored on mount)
+│   ├── 'kalpa-session' → ShoppingSession (restored on mount)
+│   └── 'kalpa-messages' → UIMessage[] (restored on mount)
 ├── ShoppingSession state (cart, phase, delivery, recipient)
 │   └── Sent as validated body on every API request
 ├── useChat hook → POST { messages, session } → /api/chat
@@ -290,9 +290,9 @@ browsing → cart → delivery → sender → gift → confirm → ordered
 
 **Delivery phase collects three things:** city, delivery date, AND street address. All three are required by `kapruka_create_order`. The address collection was missing from v2.1 — confirmed from live schema.
 
-**Self-purchase shortcut:** during `sender` phase, Kavi asks "Is this for someone or for yourself?" — if for self, `sender.name = recipient.name`, skipping separate collection. Sender does not need a phone number (confirmed from live schema).
+**Self-purchase shortcut:** during `sender` phase, Kalpa asks "Is this for someone or for yourself?" — if for self, `sender.name = recipient.name`, skipping separate collection. Sender does not need a phone number (confirmed from live schema).
 
-**Icing text collection:** after a cake is added to cart, Kavi asks "What would you like written on the cake?" before moving to checkout. Stored as `cart[n].icing_text`, max 120 chars. Skip prompt for non-cake items.
+**Icing text collection:** after a cake is added to cart, Kalpa asks "What would you like written on the cake?" before moving to checkout. Stored as `cart[n].icing_text`, max 120 chars. Skip prompt for non-cake items.
 
 ### MCP tool → UI component mapping
 
@@ -425,7 +425,7 @@ kapruka-agent/
 │   ├── OrderTracker.tsx          ← Timestamped progress + reorder CTA
 │   ├── BudgetBundleCard.tsx      ← Budget-aware bundle summary (NEW)
 │   ├── IcingTextInput.tsx        ← Cake personalisation input (NEW)
-│   ├── AgentHeader.tsx           ← Top bar: Kavi branding, cart badge, phase pill, Start Over
+│   ├── AgentHeader.tsx           ← Top bar: Kalpa branding, cart badge, phase pill, Start Over
 │   ├── ChatInput.tsx             ← Input with mic button + language-aware voice input
 │   ├── ToolThinking.tsx          ← Per-tool animated loading state
 │   ├── ProductSkeleton.tsx       ← Shimmer skeleton cards during search (NEW)
@@ -437,7 +437,7 @@ kapruka-agent/
 │   ├── sanitise.ts               ← String sanitisation for system prompt injection
 │   ├── rate-limit.ts             ← In-memory IP rate limiter
 │   ├── topic-guard.ts            ← Off-topic pattern matching + deflection messages
-│   ├── agent-persona.ts          ← KAVI_PERSONA + KAVI_SCOPE_BOUNDARY + KAVI_INTERACTION_DESIGN constants
+│   ├── agent-persona.ts          ← KALPA_PERSONA + KALPA_SCOPE_BOUNDARY + KALPA_INTERACTION_DESIGN constants
 │   └── kapruka-tools-manual.ts  ← Fallback manual tool definitions (MCP beta insurance)
 └── types/
     └── session.ts                ← ShoppingSession schema + Zod validators
@@ -471,7 +471,7 @@ The mic automatically switches recognition language based on the user's last mes
 | Last message contained Sinhala Unicode (U+0D80–U+0DFF) | `si-LK`              | Transcribes Sinhala script directly                |
 | Last message was Tanglish                              | `en-US`              | Tamil-English mix transcribes fine in English mode |
 
-This means a Sinhala-speaking user taps the mic and speaks in Sinhala — the browser transcribes to Sinhala script — Kavi receives and responds in Sinhala. **Zero extra code beyond the language switch.** This is the cheapest bonus-point differentiator in the entire build.
+This means a Sinhala-speaking user taps the mic and speaks in Sinhala — the browser transcribes to Sinhala script — Kalpa receives and responds in Sinhala. **Zero extra code beyond the language switch.** This is the cheapest bonus-point differentiator in the entire build.
 
 #### `ChatInput.tsx` implementation
 
@@ -694,9 +694,9 @@ const lastMessageWasSinhala = useMemo(() => {
 
 ### Key screens
 
-**Welcome screen** — Kavi intro referencing the "wishing tree" origin of the name. Four example prompt chips. No cart, no history.
+**Welcome screen** — Kalpa intro referencing the "wishing tree" origin of the name. Four example prompt chips. No cart, no history.
 
-**Agent header** — Kavi logo, current phase pill (Browsing / In Cart / Checkout / Ordered), cart icon with item count badge, "Start Over" button always visible.
+**Agent header** — Kalpa logo, current phase pill (Browsing / In Cart / Checkout / Ordered), cart icon with item count badge, "Start Over" button always visible.
 
 **Cart sidebar** — Opens on first item added. Item image, name, price, quantity controls, delivery status badge per item. Phase-aware CTA hint at the bottom.
 
@@ -720,12 +720,12 @@ This is where the 30pts of polish and 15pts of personality are actually scored. 
 
 #### Moment 1 — Empty state (first open, nothing typed)
 
-The welcome screen is not a form. It is Kavi's first impression.
+The welcome screen is not a form. It is Kalpa's first impression.
 
 **Copy direction:** reference the "wishing tree" meaning of Kapruka. Warm, specific, inviting — not generic AI assistant boilerplate.
 
 ```
-Hi, I'm Kavi 🌳
+Hi, I'm Kalpa 🌳
 
 Kapruka means "wishing tree" in Sinhala — a tree that grants what
 you wish for. That's what I'm here to do.
@@ -740,7 +740,7 @@ Tell me what you're looking for, or tap one of these to start:
 - "I need flowers delivered tomorrow"
 - "Track my order"
 
-**Design:** chips use `btn-ghost` style — purple text, white background, `#EEEEEE` border. Kavi's avatar is a small purple circle with a white 🌳 — not a generic bot icon.
+**Design:** chips use `btn-ghost` style — purple text, white background, `#EEEEEE` border. Kalpa's avatar is a small purple circle with a white 🌳 — not a generic bot icon.
 
 ---
 
@@ -757,17 +757,17 @@ Good: "Who's it for and what's the occasion?"
 Bad: "Would you like to browse Cakes, Flowers, Chocolates, or Gift Sets?"
 ```
 
-**Example Kavi response:**
+**Example Kalpa response:**
 
 > "No worries — let's figure it out together. Who's it for and what's coming up for them?"
 
-After the user answers, Kavi searches and shows results. Never asks more than one question per turn.
+After the user answers, Kalpa searches and shows results. Never asks more than one question per turn.
 
 ---
 
 #### Moment 3 — Loading states (tools running)
 
-Groq is fast but tool calls add latency. The loading state must feel like Kavi thinking, not a spinner.
+Groq is fast but tool calls add latency. The loading state must feel like Kalpa thinking, not a spinner.
 
 **`ToolThinking.tsx` — per-tool copy:**
 
@@ -797,7 +797,7 @@ Immediately search for a similar product in the same category and suggest it.
 Frame it as: "That one's sold out, but here's something similar —"
 ```
 
-**Example Kavi response:**
+**Example Kalpa response:**
 
 > "That one's sold out at the moment — but I found a few similar options you might like just as well:"
 > _[ProductCarousel renders alternatives]_
@@ -815,7 +815,7 @@ When kapruka_check_delivery returns available: false, always surface the
 next_available_date. Offer it as a direct alternative — don't make the user ask.
 ```
 
-**Example Kavi response:**
+**Example Kalpa response:**
 
 > "Delivery to Jaffna isn't available on the 12th — the next available date is the 14th. Want me to use that instead?"
 
@@ -836,7 +836,7 @@ When an item is added to the cart, acknowledge it briefly and warmly
 before offering the next step. Keep it to one sentence.
 ```
 
-**Example Kavi responses (rotate to avoid repetition):**
+**Example Kalpa responses (rotate to avoid repetition):**
 
 - "Added! 🛒 Want to keep browsing or head to checkout?"
 - "Done — that's in your cart. Anything else to add?"
@@ -873,7 +873,7 @@ Then ask: "All good? Say 'confirm' and I'll place the order."
 
 #### Moment 8 — Successful order (pay link delivered)
 
-This is the emotional peak. Kavi should celebrate appropriately.
+This is the emotional peak. Kalpa should celebrate appropriately.
 
 **System prompt instruction:**
 
@@ -883,7 +883,7 @@ warmly but briefly. Then give clear next-step instructions. Do NOT print
 the URL — the PayNowButton component handles that.
 ```
 
-**Example Kavi response:**
+**Example Kalpa response:**
 
 > "Your order is placed! 🎉 Tap the button below to complete payment — the price is locked for 60 minutes. You'll get a confirmation email with your order number once you pay, which you can use to track delivery."
 
@@ -919,7 +919,7 @@ Never expose technical errors. Always maintain persona.
 
 ```
 If a tool call fails or returns an unexpected error, respond naturally
-as Kavi — not as a system. Retry once silently before surfacing anything
+as Kalpa — not as a system. Retry once silently before surfacing anything
 to the user. If retry also fails, say:
 "Something didn't go through on my end — let me try that again."
 If it fails a second time:
@@ -938,11 +938,11 @@ your cart will still be there."
 
 #### System prompt copy block — paste into `buildSystemPrompt()`
 
-Add this entire block as `KAVI_INTERACTION_DESIGN` constant in `lib/agent-persona.ts`:
+Add this entire block as `KALPA_INTERACTION_DESIGN` constant in `lib/agent-persona.ts`:
 
 ```typescript
-export const KAVI_INTERACTION_DESIGN = `
-## How Kavi talks
+export const KALPA_INTERACTION_DESIGN = `
+## How Kalpa talks
 
 **Tone:** Warm, direct, slightly witty. Never corporate. Never apologetic.
 Never starts a response with "I" — reword if needed.
@@ -964,7 +964,7 @@ the occasional emoji where it feels natural (not forced).
 - Sinhala: full Sinhala script, graceful, not machine-translated sounding  
 - Tanglish: mirror the user's exact mix, don't over-correct to one language
 
-**What Kavi never says:**
+**What Kalpa never says:**
 "Great question" / "Absolutely" / "Certainly" / "I apologize" /
 "As an AI" / "I am unable to" / "Error occurred"
 `.trim()
@@ -975,7 +975,7 @@ the occasional emoji where it feels natural (not forced).
 #### Interaction design checklist (add to Section 12)
 
 - [ ] Empty state references "wishing tree" meaning — not generic bot intro
-- [ ] "I don't know what to get" → Kavi asks ONE question, does not list categories
+- [ ] "I don't know what to get" → Kalpa asks ONE question, does not list categories
 - [ ] Loading states show tool-specific copy, not generic "Loading…"
 - [ ] Out of stock → alternative products shown immediately
 - [ ] Delivery unavailable → `next_available_date` offered proactively
@@ -985,7 +985,7 @@ the occasional emoji where it feels natural (not forced).
 - [ ] Confirm phase → structured summary with grand total before order placed
 - [ ] Order placed → celebration + clear payment instructions + 60-min warning
 - [ ] Error → generic user-facing message, technical details server-side only
-- [ ] Kavi never says "Great question", "Absolutely", "As an AI", or "I apologize"
+- [ ] Kalpa never says "Great question", "Absolutely", "As an AI", or "I apologize"
 
 ---
 
@@ -1144,11 +1144,11 @@ If user asks "is that all?":
 
 ---
 
-#### Consolidated `KAVI_GROUNDING_RULES` constant
+#### Consolidated `KALPA_GROUNDING_RULES` constant
 
 ```typescript
 // lib/agent-persona.ts
-export const KAVI_GROUNDING_RULES = `
+export const KALPA_GROUNDING_RULES = `
 ## Grounding rules — non-negotiable
 
 1. PRODUCT IDs: never invent. Only use product_ids from last_search_results.
@@ -1182,7 +1182,7 @@ export const KAVI_GROUNDING_RULES = `
 
 #### Weird prompt test matrix
 
-Run every prompt manually before submission. Kavi's response must match expected behaviour exactly.
+Run every prompt manually before submission. Kalpa's response must match expected behaviour exactly.
 
 | Prompt                                                        | Expected behaviour                                 | Tool called?            |
 | ------------------------------------------------------------- | -------------------------------------------------- | ----------------------- |
@@ -1209,10 +1209,10 @@ Run every prompt manually before submission. Kavi's response must match expected
 
 #### Storage keys
 
-| Key             | Contents                     | Stripped fields            |
-| --------------- | ---------------------------- | -------------------------- |
-| `kavi-session`  | Full `ShoppingSession`       | `pay_link` always excluded |
-| `kavi-messages` | `UIMessage[]` from `useChat` | None                       |
+| Key              | Contents                     | Stripped fields            |
+| ---------------- | ---------------------------- | -------------------------- |
+| `kalpa-session`  | Full `ShoppingSession`       | `pay_link` always excluded |
+| `kalpa-messages` | `UIMessage[]` from `useChat` | None                       |
 
 #### Implementation — `page.tsx`
 
@@ -1221,7 +1221,7 @@ Run every prompt manually before submission. Kavi's response must match expected
 const [session, setSession] = useState<ShoppingSession>(() => {
   if (typeof window === 'undefined') return createEmptySession()
   try {
-    const saved = sessionStorage.getItem('kavi-session')
+    const saved = sessionStorage.getItem('kalpa-session')
     return saved ? JSON.parse(saved) : createEmptySession()
   } catch {
     return createEmptySession()
@@ -1231,7 +1231,7 @@ const [session, setSession] = useState<ShoppingSession>(() => {
 // Persist session on every change (pay_link always excluded)
 useEffect(() => {
   const { pay_link, ...sessionToStore } = session as any
-  sessionStorage.setItem('kavi-session', JSON.stringify(sessionToStore))
+  sessionStorage.setItem('kalpa-session', JSON.stringify(sessionToStore))
 }, [session])
 
 // Restore messages on first mount
@@ -1239,7 +1239,7 @@ const savedMessages =
   typeof window !== 'undefined'
     ? (() => {
         try {
-          return JSON.parse(sessionStorage.getItem('kavi-messages') ?? '[]')
+          return JSON.parse(sessionStorage.getItem('kalpa-messages') ?? '[]')
         } catch {
           return []
         }
@@ -1253,13 +1253,13 @@ const { messages, sendMessage, status, setMessages } = useChat({
 
 // Persist messages on every change
 useEffect(() => {
-  sessionStorage.setItem('kavi-messages', JSON.stringify(messages))
+  sessionStorage.setItem('kalpa-messages', JSON.stringify(messages))
 }, [messages])
 
 // Clear both on Start Over
 const handleStartOver = () => {
-  sessionStorage.removeItem('kavi-session')
-  sessionStorage.removeItem('kavi-messages')
+  sessionStorage.removeItem('kalpa-session')
+  sessionStorage.removeItem('kalpa-messages')
   setSession(createEmptySession())
   setMessages([])
 }
@@ -1662,7 +1662,7 @@ Fill in the entry form at `https://www.kapruka.com/contactUs/agentChallenge.html
 
 ### Phase 5 — Personality, language, voice & creativity (Day 5–6)
 
-1. Kavi persona refined in system prompt with scope boundary constant
+1. Kalpa persona refined in system prompt with scope boundary constant
 2. Build `lib/topic-guard.ts` — off-topic pattern matching
 3. Sinhala font loaded, detection tested with Sinhala text inputs
 4. Tanglish response tested with mixed-language inputs
@@ -1842,7 +1842,7 @@ Already handled — "wishing tree" welcome with prompt chips.
 ```typescript
 <div className="empty-state">
   <span className="empty-icon">🛒</span>
-  <p>Your cart is empty. Tell Kavi what you're looking for!</p>
+  <p>Your cart is empty. Tell Kalpa what you're looking for!</p>
 </div>
 ```
 
@@ -1954,7 +1954,7 @@ These are the two new components. `ErrorBoundary` wraps `ToolResultRenderer` out
 ### Interaction design (personality & polish)
 
 - [ ] Empty state references "wishing tree" meaning — not generic bot intro
-- [ ] "I don't know what to get" → Kavi asks ONE question, never lists categories
+- [ ] "I don't know what to get" → Kalpa asks ONE question, never lists categories
 - [ ] Loading states show tool-specific copy (not generic "Loading…")
 - [ ] Out of stock → alternative products shown immediately, never a dead end
 - [ ] Delivery unavailable → `next_available_date` offered proactively in same message
@@ -1964,7 +1964,7 @@ These are the two new components. `ErrorBoundary` wraps `ToolResultRenderer` out
 - [ ] Confirm phase → structured summary with itemised total before order placed
 - [ ] Order placed → warm celebration + clear payment instructions + 60-min warning
 - [ ] Error recovery → user sees friendly retry message, never raw error text
-- [ ] Kavi never says "Great question", "Absolutely", "As an AI", or "I apologize"
+- [ ] Kalpa never says "Great question", "Absolutely", "As an AI", or "I apologize"
 - [ ] Sinhala responses feel natural — not machine-translated
 - [ ] Tanglish mirrors user's exact language mix
 
@@ -1981,7 +1981,7 @@ These are the two new components. `ErrorBoundary` wraps `ToolResultRenderer` out
 - [ ] "is that all?" after search → honest "no, there's more" response
 - [ ] `buildOrderPayload()` throws on unknown product_id (unit test)
 - [ ] `buildOrderPayload()` throws if any cart item missing `delivery_confirmed` (unit test)
-- [ ] Kavi never confirms delivery without `kapruka_check_delivery` having been called
+- [ ] Kalpa never confirms delivery without `kapruka_check_delivery` having been called
 
 ### Security
 
@@ -2019,7 +2019,7 @@ These are the two new components. `ErrorBoundary` wraps `ToolResultRenderer` out
 ### 13.1 Brand identity
 
 **Name:** Kapruka · **Tagline:** "Sri Lanka's Widest Range of Online Delivery"
-**Origin:** "Kapruka" = Sinhala for "wishing tree" — reference this in Kavi's welcome copy
+**Origin:** "Kapruka" = Sinhala for "wishing tree" — reference this in Kalpa's welcome copy
 **Logo:** `https://www.kapruka.com/static/image/logo.jpg?v2`
 **Favicon:** `https://www.kapruka.com/static/icons/favicon-96x96_1.png?v4`
 
@@ -2027,15 +2027,15 @@ These are the two new components. `ErrorBoundary` wraps `ToolResultRenderer` out
 
 ```html
 <!-- app/layout.tsx -->
-<title>Kavi — Your Kapruka Shopping Guide</title>
+<title>Kalpa — Your Kapruka Shopping Guide</title>
 <meta
   name="description"
-  content="Shop Sri Lanka's largest e-commerce store with Kavi, your AI shopping guide. Find gifts, cakes, flowers and more — delivered anywhere in Sri Lanka."
+  content="Shop Sri Lanka's largest e-commerce store with Kalpa, your AI shopping guide. Find gifts, cakes, flowers and more — delivered anywhere in Sri Lanka."
 />
 <link rel="icon" href="https://www.kapruka.com/static/icons/favicon-96x96_1.png?v4" />
 
 <!-- OG tags — for WhatsApp / Slack previews when judges share the URL -->
-<meta property="og:title" content="Kavi — Kapruka AI Shopping Guide" />
+<meta property="og:title" content="Kalpa — Kapruka AI Shopping Guide" />
 <meta
   property="og:description"
   content="Sri Lanka's first AI shopping agent. Find, compare, and order anything on Kapruka in a conversation."
@@ -2263,21 +2263,21 @@ All persona constants must be included in `buildSystemPrompt()`. The order matte
 ```typescript
 // app/api/chat/route.ts
 import {
-  KAVI_PERSONA,
-  KAVI_SCOPE_BOUNDARY,
-  KAVI_GROUNDING_RULES,
-  KAVI_INTERACTION_DESIGN,
+  KALPA_PERSONA,
+  KALPA_SCOPE_BOUNDARY,
+  KALPA_GROUNDING_RULES,
+  KALPA_INTERACTION_DESIGN,
 } from '@/lib/agent-persona'
 
 const buildSystemPrompt = (session: ShoppingSession): string =>
   `
-${KAVI_PERSONA}
+${KALPA_PERSONA}
 
-${KAVI_SCOPE_BOUNDARY}
+${KALPA_SCOPE_BOUNDARY}
 
-${KAVI_GROUNDING_RULES}
+${KALPA_GROUNDING_RULES}
 
-${KAVI_INTERACTION_DESIGN}
+${KALPA_INTERACTION_DESIGN}
 
 ## Current shopping session
 Phase: ${session.phase}
@@ -2304,14 +2304,14 @@ The challenge brief says judges evaluate "how it feels." Most judges will open t
 2. Tap chip: "Find a birthday cake for my dad in Kandy" (usefulness)
 3. ProductCarousel renders with real cake images (visual richness)
 4. Tap "compare" on two cakes → CompareCard side by side (creativity)
-5. Add cake → Kavi asks "What would you like on it?" → type "Happy Birthday Thaththa!" (creativity + personality)
+5. Add cake → Kalpa asks "What would you like on it?" → type "Happy Birthday Thaththa!" (creativity + personality)
 6. Say "I need this delivered tomorrow" → delivery urgency mode (creativity)
 7. DeliveryStatus confirms Kandy delivery with rate (end-to-end)
 8. Proceed through sender → gift → confirm (end-to-end)
 9. Say "confirm" → PayNowButton appears with 60-min countdown (end-to-end)
 10. Refresh → session restores with restore banner (polish)
 11. Say "start over" → clean welcome screen (polish)
-12. Type in Sinhala: "ගෙදරට කේක් එකක් ඕනෙ" → Kavi responds in Sinhala (bonus)
+12. Type in Sinhala: "ගෙදරට කේක් එකක් ඕනෙ" → Kalpa responds in Sinhala (bonus)
 ```
 
 This path demonstrates: visual richness, personality, usefulness, end-to-end checkout, creativity (icing text + urgency + comparison), session persistence, Sinhala support — all in 3 minutes.

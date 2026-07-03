@@ -1,6 +1,6 @@
-# Kavi — Your Kapruka AI Shopping Guide 🌳
+# Kalpa — Your Kapruka AI Shopping Guide 🌳
 
-Kavi is a next-generation AI shopping assistant built for Kapruka.com. It allows users to find, compare, and order gifts, cakes, and flowers anywhere in Sri Lanka through a natural, real-time conversation.
+Kalpa is a next-generation AI shopping assistant built for Kapruka.com. It allows users to find, compare, and order gifts, cakes, and flowers anywhere in Sri Lanka through a natural, real-time conversation.
 
 ## 🚀 Features
 
@@ -48,7 +48,7 @@ cd apps/kapruka-agent
 bun run dev
 ```
 
-Open [http://localhost:4137](http://localhost:4137) to start shopping with Kavi!
+Open [http://localhost:4137](http://localhost:4137) to start shopping with Kalpa!
 
 ## 🧪 Testing
 
@@ -65,4 +65,4 @@ cd packages/security && bun test
 ---
 
 Built for the Kapruka Agent Challenge 2026.
-🌳 Kavi — helping your wishes blossom.
+🌳 Kalpa — helping your wishes blossom.

@@ -55,6 +55,11 @@ type Dict = {
   orderRef: string
   noResultsTitle: string
   noResultsHint: string
+  clickToView: string
+  viewDetails: string
+  compareSideBySide: string
+  pickClosestArea: string
+  category: string
 }
 
 export const t: Record<Lang, Dict> = {
@@ -71,14 +76,14 @@ export const t: Record<Lang, Dict> = {
     yourCart: 'Your cart',
     total: 'Total',
     cartEmpty: 'Your cart is empty.',
-    cartEmptyHint: "Tell Kavi what you're looking for!",
+    cartEmptyHint: "Tell Kalpa what you're looking for!",
     inputPlaceholderBrowsing: 'What are you looking for today?',
     inputPlaceholderDelivery: 'Enter your city and delivery date…',
     inputPlaceholderSender: 'Your name and phone number…',
     inputPlaceholderGift: 'Add a gift message (or say skip)…',
     inputPlaceholderConfirm: "Say 'confirm' to place your order…",
     inputPlaceholderOrdered: 'Track your order or continue shopping…',
-    welcomeTitle: "Hi, I'm Kavi",
+    welcomeTitle: "Hi, I'm Kalpa",
     welcomeSubtitle:
       'Kapruka means "wishing tree" in Sinhala — a tree that grants what you wish for. That\'s what I\'m here to do.',
     chip1: 'Find a birthday cake for my dad in Kandy 🎂',
@@ -114,6 +119,11 @@ export const t: Record<Lang, Dict> = {
     orderRef: 'Order ref',
     noResultsTitle: 'Nothing found for that.',
     noResultsHint: 'Try a different keyword or browse by category.',
+    clickToView: 'Click to view',
+    viewDetails: 'View details',
+    compareSideBySide: 'Compare side by side →',
+    pickClosestArea: 'Pick the closest area:',
+    category: 'Category',
   },
   si: {
     phaseBrowsing: 'බ්‍රවුස්',
@@ -128,14 +138,14 @@ export const t: Record<Lang, Dict> = {
     yourCart: 'ඔබේ කාට්ටුව',
     total: 'මුළු',
     cartEmpty: 'ඔබේ කාට්ටුව හිස්.',
-    cartEmptyHint: 'ඔබ සොයන්නේ කුමක්ද කවිට කියන්න!',
+    cartEmptyHint: 'ඔබ සොයන්නේ කුමක්ද කල්පට කියන්න!',
     inputPlaceholderBrowsing: 'ඔබ සොයන්නේ කුමක්ද?',
     inputPlaceholderDelivery: 'නගරය සහ දිනය ඇතුළත් කරන්න…',
     inputPlaceholderSender: 'ඔබේ නම සහ දුරකථන අංකය…',
     inputPlaceholderGift: 'තෑගි පණිවිඩයක් එක් කරන්න…',
     inputPlaceholderConfirm: "'confirm' ලෙස පවසන්න…",
     inputPlaceholderOrdered: 'ඔබේ ඇණවුම සොයන්න…',
-    welcomeTitle: 'ආයුබෝවන්, මම කවි',
+    welcomeTitle: 'ආයුබෝවන්, මම කල්ප',
     welcomeSubtitle:
       'කප්රුක යනු සිංහලෙන් "කල්ප වෘක්ෂය" — ඔබ ප්‍රාර්ථනා කරන දෙය ලබා දෙන වෘක්ෂයකි. මාගේ කාර්යය එයයි.',
     chip1: 'මහනුවරට මගේ තාත්තාට උපන්දින කේක් එකක් සොයන්න 🎂',
@@ -171,6 +181,11 @@ export const t: Record<Lang, Dict> = {
     orderRef: 'ඇණවුම් අංකය',
     noResultsTitle: 'කිසිවක් හමු නොවීය.',
     noResultsHint: 'වෙනත් වචනයක් උත්සාහ කරන්න.',
+    clickToView: 'ක්ලික් කර බලන්න',
+    viewDetails: 'විස්තර බලන්න',
+    compareSideBySide: 'සංසන්දනය කරන්න →',
+    pickClosestArea: 'ළඟම ප්‍රදේශය තෝරන්න:',
+    category: 'වර්ගය',
   },
   ta: {
     phaseBrowsing: 'உலாவல்',
@@ -228,5 +243,10 @@ export const t: Record<Lang, Dict> = {
     orderRef: 'ஆர்டர் ref',
     noResultsTitle: 'எதுவும் கிடைக்கவில்லை.',
     noResultsHint: 'வேறு வார்த்தையை முயற்சிக்கவும்.',
+    clickToView: 'பார்க்க கிளிக் செய்யவும்',
+    viewDetails: 'விவரங்களை காண்க',
+    compareSideBySide: 'ஒப்பிட்டுப் பார்க்க →',
+    pickClosestArea: 'அருகிலுள்ள பகுதியைத் தேர்ந்தெடுக்கவும்:',
+    category: 'வகை',
   },
 }

@@ -1,7 +1,7 @@
-# Kavi AI Shopping Agent — UI Design Guidelines
+# Kalpa AI Shopping Agent — UI Design Guidelines
 
 **For:** Lovable AI design generation
-**Product:** Kavi — Kapruka's AI shopping guide
+**Product:** Kalpa — Kapruka's AI shopping guide
 **Platform:** Full-screen web app (desktop + mobile)
 **Design goal:** A polished, immersive shopping experience that feels like a natural extension of Kapruka.com — not a generic AI chatbot
 
@@ -31,7 +31,7 @@ This is the **first thing every judge sees**. It must be warm, on-brand, and ins
 │                                             │
 │                    🌳                        │  ← 48px emoji, centred
 │                                             │
-│              Hi, I'm Kavi                   │  ← 22px, weight 700, #1A1A1A
+│              Hi, I'm Kalpa                   │  ← 22px, weight 700, #1A1A1A
 │                                             │
 │   Kapruka means "wishing tree" in           │  ← 15px, #666666
 │   Sinhala — a tree that grants what         │    max-width: 360px
@@ -56,7 +56,7 @@ This is the **first thing every judge sees**. It must be warm, on-brand, and ins
 
 ### Prompt chips — exact spec
 
-Each chip is a tappable button. Tapping it immediately sends that text as a user message to Kavi — it populates the chat, no typing required.
+Each chip is a tappable button. Tapping it immediately sends that text as a user message to Kalpa — it populates the chat, no typing required.
 
 **Visual style:**
 
@@ -88,7 +88,7 @@ Each chip is a tappable button. Tapping it immediately sends that text as a user
 
 - No generic "Hello! How can I help you today?" copy
 - No list of features or capabilities
-- No logo/branding beyond the 🌳 and "Kavi" name
+- No logo/branding beyond the 🌳 and "Kalpa" name
 - No input field placeholder text that says "Ask me anything" — the placeholder should say "What are you looking for today?"
 
 ---
@@ -97,7 +97,7 @@ Each chip is a tappable button. Tapping it immediately sends that text as a user
 
 | Property      | Value                                                                       |
 | ------------- | --------------------------------------------------------------------------- |
-| Agent name    | **Kavi**                                                                    |
+| Agent name    | **Kalpa**                                                                   |
 | Brand meaning | "Kapruka" = "wishing tree" in Sinhala — a mythical tree that grants desires |
 | Tagline       | "Your Kapruka Shopping Guide"                                               |
 | Personality   | Warm, witty, confident — like a knowledgeable friend who shops for you      |
@@ -210,7 +210,7 @@ The entire app is one full-screen layout. No navigation menu, no sidebar navigat
 
 ```
 ┌──────────────────────────────────────────────────────┐
-│  AgentHeader (purple)                                 │  ← 56px: 🌳 Kavi | phase | lang | start over | cart
+│  AgentHeader (purple)                                 │  ← 56px: 🌳 Kalpa | phase | lang | start over | cart
 ├──────────────────────────────────────────────────────┤
 │                                                      │
 │              Chat Thread (full width)                │  ← No persistent sidebar
@@ -267,7 +267,7 @@ Each component is described with: what it looks like, what it contains, all stat
 
 ### 0. LanguageSelector (always visible in header)
 
-**Purpose:** Lets the user switch the UI language at any time. Selection is embedded into every prompt sent to Kavi — the agent responds in the selected language automatically.
+**Purpose:** Lets the user switch the UI language at any time. Selection is embedded into every prompt sent to Kalpa — the agent responds in the selected language automatically.
 
 **Three languages:** English, සිංහල (Sinhala), தமிழ் (Tamil)
 
@@ -275,7 +275,7 @@ Each component is described with: what it looks like, what it contains, all stat
 
 ```
 ┌──────────────────────────────────────────────────────────┐
-│  🌳 Kavi   [Browsing]    [EN | සිං | தமி]  [Start Over]  [🛒2] │
+│  🌳 Kalpa   [Browsing]    [EN | සිං | தமி]  [Start Over]  [🛒2] │
 └──────────────────────────────────────────────────────────┘
 ```
 
@@ -299,7 +299,7 @@ Each component is described with: what it looks like, what it contains, all stat
 
 - Persists in `sessionStorage` (survives refresh)
 - Changing language: all UI static text immediately switches (button labels, placeholder text, phase pill, error messages, CTA hints in cart)
-- Injected into every API call: `body: { session, language: 'en' | 'si' | 'ta' }` — Kavi responds in the selected language
+- Injected into every API call: `body: { session, language: 'en' | 'si' | 'ta' }` — Kalpa responds in the selected language
 - Sinhala selected: ChatInput switches to `font-family: 'Noto Sans Sinhala'`, voice recognition uses `si-LK`
 - Tamil selected: ChatInput uses standard Tamil font (system font usually sufficient), voice recognition uses `ta-LK`
 
@@ -326,7 +326,7 @@ Each component is described with: what it looks like, what it contains, all stat
 **Left side:**
 
 - 🌳 emoji avatar (24px)
-- "Kavi" text (16px, weight 600, white)
+- "Kalpa" text (16px, weight 600, white)
 
 **Centre:**
 
@@ -367,7 +367,7 @@ Each component is described with: what it looks like, what it contains, all stat
 
 **WhatsApp-style conventions applied:**
 
-| Feature                 | WhatsApp pattern                 | Kavi implementation                                                                                                                                                                                                  |
+| Feature                 | WhatsApp pattern                 | Kalpa implementation                                                                                                                                                                                                 |
 | ----------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | User message position   | Right-aligned, coloured bubble   | Right, `#402970` purple bubble                                                                                                                                                                                       |
 | Agent message position  | Left-aligned, white/light bubble | Left, plain text — no bubble (cleaner for rich content)                                                                                                                                                              |
@@ -389,13 +389,13 @@ Each component is described with: what it looks like, what it contains, all stat
 
 **Agent message style — single canonical spec:**
 
-- No bubble background — Kavi's text and rich components flow naturally left-aligned
+- No bubble background — Kalpa's text and rich components flow naturally left-aligned
 - Text: `font-size: 14px`, `color: #1A1A1A`, `max-width: 680px` (applies to text parts ONLY — rich components like ProductCarousel, CompareCard, BudgetBundleCard are NOT capped at 680px and extend to their natural width)
 - Sinhala text: `font-family: 'Noto Sans Sinhala'`, `font-size: 15px`, `line-height: 1.8`
 - Timestamp: `11px`, `#888`, below the last element of the response, `text-align: right`
 - Agent avatar: small 🌳 emoji (20×20px in a 24×24px purple circle), shown only on first message in a group; hidden for consecutive messages from same sender
 
-**Typing indicator (while Kavi is thinking):**
+**Typing indicator (while Kalpa is thinking):**
 
 - Three dots, `width: 8px`, `height: 8px`, `border-radius: 50%`, `background: #402970`
 - Staggered bounce animation: scale from 0.8→1.1→0.8, `opacity: 0.3→1→0.3`, 1.2s cycle
@@ -614,13 +614,13 @@ Grey pill: `background: #888888`, white
 
 The cart must feel instant and tactile, like dropping items into a physical basket. Every interaction updates immediately without any loading state.
 
-| Action                      | Animation                                                                                                     | System response                                                 |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Tap "Add to Cart"           | Button does `scale(0.95)` → bounce back, item count badge on FloatingCartPill increments with a pop animation | Session updates, next Kavi prompt is aware of new cart contents |
-| Tap `+` (quantity increase) | Number ticks up instantly, price recalculates in real-time                                                    | Session cart updated synchronously                              |
-| Tap `−` (quantity decrease) | Number ticks down, if reaches 0: row fades out and slides up (collapse animation 200ms)                       | Item removed from session cart                                  |
-| Tap 🗑 (delete)             | Row slides left, then collapses upward (200ms slide + 150ms collapse)                                         | Item removed, if cart empty: FloatingCartPill disappears        |
-| Kavi's next message         | Automatically aware of cart changes — "I see you have the Blueberry Cake in your cart…"                       | `session.cart` is passed in every API call body                 |
+| Action                      | Animation                                                                                                     | System response                                                  |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Tap "Add to Cart"           | Button does `scale(0.95)` → bounce back, item count badge on FloatingCartPill increments with a pop animation | Session updates, next Kalpa prompt is aware of new cart contents |
+| Tap `+` (quantity increase) | Number ticks up instantly, price recalculates in real-time                                                    | Session cart updated synchronously                               |
+| Tap `−` (quantity decrease) | Number ticks down, if reaches 0: row fades out and slides up (collapse animation 200ms)                       | Item removed from session cart                                   |
+| Tap 🗑 (delete)             | Row slides left, then collapses upward (200ms slide + 150ms collapse)                                         | Item removed, if cart empty: FloatingCartPill disappears         |
+| Kalpa's next message        | Automatically aware of cart changes — "I see you have the Blueberry Cake in your cart…"                       | `session.cart` is passed in every API call body                  |
 
 **FloatingCartPill animation on new item:**
 
@@ -641,7 +641,7 @@ The cart must feel instant and tactile, like dropping items into a physical bask
 **Empty cart state:**
 
 - 🛒 emoji (32px)
-- "Your cart is empty. Tell Kavi what you're looking for!"
+- "Your cart is empty. Tell Kalpa what you're looking for!"
 - Centered, `color: #666`
 
 ---
@@ -974,7 +974,7 @@ Each chip:
 
 ### 14. ToolThinking (loading indicator)
 
-**Purpose:** Shows what Kavi is doing while a tool is running. Never shows generic "Loading…".
+**Purpose:** Shows what Kalpa is doing while a tool is running. Never shows generic "Loading…".
 
 **Appearance:** Three animated purple dots + text label.
 
@@ -1006,7 +1006,7 @@ Each chip:
 
 **Quick reference:**
 
-- 🌳 48px emoji + "Hi, I'm Kavi" (22px, 700)
+- 🌳 48px emoji + "Hi, I'm Kalpa" (22px, 700)
 - Wishing-tree subtitle (15px, `#666`, max-width 360px)
 - 4 prompt chips — `btn-ghost` style, `border-radius: 20px`, each min 44px tall
 - Chips wrap to multiple rows on desktop, stack vertically on mobile
@@ -1074,7 +1074,7 @@ Try a different keyword or browse by category.
 ```
         🛒
 Your cart is empty.
-Tell Kavi what you're looking for!
+Tell Kalpa what you're looking for!
 ```
 
 ### Order confirmed (post-order state, CartSidebar)
@@ -1114,7 +1114,7 @@ All animations are tied to one of three purposes: (1) loading feedback, (2) stat
 | Animation        | Purpose                           | Spec                                                                                |
 | ---------------- | --------------------------------- | ----------------------------------------------------------------------------------- |
 | Shimmer          | Loading feedback                  | `background` gradient sweeps left→right, 1.4s loop                                  |
-| Typing bounce    | Loading feedback — Kavi thinking  | 3 dots scale 0.8→1.1→0.8, staggered 0.2s delays, 1.2s                               |
+| Typing bounce    | Loading feedback — Kalpa thinking | 3 dots scale 0.8→1.1→0.8, staggered 0.2s delays, 1.2s                               |
 | Mic pulse        | State confirmation — recording    | `box-shadow` ring expands + fades, 1.2s loop                                        |
 | Message slide-in | Spatial orientation — new message | `translateY(8px) → 0` + `opacity: 0 → 1`, 0.2s ease-out, fires on each new message  |
 | Cart pill bounce | State confirmation — item added   | `scale(1 → 1.1 → 1)`, 0.3s ease-out                                                 |
@@ -1328,7 +1328,7 @@ A minimal footer strip is shown at the very bottom of the chat thread (not insid
 **Layout:** Centred, `font-size: 11px`, `color: #BBBBBB`, `padding: 8px 0 4px`.
 
 ```
-Kavi v1.0.0  ·  commit abc1234  ·  github.com/your-username/kapruka-agent
+Kalpa v1.0.0  ·  commit abc1234  ·  github.com/your-username/kapruka-agent
 ```
 
 **Contents:**
@@ -1350,7 +1350,7 @@ NEXT_PUBLIC_REPO_URL=github.com/your-username/kapruka-agent
 
 ---
 
-_UI Guidelines v2.1 — Kavi AI Shopping Agent_
+_UI Guidelines v2.1 — Kalpa AI Shopping Agent_
 _Colours verified by direct inspection of kapruka.com (June 2026)_
 _Based on PRD v2.6 and TRD v1.3_
 _Frontend design skill cross-check applied: duplicate bubble spec resolved · scroll-to-bottom vs CartPill overlap fixed · AgentHeader LanguageSelector order unified · IcingTextInput explicit single-line · prompt chips strengthened to purple border · motion system with prefers-reduced-motion · ProductDetailPopup scroll layout (sticky header/footer) · focus-visible states added · iOS momentum scroll on carousel · "View details" touch target fixed · rich component max-width override documented_
