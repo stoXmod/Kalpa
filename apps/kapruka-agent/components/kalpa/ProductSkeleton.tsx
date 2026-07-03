@@ -1,9 +1,9 @@
-export function ProductSkeleton() {
+export function ProductSkeleton({ fluid }: { fluid?: boolean } = {}) {
   return (
     <div
       className="shrink-0 h-full flex flex-col bg-white overflow-hidden"
       style={{
-        width: 180,
+        width: fluid ? '100%' : 180,
         border: '1px solid var(--color-kalpa-line)',
         borderRadius: 8,
       }}
@@ -37,6 +37,21 @@ export function ProductCarouselSkeleton() {
       {[1, 2, 3].map((i) => (
         <ProductSkeleton key={i} />
       ))}
+    </div>
+  )
+}
+
+export function CompareCardSkeleton() {
+  return (
+    <div className="flex flex-col gap-2 max-w-[420px]">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 items-stretch">
+        <ProductSkeleton fluid />
+        <ProductSkeleton fluid />
+      </div>
+      <div
+        className="h-9 w-full rounded kalpa-shimmer"
+        style={{ border: '1px solid var(--color-kalpa-line)' }}
+      />
     </div>
   )
 }

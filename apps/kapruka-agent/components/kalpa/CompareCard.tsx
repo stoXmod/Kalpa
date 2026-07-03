@@ -5,6 +5,7 @@ import { useKalpa } from '@/state/kalpa-store'
 import { formatMoney } from '@/lib/format'
 import { t } from '@/data/i18n'
 import { CompareDetailPopup } from './CompareDetailPopup'
+import { CopyButton } from './CopyButton'
 
 export function CompareCard({
   ids,
@@ -57,14 +58,19 @@ export function CompareCard({
       </button>
 
       <div className="p-2.5 flex flex-1 flex-col gap-1.5">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="text-left text-[12px] font-semibold line-clamp-2 hover:underline"
-          style={{ color: 'var(--color-kalpa-ink)' }}
-        >
-          {p.name}
-        </button>
+        <div className="flex items-start justify-between gap-1">
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="text-left text-[12px] font-semibold line-clamp-2 hover:underline"
+            style={{ color: 'var(--color-kalpa-ink)' }}
+          >
+            {p.name}
+          </button>
+          <div className="shrink-0 pt-0.5">
+            <CopyButton text={`https://www.kapruka.com/buyonline/${p.id}`} tooltip="Copy Link" />
+          </div>
+        </div>
         <p className="text-[14px] font-bold" style={{ color: 'var(--color-kalpa-purple)' }}>
           {formatMoney(p.price)}
         </p>

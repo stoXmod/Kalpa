@@ -1,7 +1,46 @@
+import { useState, useEffect } from 'react'
 import { useKalpa } from '@/state/kalpa-store'
 import { t } from '@/data/i18n'
 import { ChatInput } from './ChatInput'
 import Image from 'next/image'
+
+const TIPS = [
+  'Tip: Kalpa is working well with Singlish (ex: Mage gf ta present ekak oni)',
+  'Tip: Kalpa also understands Tanglish! (ex: En friend ku oru cake venum)',
+  'Tip: Ask Kalpa for gift recommendations within a specific budget.',
+  'Tip: You can ask Kalpa to compare products side-by-side.',
+  'Tip: Try searching for a specific brand or type of cake.',
+  'Tip: You can ask about delivery fees to your specific city.',
+]
+
+function RotatingTips() {
+  const [tipIdx, setTipIdx] = useState(0)
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTipIdx((i) => (i + 1) % TIPS.length)
+    }, 4000)
+    return () => clearInterval(timer)
+  }, [])
+
+  return (
+    <div className="relative mt-3 h-5 w-full max-w-[480px] mx-auto overflow-hidden">
+      {TIPS.map((tip, i) => (
+        <div
+          key={i}
+          className="absolute inset-0 w-full text-center text-[11.5px] italic transition-opacity duration-1000 ease-in-out"
+          style={{
+            color: '#A0A0A0',
+            opacity: i === tipIdx ? 1 : 0,
+            pointerEvents: i === tipIdx ? 'auto' : 'none',
+          }}
+        >
+          {tip}
+        </div>
+      ))}
+    </div>
+  )
+}
 
 interface WelcomeScreenProps {
   onSend?: (text: string) => void
@@ -11,7 +50,7 @@ interface WelcomeScreenProps {
 export function WelcomeScreen({ onSend, disabled }: WelcomeScreenProps) {
   const lang = useKalpa((s) => s.language)
   const tr = t[lang]
-  const chips = [tr.chip1, tr.chip2, tr.chip3, tr.chip4]
+  const chips = [tr.chip2, tr.chip3, tr.chip4, tr.chip5, tr.chip6, tr.chip1]
 
   const handleSend = (text: string) => {
     onSend?.(text)
@@ -71,6 +110,7 @@ export function WelcomeScreen({ onSend, disabled }: WelcomeScreenProps) {
 
       <div className="w-full mt-4">
         <ChatInput key={lang} onSend={handleSend} disabled={disabled} inline />
+        <RotatingTips />
       </div>
     </div>
   )

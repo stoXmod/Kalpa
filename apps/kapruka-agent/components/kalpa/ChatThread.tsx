@@ -22,16 +22,57 @@ export function ChatThread({
   const endRef = useRef<HTMLDivElement>(null)
   const scrollerRef = useRef<HTMLDivElement>(null)
 
+  const prevMessagesLength = useRef(aiMessages.length)
+  const mountTime = useRef(Date.now())
+
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+    // If going from 0 to N messages, it's a hydration from localStorage. Snap instantly.
+    const isHydration = prevMessagesLength.current === 0 && aiMessages.length > 0
+
+    // If a new message was added (or thinking state changed), we should force scroll
+    const isNewMessage = prevMessagesLength.current !== aiMessages.length
+
+    prevMessagesLength.current = aiMessages.length
+
+    // Always ensure we are at the bottom when a new message arrives
+    if (isNewMessage || isHydration || isThinking) {
+      endRef.current?.scrollIntoView({
+        behavior: isHydration ? 'auto' : 'smooth',
+        block: 'end',
+      })
+    }
+
+    const scroller = scrollerRef.current
+    const container = scroller?.firstElementChild
+    if (!container || !scroller) return
+
+    // Keep track of the scroll height *before* any layout expansion
+    let lastScrollHeight = scroller.scrollHeight
+
+    // Observe size changes in the message container (e.g. images loading, text streaming)
+    // to keep it scrolled to the bottom.
+    const observer = new ResizeObserver(() => {
+      // Auto-scroll if the user was already near the bottom before the size changed
+      const isNearBottom = lastScrollHeight - scroller.scrollTop - scroller.clientHeight < 150
+
+      const isInitialPhase = Date.now() - mountTime.current < 1500
+
+      if (isNearBottom || isThinking || isInitialPhase) {
+        endRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' })
+      }
+
+      // Update our tracked height for the next resize event
+      requestAnimationFrame(() => {
+        lastScrollHeight = scroller.scrollHeight
+      })
+    })
+
+    observer.observe(container)
+    return () => observer.disconnect()
   }, [aiMessages, isThinking])
 
   return (
-    <div
-      ref={scrollerRef}
-      className="flex-1 overflow-y-auto kalpa-no-scrollbar"
-      style={{ scrollBehavior: 'smooth' }}
-    >
+    <div ref={scrollerRef} className="flex-1 overflow-y-auto kalpa-no-scrollbar">
       <div className="max-w-3xl mx-auto px-4 sm:px-5 pt-4 pb-6 flex flex-col gap-3">
         {aiMessages
           // Deduplicate by ID — AI SDK can produce duplicate IDs on stream

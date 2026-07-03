@@ -92,19 +92,34 @@ export async function POST(req: Request) {
           : (m.content ?? '')
         return !text.startsWith('__CART_ADDED__:')
       })
-      .map((m: any) => {
+      .map((m: any, index: number, arr: any[]) => {
+        const isLast = index === arr.length - 1
+        const cartCount = session.cart
+          ? session.cart.reduce((n: any, c: any) => n + (c.quantity || 0), 0)
+          : 0
+        const cartContext =
+          isLast && m.role === 'user'
+            ? `\n\n[System Note: The current cart contains ${cartCount} item(s).]`
+            : ''
+
         // Strip __cart__: prefix from text parts so the AI sees clean text.
         const parts = (
           Array.isArray(m.parts) ? m.parts : [{ type: 'text', text: m.content || '' }]
-        ).map((p: any) =>
-          p.type === 'text' && typeof p.text === 'string' && p.text.startsWith(CART_PREFIX)
-            ? { ...p, text: p.text.slice(CART_PREFIX.length) }
-            : p,
-        )
+        ).map((p: any) => {
+          if (p.type === 'text' && typeof p.text === 'string') {
+            let text = p.text.startsWith(CART_PREFIX) ? p.text.slice(CART_PREFIX.length) : p.text
+            if (isLast && m.role === 'user') {
+              text += cartContext
+            }
+            return { ...p, text }
+          }
+          return p
+        })
+
         return {
           id: m.id,
           role: m.role,
-          content: (m.content || '').replace(CART_PREFIX, ''),
+          content: (m.content || '').replace(CART_PREFIX, '') + cartContext,
           parts,
           ...(m.toolInvocations ? { toolInvocations: m.toolInvocations } : {}),
         }

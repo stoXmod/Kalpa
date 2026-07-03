@@ -3,6 +3,7 @@ import { mainImage, type Product } from '@/data/catalog'
 import { useKalpa } from '@/state/kalpa-store'
 import { t } from '@/data/i18n'
 import { formatMoney } from '@/lib/format'
+import { CopyButton } from './CopyButton'
 
 export function ProductCard({
   product,
@@ -57,12 +58,18 @@ export function ProductCard({
       </button>
       <div className="flex flex-1 flex-col justify-between p-3">
         <div className="flex flex-col">
-          <span
-            className="inline-flex items-center self-start text-[10px] font-semibold text-white px-1.5 py-[2px]"
-            style={{ background: badge.bg, borderRadius: 4 }}
-          >
-            {badge.text}
-          </span>
+          <div className="flex items-start justify-between">
+            <span
+              className="inline-flex items-center text-[10px] font-semibold text-white px-1.5 py-[2px]"
+              style={{ background: badge.bg, borderRadius: 4 }}
+            >
+              {badge.text}
+            </span>
+            <CopyButton
+              text={`https://www.kapruka.com/buyonline/${product.id}`}
+              tooltip="Copy Link"
+            />
+          </div>
           <button
             type="button"
             onClick={onOpen}

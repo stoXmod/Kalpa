@@ -4,6 +4,7 @@ import type { Lang } from '@/data/i18n'
 import { timeOf } from '@/lib/format'
 import { ProductCarousel } from './ProductCarousel'
 import { CompareCard } from './CompareCard'
+import { CompareCardSkeleton } from './ProductSkeleton'
 import { DeliveryStatus } from './DeliveryStatus'
 import { PayNowButton } from './PayNowButton'
 import { OrderTracker } from './OrderTracker'
@@ -183,11 +184,7 @@ export function MessageBubble({
     const isDone = (p: any) => stateOf(p) === 'output-available' || stateOf(p) === 'result'
 
     const getProductParts = parts.filter(
-      (p) =>
-        p.type?.startsWith('tool-') &&
-        nameOf(p) === 'kapruka_get_product' &&
-        isDone(p) &&
-        outputOf(p)?.id,
+      (p) => p.type?.startsWith('tool-') && nameOf(p) === 'kapruka_get_product',
     )
 
     // IDs of parts consumed by the compare card — skip in main loop
@@ -196,21 +193,31 @@ export function MessageBubble({
     let compareCardInserted = false
 
     if (getProductParts.length === 2) {
-      const outA = outputOf(getProductParts[0])
-      const outB = outputOf(getProductParts[1])
-      // Register products so CompareCard's byId() can find them immediately
-      registerProducts([outA, outB].filter(Boolean))
-      compareCardNode = (
-        <CompareCard
-          key="compare-card"
-          ids={[outA.id as string, outB.id as string]}
-          onSendMessage={onSendMessage}
-        />
-      )
-      const idA = callIdOf(getProductParts[0])
-      const idB = callIdOf(getProductParts[1])
+      const pA = getProductParts[0]
+      const pB = getProductParts[1]
+      const idA = callIdOf(pA)
+      const idB = callIdOf(pB)
+
       if (idA) compareConsumedIds.add(idA)
       if (idB) compareConsumedIds.add(idB)
+
+      if (isDone(pA) && isDone(pB)) {
+        const outA = outputOf(pA)
+        const outB = outputOf(pB)
+        if (outA?.id && outB?.id) {
+          // Register products so CompareCard's byId() can find them immediately
+          registerProducts([outA, outB].filter(Boolean))
+          compareCardNode = (
+            <CompareCard
+              key="compare-card"
+              ids={[outA.id as string, outB.id as string]}
+              onSendMessage={onSendMessage}
+            />
+          )
+        }
+      } else {
+        compareCardNode = <CompareCardSkeleton key="compare-card-skeleton" />
+      }
     }
     // ── End pre-scan ────────────────────────────────────────────────────────
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { X, Star } from 'lucide-react'
+import { X, Star, ChevronLeft, ChevronRight } from 'lucide-react'
 import { mainImage, type Product } from '@/data/catalog'
 import { useKalpa } from '@/state/kalpa-store'
 import { t } from '@/data/i18n'
@@ -58,32 +58,80 @@ export function CompareDetailPopup({
           ? 'Medium'
           : tr.lowStock
 
-  const column = (p: Product) => {
+  function CompareColumn({
+    p,
+    tr,
+    addToCart,
+    onClose,
+    setZoom,
+  }: {
+    p: Product
+    tr: any
+    addToCart: (id: string) => void
+    onClose: () => void
+    setZoom: (v: { p: Product; idx: number }) => void
+  }) {
     const gallery = p.images.length > 0 ? p.images : [mainImage(p)]
+    const [imgIdx, setImgIdx] = useState(0)
+
     return (
       <div
         className="flex h-full flex-col bg-white overflow-hidden"
         style={{ border: '1px solid var(--color-kalpa-line)', borderRadius: 8 }}
       >
-        <button
-          type="button"
-          onClick={() => setZoom({ p, idx: 0 })}
-          className="relative h-44 sm:h-56 bg-[var(--color-kalpa-surface)] overflow-hidden cursor-zoom-in group shrink-0"
-          aria-label={`Zoom ${p.name}`}
-        >
+        <div className="relative h-44 sm:h-56 bg-[var(--color-kalpa-surface)] overflow-hidden shrink-0 group">
           <img
-            src={gallery[0]}
+            src={gallery[imgIdx]}
             alt={p.name}
             draggable={false}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-contain cursor-zoom-in"
+            onClick={() => setZoom({ p, idx: imgIdx })}
           />
           <span
-            className="absolute top-2 left-2 text-[10px] font-semibold px-1.5 py-[3px] rounded-full text-white"
+            className="absolute top-2 left-2 text-[10px] font-semibold px-1.5 py-[3px] rounded-full text-white pointer-events-none"
             style={{ background: 'rgba(0,0,0,0.6)' }}
           >
             {tr.clickToView}
           </span>
-        </button>
+          {gallery.length > 1 && (
+            <>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setImgIdx((i) => (i - 1 + gallery.length) % gallery.length)
+                }}
+                className="absolute left-1 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full bg-white/90 inline-flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
+                aria-label="Previous"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setImgIdx((i) => (i + 1) % gallery.length)
+                }}
+                className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full bg-white/90 inline-flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
+                aria-label="Next"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+              <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1">
+                {gallery.map((_, i) => (
+                  <span
+                    key={i}
+                    className="block rounded-full"
+                    style={{
+                      width: 5,
+                      height: 5,
+                      background:
+                        i === imgIdx ? 'var(--color-kalpa-purple)' : 'rgba(255,255,255,0.75)',
+                    }}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
         <div className="p-3 flex flex-1 flex-col gap-2">
           <h3
             className="text-[14px] font-bold leading-snug"
@@ -188,8 +236,20 @@ export function CompareDetailPopup({
 
         <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
           <div className="grid grid-cols-2 gap-3 items-stretch">
-            {column(a)}
-            {column(b)}
+            <CompareColumn
+              p={a}
+              tr={tr}
+              addToCart={addToCart}
+              onClose={onClose}
+              setZoom={setZoom}
+            />
+            <CompareColumn
+              p={b}
+              tr={tr}
+              addToCart={addToCart}
+              onClose={onClose}
+              setZoom={setZoom}
+            />
           </div>
 
           <section>

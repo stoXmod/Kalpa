@@ -1,18 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react'
 import { byId } from '@/data/catalog'
 import { ProductCard } from './ProductCard'
 import { ProductDetailPopup } from './ProductDetailPopup'
+import { useKalpa } from '@/state/kalpa-store'
+import { t } from '@/data/i18n'
 
 export function ProductCarousel({
   ids,
   singleProduct = false,
   onAddToCart,
+  onSendMessage,
 }: {
   ids: string[]
   singleProduct?: boolean
   onAddToCart?: (productName: string) => void
+  onSendMessage?: (msg: string) => void
 }) {
+  const lang = useKalpa((s) => s.language)
+  const tr = t[lang]
   const [openId, setOpenId] = useState<string | null>(null)
   const products = ids.map(byId).filter((p): p is NonNullable<typeof p> => !!p)
   const scrollerRef = useRef<HTMLDivElement | null>(null)
@@ -155,6 +161,33 @@ export function ProductCarousel({
               onAddToCart={onAddToCart}
             />
           ))}
+          {!singleProduct && products.length > 0 && onSendMessage && (
+            <div
+              onClick={() => onSendMessage('Show me more options')}
+              className="shrink-0 flex flex-col items-center justify-center gap-2 bg-white overflow-hidden transition-shadow hover:shadow-[var(--shadow-kalpa-hover)] cursor-pointer"
+              style={{
+                width: 180,
+                border: '1px solid var(--color-kalpa-line)',
+                borderRadius: 8,
+              }}
+            >
+              <div
+                className="w-12 h-12 rounded-full flex items-center justify-center transition-transform hover:scale-110"
+                style={{
+                  background: 'var(--color-kalpa-surface)',
+                  color: 'var(--color-kalpa-purple)',
+                }}
+              >
+                <ArrowRight size={24} />
+              </div>
+              <span
+                className="text-[14px] font-semibold"
+                style={{ color: 'var(--color-kalpa-purple)' }}
+              >
+                {tr.showMore}
+              </span>
+            </div>
+          )}
         </div>
       </div>
       {openId && <ProductDetailPopup product={byId(openId)!} onClose={() => setOpenId(null)} />}
