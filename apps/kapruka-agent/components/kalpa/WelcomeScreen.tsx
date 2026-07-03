@@ -27,6 +27,7 @@ export function WelcomeScreen({ onSend, disabled }: WelcomeScreenProps) {
           src="/kalpa_character.png"
           alt="Kalpa Character"
           fill
+          sizes="(max-width: 768px) 100vw, 320px"
           className="object-cover object-top scale-[1.9] origin-[50%_15%]"
           priority
         />
