@@ -169,8 +169,12 @@ export function CompareDetailPopup({
         aria-label="Compare products"
       >
         <header
-          className="flex items-center justify-between px-4 h-12 border-b sticky top-0 bg-white"
-          style={{ borderColor: 'var(--color-kalpa-line)' }}
+          className="flex items-center justify-between px-4 h-12 border-b sticky top-0"
+          style={{
+            background: 'var(--color-kalpa-purple)',
+            borderColor: 'var(--color-kalpa-purple)',
+            color: 'white',
+          }}
         >
           <span className="text-[14px] font-semibold">Compare</span>
           <button
