@@ -31,10 +31,27 @@ export function ChatInput({
   const value = isControlled ? controlledValue : internalValue
   const disabled = controlledDisabled ?? false
 
+  const delivery = useKalpa((s) => s.delivery)
+
+  let dynamicDeliveryPlaceholder = tr.inputPlaceholderDelivery
+  if (phase === 'delivery') {
+    if (delivery?.city && delivery?.date) {
+      if (!delivery.address) {
+        dynamicDeliveryPlaceholder = tr.inputPlaceholderAddress
+      } else if (
+        delivery.instructions === undefined ||
+        delivery.instructions === null ||
+        delivery.instructions === ''
+      ) {
+        dynamicDeliveryPlaceholder = tr.inputPlaceholderInstructions
+      }
+    }
+  }
+
   const placeholders = {
     browsing: tr.inputPlaceholderBrowsing,
     cart: tr.inputPlaceholderBrowsing,
-    delivery: tr.inputPlaceholderDelivery,
+    delivery: dynamicDeliveryPlaceholder,
     sender: tr.inputPlaceholderSender,
     gift: tr.inputPlaceholderGift,
     confirm: tr.inputPlaceholderConfirm,

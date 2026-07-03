@@ -64,6 +64,8 @@ type Dict = {
   cartAddedMore: string
   cartAddedYes: string
   cartAddedNo: string
+  inputPlaceholderAddress: string
+  inputPlaceholderInstructions: string
 }
 
 export const t: Record<Lang, Dict> = {
@@ -87,6 +89,8 @@ export const t: Record<Lang, Dict> = {
     inputPlaceholderGift: 'Add a gift message (or say skip)…',
     inputPlaceholderConfirm: "Say 'confirm' to place your order…",
     inputPlaceholderOrdered: 'Track your order or continue shopping…',
+    inputPlaceholderAddress: 'Enter your full delivery address…',
+    inputPlaceholderInstructions: 'Any special instructions? (or type none)…',
     welcomeTitle: 'I am Kalpa',
     welcomeSubtitle:
       "Kapruka means \"wishing tree\" in Sinhala. It's a tree that grants what you wish for. That's what I'm here to do.",
@@ -153,6 +157,8 @@ export const t: Record<Lang, Dict> = {
     inputPlaceholderGift: 'තෑගි පණිවිඩයක් එක් කරන්න…',
     inputPlaceholderConfirm: "'confirm' ලෙස පවසන්න…",
     inputPlaceholderOrdered: 'ඔබේ ඇණවුම සොයන්න…',
+    inputPlaceholderAddress: 'ඔබේ සම්පූර්ණ ලිපිනය ඇතුළත් කරන්න…',
+    inputPlaceholderInstructions: 'විශේෂ උපදෙස් තිබේද? (නැත්නම් none)…',
     welcomeTitle: 'මම කල්ප',
     welcomeSubtitle:
       'කප්රුක යනු සිංහලෙන් "කල්ප වෘක්ෂය" යන්නයි. එය ඔබ ප්‍රාර්ථනා කරන දෙය ලබා දෙන වෘක්ෂයකි. මාගේ කාර්යය එයයි.',
@@ -219,6 +225,8 @@ export const t: Record<Lang, Dict> = {
     inputPlaceholderGift: 'பரிசு செய்தியைச் சேர்க்கவும்…',
     inputPlaceholderConfirm: "'confirm' என்று சொல்லுங்கள்…",
     inputPlaceholderOrdered: 'உங்கள் ஆர்டரைக் கண்காணிக்கவும்…',
+    inputPlaceholderAddress: 'உங்கள் முழு முகவரியை உள்ளிடவும்…',
+    inputPlaceholderInstructions: "சிறப்பு அறிவுறுத்தல்கள் உள்ளதா? (அல்லது 'none')…",
     welcomeTitle: 'நான் கல்பா',
     welcomeSubtitle:
       'கப்ருகா என்பது சிங்களத்தில் "விருப்ப மரம்" ஆகும். இது விரும்பியதைத் தரும் மரம். அதைத்தான் நான் செய்கிறேன்.',
