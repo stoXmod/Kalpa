@@ -24,14 +24,17 @@ export function ProductDetailPopup({
   const [zoomOpen, setZoomOpen] = useState(false)
   const [activeTab, setActiveTab] = useState<'details' | 'qa'>('details')
   const [fullDetails, setFullDetails] = useState<Product | null>(null)
+  const [isFetchingDetails, setIsFetchingDetails] = useState(true)
 
   useEffect(() => {
+    setIsFetchingDetails(true)
     fetch(`/api/product/${product.id}`)
       .then((res) => res.json())
       .then((data) => {
         if (!data.error) setFullDetails(data)
       })
       .catch(console.error)
+      .finally(() => setIsFetchingDetails(false))
   }, [product.id])
 
   useEffect(() => {
@@ -199,10 +202,33 @@ export function ProductDetailPopup({
             <div className="py-2">
               {activeTab === 'details' && (
                 <div className="text-[13px] leading-relaxed">
-                  {(fullDetails?.description ||
+                  {isFetchingDetails ? (
+                    <div className="animate-pulse flex flex-col gap-2 mb-4">
+                      <div
+                        className="h-3.5 bg-gray-200 rounded w-full kalpa-bg-muted"
+                        style={{ background: 'var(--color-kalpa-bg-muted, #e5e7eb)' }}
+                      ></div>
+                      <div
+                        className="h-3.5 bg-gray-200 rounded w-5/6 kalpa-bg-muted"
+                        style={{ background: 'var(--color-kalpa-bg-muted, #e5e7eb)' }}
+                      ></div>
+                      <div
+                        className="h-3.5 bg-gray-200 rounded w-4/6 kalpa-bg-muted"
+                        style={{ background: 'var(--color-kalpa-bg-muted, #e5e7eb)' }}
+                      ></div>
+                      <div
+                        className="h-3.5 bg-gray-200 rounded w-full mt-2 kalpa-bg-muted"
+                        style={{ background: 'var(--color-kalpa-bg-muted, #e5e7eb)' }}
+                      ></div>
+                      <div
+                        className="h-3.5 bg-gray-200 rounded w-3/4 kalpa-bg-muted"
+                        style={{ background: 'var(--color-kalpa-bg-muted, #e5e7eb)' }}
+                      ></div>
+                    </div>
+                  ) : fullDetails?.description ||
                     product.description ||
                     fullDetails?.summary ||
-                    product.summary) && (
+                    product.summary ? (
                     <div className="mb-4 kalpa-markdown">
                       {fullDetails?.description || product.description ? (
                         (fullDetails?.description_format || product.description_format) ===
@@ -230,7 +256,7 @@ export function ProductDetailPopup({
                         </p>
                       )}
                     </div>
-                  )}
+                  ) : null}
                   <dl className="grid grid-cols-2 gap-y-1">
                     {product.attributes?.weight && (
                       <>
@@ -266,7 +292,22 @@ export function ProductDetailPopup({
               )}
               {activeTab === 'qa' && (
                 <div className="text-[13px] leading-relaxed">
-                  {fullDetails?.qa || product.qa ? (
+                  {isFetchingDetails ? (
+                    <div className="animate-pulse flex flex-col gap-2">
+                      <div
+                        className="h-3.5 bg-gray-200 rounded w-full kalpa-bg-muted"
+                        style={{ background: 'var(--color-kalpa-bg-muted, #e5e7eb)' }}
+                      ></div>
+                      <div
+                        className="h-3.5 bg-gray-200 rounded w-3/4 kalpa-bg-muted"
+                        style={{ background: 'var(--color-kalpa-bg-muted, #e5e7eb)' }}
+                      ></div>
+                      <div
+                        className="h-3.5 bg-gray-200 rounded w-5/6 kalpa-bg-muted"
+                        style={{ background: 'var(--color-kalpa-bg-muted, #e5e7eb)' }}
+                      ></div>
+                    </div>
+                  ) : fullDetails?.qa || product.qa ? (
                     <div
                       className="kalpa-markdown"
                       style={{ color: 'var(--color-kalpa-ink)' }}
