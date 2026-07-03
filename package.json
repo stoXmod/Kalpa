@@ -13,7 +13,9 @@
     "lint": "turbo run lint",
     "type-check": "turbo run type-check",
     "test": "turbo run test",
-    "prepare": "husky"
+    "prepare": "husky",
+    "prettier": "prettier --write",
+    "eslint": "eslint --fix"
   },
   "repository": {
     "type": "git",
