@@ -67,8 +67,16 @@ export function MessageBubble({
   )
 
   const renderContent = (content: string) => {
-    if (content.includes('BUNDLE_RESULT:')) {
-      const parts = content.split('BUNDLE_RESULT:')
+    // Strip out the leaked Vercel AI SDK tool result instruction if the model echoed it
+    const cleanContent = content
+      .replace(
+        /Use the results below to formulate an answer to the user question unless additional information is needed\.?/gi,
+        '',
+      )
+      .trim()
+
+    if (cleanContent.includes('BUNDLE_RESULT:')) {
+      const parts = cleanContent.split('BUNDLE_RESULT:')
       const textPart = parts[0].trim()
       const jsonPart = parts[1].trim()
 
@@ -93,7 +101,7 @@ export function MessageBubble({
         return <>{textPart && renderMarkdown(textPart)}</>
       }
     }
-    return renderMarkdown(content)
+    return renderMarkdown(cleanContent)
   }
 
   if (isUser) {

@@ -19,9 +19,25 @@ export function ProductDetailPopup({
   const addToCart = useKalpa((s) => s.addToCart)
   const setCartOpen = useKalpa((s) => s.setCartOpen)
   const [variant, setVariant] = useState(product.variants?.[0]?.id ?? '')
-  const gallery = (product.images?.length ?? 0) > 0 ? product.images : [mainImage(product)]
   const [imgIdx, setImgIdx] = useState(0)
   const [zoomOpen, setZoomOpen] = useState(false)
+  const [activeTab, setActiveTab] = useState<'details' | 'qa'>('details')
+  const [fullDetails, setFullDetails] = useState<Product | null>(null)
+  const [isFetchingDetails, setIsFetchingDetails] = useState(true)
+
+  const displayImages = fullDetails?.images?.length ? fullDetails.images : product.images
+  const gallery = (displayImages?.length ?? 0) > 0 ? displayImages : [mainImage(product)]
+
+  useEffect(() => {
+    setIsFetchingDetails(true)
+    fetch(`/api/product/${product.id}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (!data.error) setFullDetails(data)
+      })
+      .catch(console.error)
+      .finally(() => setIsFetchingDetails(false))
+  }, [product.id])
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -54,8 +70,12 @@ export function ProductDetailPopup({
         aria-label={product.name}
       >
         <header
-          className="flex items-center justify-between px-4 h-12 border-b sticky top-0 bg-white"
-          style={{ borderColor: 'var(--color-kalpa-line)' }}
+          className="flex items-center justify-between px-4 h-12 border-b sticky top-0"
+          style={{
+            background: 'var(--color-kalpa-purple)',
+            borderColor: 'var(--color-kalpa-purple)',
+            color: 'white',
+          }}
         >
           <span className="text-[14px] font-semibold truncate pr-2">{product.name}</span>
           <button
@@ -73,7 +93,7 @@ export function ProductDetailPopup({
               src={gallery[imgIdx]}
               alt={product.name}
               draggable={false}
-              className="w-full h-full object-cover cursor-zoom-in"
+              className="w-full h-full object-contain cursor-zoom-in"
               onClick={() => setZoomOpen(true)}
             />
             {gallery.length > 1 && (
@@ -114,11 +134,6 @@ export function ProductDetailPopup({
             <h2 className="text-[18px] font-bold" style={{ color: 'var(--color-kalpa-ink)' }}>
               {product.name}
             </h2>
-            {product.summary && (
-              <p className="text-[13px]" style={{ color: 'var(--color-kalpa-mute)' }}>
-                {product.summary}
-              </p>
-            )}
             <div className="flex items-baseline gap-2">
               <span
                 className="text-[18px] font-bold"
@@ -158,64 +173,156 @@ export function ProductDetailPopup({
               </div>
             )}
 
-            <section>
-              <h3
-                className="text-[13px] font-semibold mb-1.5"
-                style={{ color: 'var(--color-kalpa-mute)' }}
+            <div
+              className="mt-2 border-b flex gap-6"
+              style={{ borderColor: 'var(--color-kalpa-line)' }}
+            >
+              <button
+                onClick={() => setActiveTab('details')}
+                className={`pb-2 text-[14px] font-semibold transition-colors ${activeTab === 'details' ? 'border-b-2' : ''}`}
+                style={{
+                  borderColor:
+                    activeTab === 'details' ? 'var(--color-kalpa-purple)' : 'transparent',
+                  color:
+                    activeTab === 'details' ? 'var(--color-kalpa-ink)' : 'var(--color-kalpa-mute)',
+                }}
               >
-                {tr.details}
-              </h3>
-              <dl className="text-[13px] grid grid-cols-2 gap-y-1">
-                {product.attributes?.weight && (
-                  <>
-                    <dt style={{ color: 'var(--color-kalpa-mute)' }}>Weight</dt>
-                    <dd>{product.attributes.weight}</dd>
-                  </>
-                )}
-                {product.attributes?.vendor && (
-                  <>
-                    <dt style={{ color: 'var(--color-kalpa-mute)' }}>Vendor</dt>
-                    <dd>{product.attributes.vendor}</dd>
-                  </>
-                )}
-                {product.category?.name && (
-                  <>
-                    <dt style={{ color: 'var(--color-kalpa-mute)' }}>{tr.category}</dt>
-                    <dd>{product.category.name}</dd>
-                  </>
-                )}
-                {product.shipping?.ships_from && (
-                  <>
-                    <dt style={{ color: 'var(--color-kalpa-mute)' }}>Ships from</dt>
-                    <dd>
-                      {product.shipping.ships_from}
-                      {product.shipping.ships_internationally
-                        ? ' · International'
-                        : ' · Local only'}
-                    </dd>
-                  </>
-                )}
-              </dl>
-            </section>
+                Details
+              </button>
+              <button
+                onClick={() => setActiveTab('qa')}
+                className={`pb-2 text-[14px] font-semibold transition-colors ${activeTab === 'qa' ? 'border-b-2' : ''}`}
+                style={{
+                  borderColor: activeTab === 'qa' ? 'var(--color-kalpa-purple)' : 'transparent',
+                  color: activeTab === 'qa' ? 'var(--color-kalpa-ink)' : 'var(--color-kalpa-mute)',
+                }}
+              >
+                Q&A
+              </button>
+            </div>
 
-            <section>
-              <h3
-                className="text-[13px] font-semibold mb-1.5"
-                style={{ color: 'var(--color-kalpa-mute)' }}
-              >
-                {tr.description}
-              </h3>
-              {product.description_format === 'html' ? (
-                <div
-                  className="text-[14px] leading-relaxed"
-                  dangerouslySetInnerHTML={{ __html: product.description }}
-                />
-              ) : (
-                <p className="text-[14px] leading-relaxed whitespace-pre-line">
-                  {product.description}
-                </p>
+            <div className="py-2">
+              {activeTab === 'details' && (
+                <div className="text-[13px] leading-relaxed">
+                  {isFetchingDetails ? (
+                    <div className="animate-pulse flex flex-col gap-2 mb-4">
+                      <div
+                        className="h-3.5 bg-gray-200 rounded w-full kalpa-bg-muted"
+                        style={{ background: 'var(--color-kalpa-bg-muted, #e5e7eb)' }}
+                      ></div>
+                      <div
+                        className="h-3.5 bg-gray-200 rounded w-5/6 kalpa-bg-muted"
+                        style={{ background: 'var(--color-kalpa-bg-muted, #e5e7eb)' }}
+                      ></div>
+                      <div
+                        className="h-3.5 bg-gray-200 rounded w-4/6 kalpa-bg-muted"
+                        style={{ background: 'var(--color-kalpa-bg-muted, #e5e7eb)' }}
+                      ></div>
+                      <div
+                        className="h-3.5 bg-gray-200 rounded w-full mt-2 kalpa-bg-muted"
+                        style={{ background: 'var(--color-kalpa-bg-muted, #e5e7eb)' }}
+                      ></div>
+                      <div
+                        className="h-3.5 bg-gray-200 rounded w-3/4 kalpa-bg-muted"
+                        style={{ background: 'var(--color-kalpa-bg-muted, #e5e7eb)' }}
+                      ></div>
+                    </div>
+                  ) : fullDetails?.description ||
+                    product.description ||
+                    fullDetails?.summary ||
+                    product.summary ? (
+                    <div className="mb-4 kalpa-markdown">
+                      {fullDetails?.description || product.description ? (
+                        (fullDetails?.description_format || product.description_format) ===
+                        'html' ? (
+                          <div
+                            style={{ color: 'var(--color-kalpa-ink)' }}
+                            dangerouslySetInnerHTML={{
+                              __html: (fullDetails?.description || product.description)!,
+                            }}
+                          />
+                        ) : (
+                          <p
+                            className="whitespace-pre-line"
+                            style={{ color: 'var(--color-kalpa-ink)' }}
+                          >
+                            {fullDetails?.description || product.description}
+                          </p>
+                        )
+                      ) : (
+                        <p
+                          className="whitespace-pre-line"
+                          style={{ color: 'var(--color-kalpa-ink)' }}
+                        >
+                          {fullDetails?.summary || product.summary}
+                        </p>
+                      )}
+                    </div>
+                  ) : null}
+                  <dl className="grid grid-cols-2 gap-y-1">
+                    {product.attributes?.weight && (
+                      <>
+                        <dt style={{ color: 'var(--color-kalpa-mute)' }}>Weight</dt>
+                        <dd>{product.attributes.weight}</dd>
+                      </>
+                    )}
+                    {product.attributes?.vendor && (
+                      <>
+                        <dt style={{ color: 'var(--color-kalpa-mute)' }}>Vendor</dt>
+                        <dd>{product.attributes.vendor}</dd>
+                      </>
+                    )}
+                    {product.category?.name && (
+                      <>
+                        <dt style={{ color: 'var(--color-kalpa-mute)' }}>{tr.category}</dt>
+                        <dd>{product.category.name}</dd>
+                      </>
+                    )}
+                    {product.shipping?.ships_from && (
+                      <>
+                        <dt style={{ color: 'var(--color-kalpa-mute)' }}>Ships from</dt>
+                        <dd>
+                          {product.shipping.ships_from}
+                          {product.shipping.ships_internationally
+                            ? ' · International'
+                            : ' · Local only'}
+                        </dd>
+                      </>
+                    )}
+                  </dl>
+                </div>
               )}
-            </section>
+              {activeTab === 'qa' && (
+                <div className="text-[13px] leading-relaxed">
+                  {isFetchingDetails ? (
+                    <div className="animate-pulse flex flex-col gap-2">
+                      <div
+                        className="h-3.5 bg-gray-200 rounded w-full kalpa-bg-muted"
+                        style={{ background: 'var(--color-kalpa-bg-muted, #e5e7eb)' }}
+                      ></div>
+                      <div
+                        className="h-3.5 bg-gray-200 rounded w-3/4 kalpa-bg-muted"
+                        style={{ background: 'var(--color-kalpa-bg-muted, #e5e7eb)' }}
+                      ></div>
+                      <div
+                        className="h-3.5 bg-gray-200 rounded w-5/6 kalpa-bg-muted"
+                        style={{ background: 'var(--color-kalpa-bg-muted, #e5e7eb)' }}
+                      ></div>
+                    </div>
+                  ) : fullDetails?.qa || product.qa ? (
+                    <div
+                      className="kalpa-markdown"
+                      style={{ color: 'var(--color-kalpa-ink)' }}
+                      dangerouslySetInnerHTML={{ __html: (fullDetails?.qa || product.qa)! }}
+                    />
+                  ) : (
+                    <p style={{ color: 'var(--color-kalpa-mute)' }}>
+                      No Q&A available for this product.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
 
             {(product.variants?.length ?? 0) > 0 && (
               <section>

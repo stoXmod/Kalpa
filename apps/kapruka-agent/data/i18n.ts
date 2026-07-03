@@ -60,6 +60,13 @@ type Dict = {
   compareSideBySide: string
   pickClosestArea: string
   category: string
+  cartAddedTitle: string
+  cartAddedMore: string
+  cartAddedYes: string
+  cartAddedNo: string
+  inputPlaceholderAddress: string
+  inputPlaceholderInstructions: string
+  inputPlaceholderWrite: string
 }
 
 export const t: Record<Lang, Dict> = {
@@ -83,9 +90,12 @@ export const t: Record<Lang, Dict> = {
     inputPlaceholderGift: 'Add a gift message (or say skip)…',
     inputPlaceholderConfirm: "Say 'confirm' to place your order…",
     inputPlaceholderOrdered: 'Track your order or continue shopping…',
-    welcomeTitle: "Hi, I'm Kalpa",
+    inputPlaceholderAddress: 'Enter your full delivery address…',
+    inputPlaceholderInstructions: 'Any special instructions? (or type none)…',
+    inputPlaceholderWrite: 'Write a message…',
+    welcomeTitle: 'I am Kalpa',
     welcomeSubtitle:
-      'Kapruka means "wishing tree" in Sinhala — a tree that grants what you wish for. That\'s what I\'m here to do.',
+      "Kapruka means \"wishing tree\" in Sinhala. It's a tree that grants what you wish for. That's what I'm here to do.",
     chip1: 'Find a birthday cake for my dad in Kandy 🎂',
     chip2: 'I have LKR 3000 for a gift — what do you suggest?',
     chip3: 'I need flowers delivered tomorrow',
@@ -95,7 +105,7 @@ export const t: Record<Lang, Dict> = {
     hintSender: 'Just need your name and phone to place the order',
     hintGift: 'Want to add a gift message?',
     hintConfirm: "Review the summary above and say 'confirm' to order",
-    restoreMsg: 'Welcome back — your session has been restored',
+    restoreMsg: 'Welcome back, your session has been restored',
     startFresh: 'Start fresh instead',
     icingPrompt: 'What would you like written on',
     icingAdd: 'Add message',
@@ -122,8 +132,12 @@ export const t: Record<Lang, Dict> = {
     clickToView: 'Click to view',
     viewDetails: 'View details',
     compareSideBySide: 'Compare side by side →',
-    pickClosestArea: 'Pick the closest area:',
+    pickClosestArea: 'Pick closest area',
     category: 'Category',
+    cartAddedTitle: 'added to your cart!',
+    cartAddedMore: 'Would you like to add anything else?',
+    cartAddedYes: 'Yes, show me more',
+    cartAddedNo: 'No, checkout →',
   },
   si: {
     phaseBrowsing: 'බ්‍රවුස්',
@@ -145,9 +159,12 @@ export const t: Record<Lang, Dict> = {
     inputPlaceholderGift: 'තෑගි පණිවිඩයක් එක් කරන්න…',
     inputPlaceholderConfirm: "'confirm' ලෙස පවසන්න…",
     inputPlaceholderOrdered: 'ඔබේ ඇණවුම සොයන්න…',
-    welcomeTitle: 'ආයුබෝවන්, මම කල්ප',
+    inputPlaceholderAddress: 'ඔබේ සම්පූර්ණ ලිපිනය ඇතුළත් කරන්න…',
+    inputPlaceholderInstructions: 'විශේෂ උපදෙස් තිබේද? (නැත්නම් none)…',
+    inputPlaceholderWrite: 'පණිවිඩයක් ලියන්න…',
+    welcomeTitle: 'මම කල්ප',
     welcomeSubtitle:
-      'කප්රුක යනු සිංහලෙන් "කල්ප වෘක්ෂය" — ඔබ ප්‍රාර්ථනා කරන දෙය ලබා දෙන වෘක්ෂයකි. මාගේ කාර්යය එයයි.',
+      'කප්රුක යනු සිංහලෙන් "කල්ප වෘක්ෂය" යන්නයි. එය ඔබ ප්‍රාර්ථනා කරන දෙය ලබා දෙන වෘක්ෂයකි. මාගේ කාර්යය එයයි.',
     chip1: 'මහනුවරට මගේ තාත්තාට උපන්දින කේක් එකක් සොයන්න 🎂',
     chip2: 'මට LKR 3000 ඇත — තෑග්ගක් යෝජනා කරන්න',
     chip3: 'හෙට මල් අවශ්‍යයි',
@@ -157,7 +174,7 @@ export const t: Record<Lang, Dict> = {
     hintSender: 'ඇණවුම සඳහා නම සහ දුරකථන අංකය අවශ්‍යයි',
     hintGift: 'තෑගි පණිවිඩයක් එක් කරන්නද?',
     hintConfirm: "'confirm' කියන්න",
-    restoreMsg: 'නැවත සාදරයෙන් පිළිගනිමු — ඔබේ සැසිය ප්‍රතිස්ථාපනය විය',
+    restoreMsg: 'නැවත සාදරයෙන් පිළිගනිමු, ඔබේ සැසිය ප්‍රතිස්ථාපනය විය',
     startFresh: 'අලුතින් අරඹන්න',
     icingPrompt: 'කේක් එක මත ලියන්නේ කුමක්ද',
     icingAdd: 'පණිවිඩය එක් කරන්න',
@@ -184,8 +201,12 @@ export const t: Record<Lang, Dict> = {
     clickToView: 'ක්ලික් කර බලන්න',
     viewDetails: 'විස්තර බලන්න',
     compareSideBySide: 'සංසන්දනය කරන්න →',
-    pickClosestArea: 'ළඟම ප්‍රදේශය තෝරන්න:',
+    pickClosestArea: 'ළඟම ප්‍රදේශය තෝරන්න',
     category: 'වර්ගය',
+    cartAddedTitle: 'කාට්ටුවට එක් කළා!',
+    cartAddedMore: 'ඔබට තවත් යමක් එක් කිරීමට අවශ්‍යද?',
+    cartAddedYes: 'ඔව්, තව පෙන්වන්න',
+    cartAddedNo: 'නැහැ, ගෙවන්න →',
   },
   ta: {
     phaseBrowsing: 'உலாவல்',
@@ -207,9 +228,12 @@ export const t: Record<Lang, Dict> = {
     inputPlaceholderGift: 'பரிசு செய்தியைச் சேர்க்கவும்…',
     inputPlaceholderConfirm: "'confirm' என்று சொல்லுங்கள்…",
     inputPlaceholderOrdered: 'உங்கள் ஆர்டரைக் கண்காணிக்கவும்…',
-    welcomeTitle: 'வணக்கம், நான் கவி',
+    inputPlaceholderAddress: 'உங்கள் முழு முகவரியை உள்ளிடவும்…',
+    inputPlaceholderInstructions: "சிறப்பு அறிவுறுத்தல்கள் உள்ளதா? (அல்லது 'none')…",
+    inputPlaceholderWrite: 'செய்தியை எழுதுங்கள்…',
+    welcomeTitle: 'நான் கல்பா',
     welcomeSubtitle:
-      'கப்ருகா என்பது சிங்களத்தில் "விருப்ப மரம்" — விரும்பியதைத் தரும் மரம். அதைத்தான் நான் செய்கிறேன்.',
+      'கப்ருகா என்பது சிங்களத்தில் "விருப்ப மரம்" ஆகும். இது விரும்பியதைத் தரும் மரம். அதைத்தான் நான் செய்கிறேன்.',
     chip1: 'காண்டியில் எனது அப்பாவுக்கு பிறந்தநாள் கேக் 🎂',
     chip2: 'எனக்கு LKR 3000 உள்ளது — பரிசு பரிந்துரையுங்கள்',
     chip3: 'நாளை மலர்கள் தேவை',
@@ -219,7 +243,7 @@ export const t: Record<Lang, Dict> = {
     hintSender: 'ஆர்டர் வைக்க பெயரும் எண்ணும் தேவை',
     hintGift: 'பரிசு செய்தியைச் சேர்க்க விரும்புகிறீர்களா?',
     hintConfirm: "'confirm' என்று சொல்லுங்கள்",
-    restoreMsg: 'மீண்டும் வரவேற்கிறோம் — அமர்வு மீட்டெடுக்கப்பட்டது',
+    restoreMsg: 'மீண்டும் வரவேற்கிறோம், அமர்வு மீட்டெடுக்கப்பட்டது',
     startFresh: 'புதிதாகத் தொடங்கு',
     icingPrompt: 'கேக்கில் என்ன எழுத வேண்டும்',
     icingAdd: 'செய்தியைச் சேர்',
@@ -246,7 +270,11 @@ export const t: Record<Lang, Dict> = {
     clickToView: 'பார்க்க கிளிக் செய்யவும்',
     viewDetails: 'விவரங்களை காண்க',
     compareSideBySide: 'ஒப்பிட்டுப் பார்க்க →',
-    pickClosestArea: 'அருகிலுள்ள பகுதியைத் தேர்ந்தெடுக்கவும்:',
+    pickClosestArea: 'அருகிலுள்ள பகுதியைத் தேர்ந்தெடுக்கவும்',
     category: 'வகை',
+    cartAddedTitle: 'உங்கள் கார்ட்டில் சேர்க்கப்பட்டது!',
+    cartAddedMore: 'வேறேதேனும் சேர்க்க விரும்புகிறீர்களா?',
+    cartAddedYes: 'ஆம், மேலும் காட்டு',
+    cartAddedNo: 'இல்லை, வெளியேறு →',
   },
 }

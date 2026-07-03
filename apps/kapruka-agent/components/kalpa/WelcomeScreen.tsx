@@ -1,6 +1,7 @@
 import { useKalpa } from '@/state/kalpa-store'
 import { t } from '@/data/i18n'
 import { ChatInput } from './ChatInput'
+import Image from 'next/image'
 
 interface WelcomeScreenProps {
   onSend?: (text: string) => void
@@ -18,10 +19,21 @@ export function WelcomeScreen({ onSend, disabled }: WelcomeScreenProps) {
 
   return (
     <div className="flex flex-col items-center justify-center gap-4 px-5 py-10 text-center max-w-2xl mx-auto">
-      <div className="text-5xl" aria-hidden>
-        🌳
+      <div
+        className="relative w-[320px] h-[260px] shrink-0 overflow-hidden -mb-4 -mt-6 kalpa-slide-up-large"
+        aria-hidden
+      >
+        <Image
+          src="/kalpa_character.png"
+          alt="Kalpa Character"
+          fill
+          sizes="(max-width: 768px) 100vw, 320px"
+          className="object-cover object-top scale-[1.9] origin-[50%_15%]"
+          priority
+          draggable={false}
+        />
       </div>
-      <h1 className="text-[22px] font-bold" style={{ color: 'var(--color-kalpa-ink)' }}>
+      <h1 className="text-[22px] font-bold mt-2" style={{ color: 'var(--color-kalpa-ink)' }}>
         {tr.welcomeTitle}
       </h1>
       <p
@@ -31,25 +43,25 @@ export function WelcomeScreen({ onSend, disabled }: WelcomeScreenProps) {
         {tr.welcomeSubtitle}
       </p>
 
-      <div className="flex flex-wrap justify-center gap-2 mt-4 w-full max-w-[480px]">
+      <div className="flex flex-wrap justify-center gap-1.5 mt-4 w-full max-w-[480px]">
         {chips.map((chip) => (
           <button
             key={chip}
             onClick={() => handleSend(chip)}
-            className="min-h-11 w-full sm:w-auto rounded-full px-5 py-2.5 text-[13px] font-medium transition-all active:scale-[0.97]"
+            className="flex items-center justify-center text-center min-h-[40px] w-auto rounded-full px-4 py-1.5 text-[12.5px] leading-snug font-medium transition-all active:scale-[0.97]"
             style={{
-              background: '#FFFFFF',
-              color: '#402970',
-              border: '1.5px solid #402970',
+              background: 'var(--color-kalpa-purple)',
+              color: '#FFFFFF',
+              border: '1.5px solid var(--color-kalpa-purple)',
               fontWeight: 500,
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.background = '#f0ebff'
-              e.currentTarget.style.borderColor = '#2E1D52'
+              e.currentTarget.style.background = 'var(--color-kalpa-purple-dark)'
+              e.currentTarget.style.borderColor = 'var(--color-kalpa-purple-dark)'
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.background = '#FFFFFF'
-              e.currentTarget.style.borderColor = '#402970'
+              e.currentTarget.style.background = 'var(--color-kalpa-purple)'
+              e.currentTarget.style.borderColor = 'var(--color-kalpa-purple)'
             }}
           >
             {chip}

@@ -7,25 +7,30 @@ interface CartAddedBubbleProps {
   onSendMessage?: (text: string) => void
 }
 
+import { useKalpa } from '@/state/kalpa-store'
+import { t } from '@/data/i18n'
+
 export function CartAddedBubble({ productName, onSendMessage }: CartAddedBubbleProps) {
   const [answered, setAnswered] = useState(false)
+  const lang = useKalpa((s) => s.language)
+  const tr = t[lang]
 
   const handleYes = () => {
     setAnswered(true)
-    onSendMessage?.("Yes, I'm looking for something else to add.")
+    onSendMessage?.(tr.cartAddedYes)
   }
 
   const handleNo = () => {
     setAnswered(true)
-    onSendMessage?.("No thanks, let's go to checkout.")
+    onSendMessage?.(tr.cartAddedNo)
   }
 
   return (
     <div className="flex flex-col gap-2.5">
       <p className="text-[14px] leading-relaxed" style={{ color: 'var(--color-kalpa-ink)' }}>
-        ✅ <strong>{productName}</strong> added to your cart! 🎁
+        ✅ <strong>{productName}</strong> {tr.cartAddedTitle} 🎁
         <br />
-        Would you like to add anything else?
+        {tr.cartAddedMore}
       </p>
 
       {!answered && (
@@ -38,7 +43,7 @@ export function CartAddedBubble({ productName, onSendMessage }: CartAddedBubbleP
               color: '#fff',
             }}
           >
-            Yes, show me more
+            {tr.cartAddedYes}
           </button>
           <button
             onClick={handleNo}
@@ -49,7 +54,7 @@ export function CartAddedBubble({ productName, onSendMessage }: CartAddedBubbleP
               background: 'transparent',
             }}
           >
-            No, checkout →
+            {tr.cartAddedNo}
           </button>
         </div>
       )}

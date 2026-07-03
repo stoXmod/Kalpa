@@ -17,6 +17,7 @@ export type Product = {
   name: string
   description: string
   description_format: 'plain' | 'html'
+  qa?: string
   summary: string
   price: Money
   compare_at_price: Money | null

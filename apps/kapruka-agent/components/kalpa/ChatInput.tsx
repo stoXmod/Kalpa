@@ -31,15 +31,7 @@ export function ChatInput({
   const value = isControlled ? controlledValue : internalValue
   const disabled = controlledDisabled ?? false
 
-  const placeholders = {
-    browsing: tr.inputPlaceholderBrowsing,
-    cart: tr.inputPlaceholderBrowsing,
-    delivery: tr.inputPlaceholderDelivery,
-    sender: tr.inputPlaceholderSender,
-    gift: tr.inputPlaceholderGift,
-    confirm: tr.inputPlaceholderConfirm,
-    ordered: tr.inputPlaceholderOrdered,
-  } as const
+  const placeholder = inline ? tr.inputPlaceholderBrowsing : tr.inputPlaceholderWrite
 
   useEffect(() => {
     inputRef.current?.focus()
@@ -111,7 +103,7 @@ export function ChatInput({
             value={value}
             onChange={handleChange}
             onKeyDown={onKey}
-            placeholder={placeholders[phase]}
+            placeholder={placeholder}
             rows={1}
             disabled={disabled}
             className="flex-1 resize-none bg-transparent border-0 outline-none focus:ring-0 placeholder:text-[var(--color-kalpa-mute)]"

@@ -35,6 +35,7 @@ export const ProductSchema = z.object({
   name: z.string(),
   description: z.string(),
   description_format: z.string().default('plain'),
+  qa: z.string().optional(),
   summary: z.string(),
   price: MoneySchema,
   compare_at_price: MoneySchema.nullable(),
