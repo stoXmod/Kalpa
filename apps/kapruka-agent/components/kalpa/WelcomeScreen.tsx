@@ -38,18 +38,18 @@ export function WelcomeScreen({ onSend, disabled }: WelcomeScreenProps) {
             onClick={() => handleSend(chip)}
             className="min-h-11 w-full sm:w-auto rounded-full px-5 py-2.5 text-[13px] font-medium transition-all active:scale-[0.97]"
             style={{
-              background: '#FFFFFF',
-              color: '#402970',
-              border: '1.5px solid #402970',
+              background: 'var(--color-kalpa-purple)',
+              color: '#FFFFFF',
+              border: '1.5px solid var(--color-kalpa-purple)',
               fontWeight: 500,
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.background = '#f0ebff'
-              e.currentTarget.style.borderColor = '#2E1D52'
+              e.currentTarget.style.background = 'var(--color-kalpa-purple-dark)'
+              e.currentTarget.style.borderColor = 'var(--color-kalpa-purple-dark)'
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.background = '#FFFFFF'
-              e.currentTarget.style.borderColor = '#402970'
+              e.currentTarget.style.background = 'var(--color-kalpa-purple)'
+              e.currentTarget.style.borderColor = 'var(--color-kalpa-purple)'
             }}
           >
             {chip}

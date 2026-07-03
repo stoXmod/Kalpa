@@ -12,6 +12,7 @@ import { RestoreBanner } from '@/components/kalpa/RestoreBanner'
 import { ErrorBoundary } from '@/components/kalpa/ErrorBoundary'
 import { useKalpa } from '@/state/kalpa-store'
 import { WelcomeScreen } from '@/components/kalpa/WelcomeScreen'
+import { AppFooter } from '@/components/kalpa/AppFooter'
 import { buildOrderPayload } from '@/lib/session-utils'
 import { sanitizeSessionForApi, sanitizeMessagesForApi } from '@kapruka/security'
 import { byId } from '@/data/catalog'
@@ -288,6 +289,7 @@ export default function KalpaApp() {
           disabled={isLoading}
         />
       )}
+      {isWelcome && <AppFooter />}
       <FloatingCartPill />
       <CartDrawer />
     </div>
