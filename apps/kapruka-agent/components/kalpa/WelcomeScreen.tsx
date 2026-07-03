@@ -31,7 +31,7 @@ export function WelcomeScreen({ onSend, disabled }: WelcomeScreenProps) {
           priority
         />
       </div>
-      <h1 className="text-[22px] font-bold" style={{ color: 'var(--color-kalpa-ink)' }}>
+      <h1 className="text-[22px] font-bold mt-2" style={{ color: 'var(--color-kalpa-ink)' }}>
         {tr.welcomeTitle}
       </h1>
       <p

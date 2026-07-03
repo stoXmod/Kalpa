@@ -83,7 +83,7 @@ export const t: Record<Lang, Dict> = {
     inputPlaceholderGift: 'Add a gift message (or say skip)…',
     inputPlaceholderConfirm: "Say 'confirm' to place your order…",
     inputPlaceholderOrdered: 'Track your order or continue shopping…',
-    welcomeTitle: "Hi, I'm Kalpa",
+    welcomeTitle: 'I am Kalpa',
     welcomeSubtitle:
       'Kapruka means "wishing tree" in Sinhala — a tree that grants what you wish for. That\'s what I\'m here to do.',
     chip1: 'Find a birthday cake for my dad in Kandy 🎂',
@@ -145,7 +145,7 @@ export const t: Record<Lang, Dict> = {
     inputPlaceholderGift: 'තෑගි පණිවිඩයක් එක් කරන්න…',
     inputPlaceholderConfirm: "'confirm' ලෙස පවසන්න…",
     inputPlaceholderOrdered: 'ඔබේ ඇණවුම සොයන්න…',
-    welcomeTitle: 'ආයුබෝවන්, මම කල්ප',
+    welcomeTitle: 'මම කල්ප',
     welcomeSubtitle:
       'කප්රුක යනු සිංහලෙන් "කල්ප වෘක්ෂය" — ඔබ ප්‍රාර්ථනා කරන දෙය ලබා දෙන වෘක්ෂයකි. මාගේ කාර්යය එයයි.',
     chip1: 'මහනුවරට මගේ තාත්තාට උපන්දින කේක් එකක් සොයන්න 🎂',
@@ -207,7 +207,7 @@ export const t: Record<Lang, Dict> = {
     inputPlaceholderGift: 'பரிசு செய்தியைச் சேர்க்கவும்…',
     inputPlaceholderConfirm: "'confirm' என்று சொல்லுங்கள்…",
     inputPlaceholderOrdered: 'உங்கள் ஆர்டரைக் கண்காணிக்கவும்…',
-    welcomeTitle: 'வணக்கம், நான் கவி',
+    welcomeTitle: 'நான் கல்பா',
     welcomeSubtitle:
       'கப்ருகா என்பது சிங்களத்தில் "விருப்ப மரம்" — விரும்பியதைத் தரும் மரம். அதைத்தான் நான் செய்கிறேன்.',
     chip1: 'காண்டியில் எனது அப்பாவுக்கு பிறந்தநாள் கேக் 🎂',
