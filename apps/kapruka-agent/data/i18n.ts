@@ -59,7 +59,6 @@ type Dict = {
   viewDetails: string
   compareSideBySide: string
   pickClosestArea: string
-  pickClosestArea: string
   category: string
   cartAddedTitle: string
   cartAddedMore: string
