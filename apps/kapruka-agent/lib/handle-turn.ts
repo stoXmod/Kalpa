@@ -57,13 +57,14 @@ import { normalizeInput, routeTurn, computeCostUsd, extractTokenUsage } from '@k
 import { getModelForTierAndLanguage } from './config.server'
 import type { getModelRegistry } from './config.server'
 import { emitTurnTelemetry } from './telemetry'
+import type { SanitizableMessage } from '@kapruka/security'
 // import { retrieveProducts } from './retrieve' // disabled — see Stage 2 comment above
 
 export interface HandleTurnParams {
   session: ShoppingSession
-  messages: any[]
+  messages: SanitizableMessage[]
   lastUserText: string
-  standardMessages: any[] // defensive-mapped messages for convertToModelMessages
+  standardMessages: SanitizableMessage[] // defensive-mapped messages for convertToModelMessages
   requestId: string
   turnStartMs: number
   registry: ReturnType<typeof getModelRegistry>
@@ -95,7 +96,7 @@ export async function handleTurn({
   )
 
   // ── Stage 1: Route turn ───────────────────────────────────────────────────
-  const historyLength = messages.filter((m: any) => m.role === 'user').length
+  const historyLength = messages.filter((m: SanitizableMessage) => m.role === 'user').length
   let routing = routeTurn(normalizedInput, historyLength)
   console.log(`[kalpa][${requestId}] ── Stage 1 ──────────────────────────────`)
   console.log(`[kalpa][${requestId}] history:    ${historyLength} user turns`)
@@ -132,13 +133,16 @@ export async function handleTurn({
     const simpleConfig = getModelForTierAndLanguage(registry, 'SIMPLE', effectiveLanguage)
     console.log(`[kalpa][${requestId}] ── OFF-TOPIC deflection ──────────────────`)
     console.log(`[kalpa][${requestId}] model:      ${simpleConfig.modelId}`)
+    const modelMessages = await convertToModelMessages(
+      standardMessages as unknown as import('ai').UIMessage[],
+    )
     const deflectionResult = streamText({
       model: openrouter(simpleConfig.modelId),
       system: `You are Kalpa, an AI shopping guide for Kapruka.com.
 The user has asked something off-topic.
 Please politely deflect them back to shopping for cakes, flowers and gifts.
 Suggested message: ${getDeflectionMessage()}`,
-      messages: await convertToModelMessages(standardMessages),
+      messages: modelMessages,
       maxOutputTokens: simpleConfig.maxOutputTokens,
       maxRetries: 1,
       onFinish: async ({ totalUsage }) => {
@@ -181,7 +185,9 @@ Suggested message: ${getDeflectionMessage()}`,
     const simpleResult = streamText({
       model: openrouter(simpleConfig.modelId),
       system: `${stablePrompt}\n\n${volatileSuffix}`,
-      messages: await convertToModelMessages(standardMessages),
+      messages: await convertToModelMessages(
+        standardMessages as unknown as import('ai').UIMessage[],
+      ),
       maxOutputTokens: simpleConfig.maxOutputTokens,
       stopWhen: stepCountIs(1),
       maxRetries: 1,
@@ -290,13 +296,13 @@ Suggested message: ${getDeflectionMessage()}`,
   const result = streamText({
     model: openrouter(modelConfig.modelId),
     system: systemPrompt,
-    messages: await convertToModelMessages(standardMessages),
-    tools,
+    messages: await convertToModelMessages(standardMessages as unknown as import('ai').UIMessage[]),
+    tools: tools as import('ai').ToolSet,
     stopWhen: stepCountIs(stepBudget),
     maxOutputTokens: modelConfig.maxOutputTokens,
     maxRetries: 3,
     onStepFinish: ({ toolCalls, toolResults, text, usage: stepUsage, finishReason }) => {
-      const toolNames = toolCalls?.map((tc: any) => tc.toolName).join(', ') || 'none'
+      const toolNames = toolCalls?.map((tc) => tc.toolName).join(', ') || 'none'
       console.log(`[kalpa][${requestId}] ── step ─────────────────────────────────`)
       console.log(`[kalpa][${requestId}] finishReason: ${finishReason}`)
       console.log(`[kalpa][${requestId}] text:         ${text?.length ?? 0} chars`)
@@ -304,13 +310,13 @@ Suggested message: ${getDeflectionMessage()}`,
       if (toolCalls?.length) {
         for (const tc of toolCalls) {
           console.log(
-            `[kalpa][${requestId}]   call:     ${tc.toolName}(${JSON.stringify((tc as any).input ?? {}).slice(0, 200)})`,
+            `[kalpa][${requestId}]   call:     ${tc.toolName}(${JSON.stringify(('args' in tc ? tc.args : {}) ?? {}).slice(0, 200)})`,
           )
         }
       }
       if (toolResults?.length) {
         for (const tr of toolResults) {
-          const outputStr = JSON.stringify((tr as any).output ?? tr).slice(0, 300)
+          const outputStr = JSON.stringify(('result' in tr ? tr.result : tr) ?? tr).slice(0, 300)
           console.log(`[kalpa][${requestId}]   result:   ${tr.toolName} → ${outputStr}`)
         }
       }

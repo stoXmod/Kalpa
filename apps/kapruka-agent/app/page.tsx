@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useChat } from '@ai-sdk/react'
-import { DefaultChatTransport } from 'ai'
+import { DefaultChatTransport, type UIMessage as Message } from 'ai'
 import { AgentHeader } from '@/components/kalpa/AgentHeader'
 import { ChatThread } from '@/components/kalpa/ChatThread'
 import { ChatInput } from '@/components/kalpa/ChatInput'
@@ -30,27 +30,25 @@ function buildCurrentSession() {
     phase: s.phase,
     cart: s.cart.map((c) => {
       const cached = byId(c.productId)
-      const product =
-        (c as any).product ||
-        (cached
-          ? {
-              id: cached.id,
-              name: cached.name,
-              price: cached.price,
-              in_stock: cached.in_stock,
-              stock_level: cached.stock_level,
-              summary: cached.summary || '',
-              category: cached.category || { id: '', name: '', slug: '' },
-            }
-          : {
-              id: c.productId,
-              name: 'Product',
-              price: { amount: 0, currency: 'LKR' },
-              in_stock: true,
-              stock_level: 'medium' as const,
-              summary: '',
-              category: { id: '', name: '', slug: '' },
-            })
+      const product = cached
+        ? {
+            id: cached.id,
+            name: cached.name,
+            price: cached.price,
+            in_stock: cached.in_stock,
+            stock_level: cached.stock_level,
+            summary: cached.summary || '',
+            category: cached.category || { id: '', name: '', slug: '' },
+          }
+        : {
+            id: c.productId,
+            name: 'Product',
+            price: { amount: 0, currency: 'LKR' },
+            in_stock: true,
+            stock_level: 'medium' as const,
+            summary: '',
+            category: { id: '', name: '', slug: '' },
+          }
       return {
         product,
         quantity: c.qty,
@@ -166,16 +164,17 @@ export default function KalpaApp() {
       } else if (raw.includes('timeout')) {
         friendly = 'That took too long — please try again! 😊'
       }
-      setMessages((prev: any[]) => [
+      setMessages((prev: Message[]) => [
         ...prev,
         {
           id: `err-${Date.now()}`,
           role: 'assistant',
+          content: '',
           parts: [{ type: 'text', text: friendly }],
         },
       ])
     },
-  } as any)
+  })
 
   // Load messages from localStorage on mount
   useEffect(() => {
@@ -207,7 +206,7 @@ export default function KalpaApp() {
   useEffect(() => {
     if (phase === 'confirm') {
       try {
-        buildOrderPayload(session as any)
+        buildOrderPayload(session as import('@kapruka/types').ShoppingSession)
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Unknown error'
         console.warn('[Checkout Gate] Pre-flight failed:', message)
@@ -286,11 +285,12 @@ export default function KalpaApp() {
         // This does NOT go to the LLM — the user's button tap sends the
         // follow-up message instead. The __CART_ADDED__: prefix is stripped
         // server-side before messages reach the model.
-        setMessages((prev: any[]) => [
+        setMessages((prev: Message[]) => [
           ...prev,
           {
             id: `cart-added-${Date.now()}`,
             role: 'assistant',
+            content: '',
             parts: [{ type: 'text', text: `__CART_ADDED__:${productName}` }],
           },
         ])
@@ -315,7 +315,7 @@ export default function KalpaApp() {
             <WelcomeScreen onSend={onSend} disabled={isLoading} />
           </div>
         ) : (
-          <ChatThread aiMessages={messages as any} isThinking={isLoading} onSendMessage={onSend} />
+          <ChatThread aiMessages={messages} isThinking={isLoading} onSendMessage={onSend} />
         )}
       </ErrorBoundary>
       {!isWelcome && (

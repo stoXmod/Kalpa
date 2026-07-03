@@ -14,19 +14,24 @@ export const cartTotal = (cart: CartItem[]): number =>
 
 // ── Strip image_url before sending session to server ─────────────────────────
 // Keeps server-bound payload lean; image_url only needed in UI layer.
-export const stripImagesFromSession = (session: any): any => {
+export const stripImagesFromSession = (
+  session: ShoppingSession | undefined | null,
+): ShoppingSession | undefined | null => {
   if (!session) return session
   return {
     ...session,
-    last_search_results: (session.last_search_results || []).map((p: any) => ({
-      ...p,
-      image_url: null,
-    })),
-    cart: (session.cart || []).map((item: any) => ({
+    last_search_results: (session.last_search_results || []).map(
+      (p: KaprukaSearchResult) =>
+        ({
+          ...p,
+          image_url: null,
+        }) as KaprukaSearchResult,
+    ),
+    cart: (session.cart || []).map((item: CartItem) => ({
       ...item,
       product: {
         ...item.product,
-        image_url: null,
+        images: [],
       },
     })),
   }
