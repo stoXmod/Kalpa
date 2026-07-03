@@ -30,6 +30,7 @@ export function WelcomeScreen({ onSend, disabled }: WelcomeScreenProps) {
           sizes="(max-width: 768px) 100vw, 320px"
           className="object-cover object-top scale-[1.9] origin-[50%_15%]"
           priority
+          draggable={false}
         />
       </div>
       <h1 className="text-[22px] font-bold mt-2" style={{ color: 'var(--color-kalpa-ink)' }}>
