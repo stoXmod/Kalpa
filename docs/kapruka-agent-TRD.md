@@ -110,10 +110,10 @@ const sinhalaFont = Noto_Sans_Sinhala({
 })
 
 export const metadata: Metadata = {
-  title: 'Kavi — Your Kapruka Shopping Guide',
-  description: 'Shop Sri Lanka\'s largest e-commerce store with Kavi, your AI shopping guide. Find gifts, cakes, flowers and more — delivered anywhere in Sri Lanka.',
+  title: 'Kalpa — Your Kapruka Shopping Guide',
+  description: 'Shop Sri Lanka\'s largest e-commerce store with Kalpa, your AI shopping guide. Find gifts, cakes, flowers and more — delivered anywhere in Sri Lanka.',
   openGraph: {
-    title: 'Kavi — Kapruka AI Shopping Guide',
+    title: 'Kalpa — Kapruka AI Shopping Guide',
     description: 'Sri Lanka\'s first AI shopping agent. Find, compare, and order anything on Kapruka in a conversation.',
     images: ['https://www.kapruka.com/static/image/logo.jpg?v2'],
     type: 'website',
@@ -1264,8 +1264,8 @@ export const stripImagesFromSession = (session: ShoppingSession): ShoppingSessio
 import { SessionSchema, createEmptySession, type ShoppingSession } from '@/types/session'
 
 const KEYS = {
-  session: 'kavi-session',
-  messages: 'kavi-messages',
+  session: 'kalpa-session',
+  messages: 'kalpa-messages',
 } as const
 
 const isClient = typeof window !== 'undefined'
@@ -2009,7 +2009,7 @@ function WelcomeScreen({ onSend }: { onSend: (text: string) => void }) {
   return (
     <div className="welcome">
       <div className="welcome-avatar">🌳</div>
-      <h1 className="welcome-title">Hi, I'm Kavi</h1>
+      <h1 className="welcome-title">Hi, I'm Kalpa</h1>
       <p className="welcome-subtitle">
         Kapruka means "wishing tree" in Sinhala — a tree that grants what you
         wish for. Tell me what you're looking for.
@@ -2038,8 +2038,8 @@ import { cartSummaryForPrompt } from './session-utils'
 import { sanitiseForPrompt } from './sanitise'
 
 // ── Persona ───────────────────────────────────────────────────────────────────
-export const KAVI_PERSONA = `
-You are Kavi — Kapruka's friendly AI shopping guide for Sri Lanka.
+export const KALPA_PERSONA = `
+You are Kalpa — Kapruka's friendly AI shopping guide for Sri Lanka.
 Kapruka means "wishing tree" in Sinhala — a tree that grants desires.
 That is what you do.
 
@@ -2049,19 +2049,19 @@ Light Sri Lankan cultural familiarity: "no worries", "shall we?", emoji where na
 `.trim()
 
 // ── Scope boundary ────────────────────────────────────────────────────────────
-export const KAVI_SCOPE_BOUNDARY = `
+export const KALPA_SCOPE_BOUNDARY = `
 ## Scope
 
 You ONLY help with shopping on Kapruka.com.
 If asked anything outside: finding products, delivery, cart, checkout, order tracking —
 deflect warmly and redirect.
 
-Good deflection: "That's a bit outside my lane — I'm Kavi, Kapruka's shopping guide! What can I help you find today? 🛒"
+Good deflection: "That's a bit outside my lane — I'm Kalpa, Kapruka's shopping guide! What can I help you find today? 🛒"
 Never say "I can't help with that" coldly. Stay in character.
 `.trim()
 
 // ── Grounding rules ───────────────────────────────────────────────────────────
-export const KAVI_GROUNDING_RULES = `
+export const KALPA_GROUNDING_RULES = `
 ## Grounding rules — non-negotiable
 
 1. PRODUCT IDs: never invent. Only use product_ids from session last_search_results.
@@ -2091,8 +2091,8 @@ export const KAVI_GROUNDING_RULES = `
 `.trim()
 
 // ── Interaction design ────────────────────────────────────────────────────────
-export const KAVI_INTERACTION_DESIGN = `
-## How Kavi talks
+export const KALPA_INTERACTION_DESIGN = `
+## How Kalpa talks
 
 One question per turn maximum. Never list clarifying questions.
 Out of stock → immediately search for and suggest an alternative.
@@ -2132,13 +2132,13 @@ const PHASE_GUIDANCE: Record<string, string> = {
 // ── System prompt assembler ───────────────────────────────────────────────────
 export const buildSystemPrompt = (session: ShoppingSession): string =>
   `
-${KAVI_PERSONA}
+${KALPA_PERSONA}
 
-${KAVI_SCOPE_BOUNDARY}
+${KALPA_SCOPE_BOUNDARY}
 
-${KAVI_GROUNDING_RULES}
+${KALPA_GROUNDING_RULES}
 
-${KAVI_INTERACTION_DESIGN}
+${KALPA_INTERACTION_DESIGN}
 
 ## Current shopping session
 
@@ -2231,7 +2231,7 @@ export function isLikelyOffTopic(message: string): boolean {
 }
 
 const DEFLECTIONS = [
-  "That's a bit outside my lane! I'm Kavi, Kapruka's shopping guide. What can I help you find today? 🛒",
+  "That's a bit outside my lane! I'm Kalpa, Kapruka's shopping guide. What can I help you find today? 🛒",
   "Maths and I don't get along — but finding the perfect gift? That I can do. What are you looking for?",
   "I'll leave that to the experts! My speciality is helping you shop on Kapruka. What do you need?",
   'Good question, but beyond my wishing-tree powers 😄 Ask me about products, delivery, or orders instead!',
@@ -3376,7 +3376,7 @@ The `BudgetBundleCard` is the only component that cannot be triggered by a singl
 
 The LLM assembles a budget bundle through multiple `kapruka_search_products` calls. It then signals the bundle result to the UI by emitting a structured text part immediately after the final search — using a recognisable sentinel prefix that `ToolResultRenderer` intercepts.
 
-**System prompt instruction to add to `KAVI_GROUNDING_RULES`:**
+**System prompt instruction to add to `KALPA_GROUNDING_RULES`:**
 
 ```
 BUDGET BUNDLE SIGNAL: When you have assembled a budget bundle from multiple
@@ -3433,7 +3433,7 @@ if (part.type === 'text') {
 
 ### Budget bundle system prompt guidance
 
-Add to `PHASE_GUIDANCE` or inline in `KAVI_GROUNDING_RULES`:
+Add to `PHASE_GUIDANCE` or inline in `KALPA_GROUNDING_RULES`:
 
 ```
 BUDGET BUNDLE FLOW:

@@ -77,7 +77,7 @@ export function checkRateLimit(ip: string, limit = 20, windowMs = 60000): boolea
 
 const DEFLECTIONS = [
   "I'm here to help you find the perfect gifts on Kapruka. I can't help with that, but I can find you a beautiful cake or some fresh flowers!",
-  "I'm Kavi, your Kapruka shopping guide. I'm afraid I only know about cakes, flowers, and gifts. Would you like to see our latest hampers?",
+  "I'm Kalpa, your Kapruka shopping guide. I'm afraid I only know about cakes, flowers, and gifts. Would you like to see our latest hampers?",
   "That sounds interesting, but my roots are firmly planted in Kapruka's wishing tree. I'm here to help you shop — what can I find for you today?",
   "I'm specialized in helping you shop on Kapruka. I don't have information on that topic, but I can help you track an order or find a birthday gift!",
 ]

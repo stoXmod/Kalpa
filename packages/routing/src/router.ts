@@ -143,10 +143,18 @@ const EN_PRODUCT_PATTERNS = [
 ]
 
 /** Romanized Sinhala product terms */
-const SI_PRODUCT_PATTERNS = [/\b(mal|maala|puda|hadiyawa|keyk|cake|hamper)\b/i]
+const SI_PRODUCT_PATTERNS = [
+  /\b(mal|maala|puda|hadiyawa|keyk|cake|hamper)\b/i,
+  // Unicode Sinhala product + intent words (flowers, bouquet, rose, cake, gift, chocolate, want, need, send, deliver)
+  /(මල්|මාලා|රෝස|කේක්|තෑග්ගක්|හදියාව|ෂොකලේ|චොකලේ|ඕනෑ|අවශය|ගෙනියන්න|යවන්න|ඇණවුම)/,
+]
 
 /** Romanized Tamil product terms */
-const TA_PRODUCT_PATTERNS = [/\b(poo|pookkal|kek|kadesai|anuppu)\b/i]
+const TA_PRODUCT_PATTERNS = [
+  /\b(poo|pookkal|kek|kadesai|anuppu)\b/i,
+  // Unicode Tamil product + intent words (flowers, cake, gift, want, send, deliver)
+  /(பூக்கள்|கேக்|பரிசு|வேண்டும்|அனுப்ப|கொண்டு)/,
+]
 
 /** Recommendation / suggestion intent patterns */
 const RECOMMENDATION_PATTERNS = [
@@ -200,6 +208,16 @@ function isGreeting(text: string, _language: Language): boolean {
   const words = t.split(/\s+/)
   if (words.length > 8) return false // too long to be a greeting
 
+  // Product-intent guard: if ANY product pattern matches, it's a shopping request —
+  // never a greeting, regardless of word count or script.
+  // Critical for Sinhala: "හෙට මල් අවශයයි" (3 words, contains "මල්"/"අවශය") must
+  // NOT be classified as a greeting just because it's short + native script.
+  const hasProductIntent =
+    countMatches(text, EN_PRODUCT_PATTERNS) > 0 ||
+    countMatches(text, SI_PRODUCT_PATTERNS) > 0 ||
+    countMatches(text, TA_PRODUCT_PATTERNS) > 0
+  if (hasProductIntent) return false
+
   const tokens = t.split(/[\s,!?.]+/).filter(Boolean)
 
   // Check all romanized greeting sets regardless of detected language.
@@ -209,9 +227,11 @@ function isGreeting(text: string, _language: Language): boolean {
   if (tokens.some((w) => SI_GREETINGS_ROM.has(w))) return true
   if (tokens.some((w) => TA_GREETINGS_ROM.has(w))) return true
 
-  // Unicode SI/TA greetings: short messages (≤ 3 words) with native script
-  if (words.length <= 3 && /[ු-෿]/.test(text)) return true
-  if (words.length <= 3 && /[஀-௿]/.test(text)) return true
+  // Unicode SI/TA greetings: ≤2 words with native script and no product intent
+  // (already ruled out above). "බොහොම ස්තූතිය" / "காலை வணக்கம்" = 2-word greetings ✅
+  // "මල් ඕනෑ" = 2 words but contains product term → caught by hasProductIntent above ✅
+  if (words.length <= 2 && /[඀-෿]/.test(text)) return true
+  if (words.length <= 2 && /[஀-௿]/.test(text)) return true
 
   // English: check against set + full phrase
   if (tokens.some((w) => EN_GREETINGS.has(w))) return true
@@ -293,8 +313,11 @@ export function routeTurn(input: NormalizedInput, historyLength: number = 0): Ro
   } else if (faqHits > 0) {
     intent = 'faq_policy'
   } else {
-    // Fallback: if we have Sinhala/Tamil product-ish content, treat as product_lookup
-    if (language !== 'en' && wordCount > 3) {
+    // Fallback: non-English turns with ≥ 2 words are almost certainly product/shopping
+    // requests that the English keyword patterns can't classify. Route as product_lookup
+    // so MCP tools are available. Single-word SI/TA messages at depth 0 are likely greetings
+    // and are caught by the greeting detector above.
+    if (language !== 'en' && wordCount >= 2) {
       intent = 'product_lookup'
     } else {
       // Can't classify — treat as general STANDARD turn (needs tools for safety)

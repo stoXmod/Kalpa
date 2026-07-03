@@ -107,7 +107,7 @@ async function runPipeline() {
       cart: [{ product_id: productId, quantity: 1, icing_text: 'Pipeline Verify' }],
       recipient: { name: 'Test User', phone: '0771234567' },
       delivery: { address: '123 Galle Rd', city: cityName || 'Colombo 03', date: '2026-06-25' },
-      sender: { name: 'Kavi Pipeline', anonymous: false },
+      sender: { name: 'Kalpa Pipeline', anonymous: false },
     })
     console.log(`✅ Order Ref: ${order.order_ref}`)
     console.log(`✅ Checkout URL: ${order.checkout_url}`)

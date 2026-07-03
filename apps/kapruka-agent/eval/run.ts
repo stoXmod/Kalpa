@@ -168,7 +168,7 @@ function printTable(results: CaseResult[]): void {
   const sortedBuckets = [...buckets.entries()].sort(([a], [b]) => a.localeCompare(b))
 
   console.log('\n╔══════════════════════════════════════════════════════════════════╗')
-  console.log('║  Kavi Routing Eval — Phase 7 Classifier Accuracy Report          ║')
+  console.log('║  Kalpa Routing Eval — Phase 7 Classifier Accuracy Report          ║')
   console.log('╚══════════════════════════════════════════════════════════════════╝\n')
 
   // --- Bucket table ---

@@ -1,0 +1,247 @@
+import { useEffect, useRef } from 'react'
+import { type UIToolInvocation as ToolInvocation } from 'ai'
+import { ErrorBoundary } from './ErrorBoundary'
+import { ProductCarousel } from './ProductCarousel'
+import { CategoryGrid } from './CategoryGrid'
+import { CitySearchResult } from './CitySearchResult'
+import { DeliveryStatus } from './DeliveryStatus'
+import { PayNowButton } from './PayNowButton'
+import { OrderTracker } from './OrderTracker'
+import { CompareCard } from './CompareCard'
+import { ProductSkeleton } from './ProductSkeleton'
+import { useKalpa } from '@/state/kalpa-store'
+import { registerProducts, byId } from '@/data/catalog'
+import { Calendar } from '@/components/ui/calendar'
+import { CheckoutSummaryCard } from './CheckoutSummaryCard'
+import { X } from 'lucide-react'
+
+interface ToolResultRendererProps {
+  toolName: string
+  toolInvocation: ToolInvocation<any>
+  onSendMessage?: (text: string) => void
+}
+
+export function ToolResultRenderer({
+  toolName,
+  toolInvocation,
+  onSendMessage,
+}: ToolResultRendererProps) {
+  // Safe extraction — toolInvocation can be undefined during rapid streaming.
+  // Must happen before hooks to avoid Rules-of-Hooks violation (no early return before hooks).
+  const toolCallId = (toolInvocation as any)?.toolCallId
+  const state = (toolInvocation as any)?.state
+
+  console.log(`[DEBUG] ToolResultRenderer for ${toolName}:`, { state, toolInvocation })
+  const setPhase = useKalpa((s) => s.setPhase)
+  const setLastSearchResults = useKalpa((s) => s.setLastSearchResults)
+  const store = useKalpa.getState()
+
+  const processedRef = useRef(false)
+
+  useEffect(() => {
+    if (!toolInvocation) return
+    if ((state === 'output-available' || (state as string) === 'result') && !processedRef.current) {
+      processedRef.current = true
+      const { output, input, result, args } = toolInvocation as any
+      const toolOutput = output || result
+      const toolInput = input || args
+
+      if (toolName === 'kapruka_search_products' && toolOutput?.results) {
+        setLastSearchResults(toolOutput.results)
+        registerProducts(toolOutput.results)
+      }
+
+      if (toolName === 'kapruka_get_product' && toolOutput) {
+        registerProducts([toolOutput])
+      }
+
+      if (toolName === 'update_session' && toolOutput?.status === 'success') {
+        if (toolInput?.recipient) store.setRecipient({ ...store.recipient, ...toolInput.recipient })
+        if (toolInput?.delivery) store.setDelivery({ ...store.delivery, ...toolInput.delivery })
+        if (toolInput?.sender) store.setSender({ ...store.sender, ...toolInput.sender })
+        if (toolInput?.gift_message !== undefined) store.setGiftMessage(toolInput.gift_message)
+        if (toolInput?.phase) store.setPhase(toolInput.phase)
+      }
+
+      if (toolName === 'update_cart' && toolOutput?.status === 'success') {
+        if (Array.isArray(toolInput?.items)) {
+          toolInput.items.forEach((item: any) => {
+            if (item.action === 'add') {
+              store.addToCart(item.product_id, item.qty || 1)
+            } else if (item.action === 'remove') {
+              store.removeFromCart(item.product_id)
+            } else if (item.action === 'set') {
+              store.setQty(item.product_id, item.qty || 1)
+            }
+          })
+        }
+      }
+    }
+  }, [state, toolName, toolInvocation])
+
+  // Guard after all hooks — safe to return early here
+  if (!toolInvocation) return null
+
+  if (
+    state === 'input-available' ||
+    state === 'input-streaming' ||
+    (state as string) === 'call' ||
+    (state as string) === 'partial-call'
+  ) {
+    // Show skeleton while tool is executing
+    if (toolName === 'kapruka_search_products' || toolName === 'kapruka_get_product') {
+      return <ProductSkeleton />
+    }
+    return (
+      <div className="p-4 bg-slate-50 rounded animate-pulse text-[13px] italic text-[var(--color-kalpa-mute)]">
+        Kalpa is checking {toolName.replace('kapruka_', '').replace('_', ' ')}...
+      </div>
+    )
+  }
+
+  if (state === 'output-available' || (state as string) === 'result') {
+    const { output, result } = toolInvocation as any
+    const toolOutput = output || result
+
+    return (
+      <ErrorBoundary>
+        {(() => {
+          switch (toolName) {
+            case 'kapruka_search_products':
+              return (
+                <ProductCarousel
+                  ids={toolOutput?.results?.map((p: any) => p.id) || []}
+                  onAddToCart={(name) =>
+                    onSendMessage?.(`__cart__:I've added the ${name} to my cart.`)
+                  }
+                />
+              )
+
+            case 'kapruka_get_product':
+              return (
+                <ProductCarousel
+                  ids={[toolOutput?.id]}
+                  singleProduct
+                  onAddToCart={(name) =>
+                    onSendMessage?.(`__cart__:I've added the ${name} to my cart.`)
+                  }
+                />
+              )
+
+            case 'kapruka_list_categories':
+              return <CategoryGrid onSendMessage={onSendMessage} />
+
+            case 'kapruka_list_delivery_cities':
+              return <CitySearchResult cities={toolOutput?.cities} onSendMessage={onSendMessage} />
+
+            case 'kapruka_check_delivery':
+              const mappedInfo = {
+                status: toolOutput?.available ? ('ok' as const) : ('error' as const),
+                city: toolOutput?.city || 'Selected City',
+                date: toolOutput?.checked_date || toolOutput?.date,
+                fee: toolOutput?.rate,
+                perishable: !!toolOutput?.perishable_warning,
+                reason: toolOutput?.reason || toolOutput?.perishable_warning,
+                nextAvailable: toolOutput?.next_available_date,
+              }
+              return <DeliveryStatus info={mappedInfo} onSendMessage={onSendMessage} />
+
+            case 'kapruka_create_order': {
+              const parsedExpiresAt = new Date(toolOutput?.expires_at).getTime()
+              const safeExpiresAt = isNaN(parsedExpiresAt)
+                ? Date.now() + 60 * 60 * 1000
+                : parsedExpiresAt
+
+              const safeDelivery =
+                toolOutput?.summary?.delivery_fee || store.delivery?.rate_lkr || 0
+              let calculatedItemsTotal = 0
+              store.cart.forEach((item) => {
+                const product = byId(item.productId)
+                if (product) {
+                  calculatedItemsTotal += product.price.amount * item.qty
+                }
+              })
+
+              const safeTotal =
+                toolOutput?.summary?.grand_total ||
+                toolOutput?.total ||
+                calculatedItemsTotal + safeDelivery
+
+              return (
+                <PayNowButton
+                  refNo={
+                    toolOutput?.order_ref ||
+                    toolOutput?.order_number ||
+                    toolOutput?.order_id ||
+                    toolOutput?.ref ||
+                    toolOutput?.id ||
+                    'Unknown'
+                  }
+                  total={safeTotal}
+                  items={toolOutput?.cart?.length || store.cart.length || 1}
+                  deliveryFee={safeDelivery}
+                  expiresAt={safeExpiresAt}
+                  paymentUrl={
+                    toolOutput?.checkout_url ||
+                    toolOutput?.payment_url ||
+                    toolOutput?.pay_url ||
+                    toolOutput?.order_url
+                  }
+                  onMount={() => setPhase('ordered')}
+                />
+              )
+            }
+
+            case 'kapruka_track_order':
+              return (
+                <OrderTracker
+                  refNo={toolOutput?.order_number}
+                  step={['received', 'confirmed', 'shipped', 'delivered'].indexOf(
+                    toolOutput?.status,
+                  )}
+                  items={toolOutput?.items}
+                  onReorder={() =>
+                    onSendMessage?.(
+                      `I'd like to reorder items from order ${toolOutput?.order_number}`,
+                    )
+                  }
+                />
+              )
+
+            case 'ask_delivery_date':
+              return (
+                <div className="bg-white rounded-xl border p-2 w-fit">
+                  <Calendar
+                    mode="single"
+                    selected={store.delivery?.date ? new Date(store.delivery.date) : undefined}
+                    onSelect={(date) => {
+                      if (date) {
+                        // Offset timezone before formatting to YYYY-MM-DD
+                        const offset = date.getTimezoneOffset()
+                        const localDate = new Date(date.getTime() - offset * 60 * 1000)
+                        const formatted = localDate.toISOString().split('T')[0]
+                        onSendMessage?.(formatted)
+                      }
+                    }}
+                    disabled={(date) => {
+                      const today = new Date()
+                      today.setHours(0, 0, 0, 0)
+                      return date < today
+                    }}
+                  />
+                </div>
+              )
+
+            case 'show_order_summary':
+              return <CheckoutSummaryCard onSendMessage={onSendMessage} />
+
+            default:
+              return null
+          }
+        })()}
+      </ErrorBoundary>
+    )
+  }
+
+  return null
+}

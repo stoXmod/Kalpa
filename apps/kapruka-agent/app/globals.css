@@ -31,30 +31,30 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --color-kavi-purple: #402970;
-  --color-kavi-purple-dark: #2e1d52;
-  --color-kavi-purple-light: #6b4fa8;
-  --color-kavi-yellow: #f8da08;
-  --color-kavi-yellow-hover: #e6c900;
-  --color-kavi-ink: #1a1a1a;
-  --color-kavi-mute: #666666;
-  --color-kavi-line: #eeeeee;
-  --color-kavi-surface: #f7f7f7;
-  --color-kavi-green: #2e7d32;
-  --color-kavi-green-bg: #e8f5e9;
-  --color-kavi-red: #d32f2f;
-  --color-kavi-red-bg: #fcebeb;
-  --color-kavi-amber: #f57f17;
-  --color-kavi-amber-bg: #fffde7;
-  --color-kavi-amber-text: #854f0b;
+  --color-kalpa-purple: #402970;
+  --color-kalpa-purple-dark: #2e1d52;
+  --color-kalpa-purple-light: #6b4fa8;
+  --color-kalpa-yellow: #f8da08;
+  --color-kalpa-yellow-hover: #e6c900;
+  --color-kalpa-ink: #1a1a1a;
+  --color-kalpa-mute: #666666;
+  --color-kalpa-line: #eeeeee;
+  --color-kalpa-surface: #f7f7f7;
+  --color-kalpa-green: #2e7d32;
+  --color-kalpa-green-bg: #e8f5e9;
+  --color-kalpa-red: #d32f2f;
+  --color-kalpa-red-bg: #fcebeb;
+  --color-kalpa-amber: #f57f17;
+  --color-kalpa-amber-bg: #fffde7;
+  --color-kalpa-amber-text: #854f0b;
 
-  --font-sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  --font-sinhala: 'Helvetica Neue', 'Helvetica', 'Arial', 'Noto Sans Sinhala', sans-serif;
+  --font-sans:
+    var(--font-signika), var(--font-mukta), 'Helvetica Neue', Helvetica, Arial, sans-serif;
 
-  --shadow-kavi-hover: 0 4px 12px rgba(64, 41, 112, 0.12);
-  --shadow-kavi-float: 0 4px 16px rgba(64, 41, 112, 0.2);
-  --shadow-kavi-drawer: -4px 0 24px rgba(0, 0, 0, 0.08);
-  --shadow-kavi-banner: 0 4px 16px rgba(64, 41, 112, 0.3);
+  --shadow-kalpa-hover: 0 4px 12px rgba(64, 41, 112, 0.12);
+  --shadow-kalpa-float: 0 4px 16px rgba(64, 41, 112, 0.2);
+  --shadow-kalpa-drawer: -4px 0 24px rgba(0, 0, 0, 0.08);
+  --shadow-kalpa-banner: 0 4px 16px rgba(64, 41, 112, 0.3);
 }
 
 :root {
@@ -90,6 +90,8 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    font-size: 0.96em;
+    font-weight: 500;
     -webkit-font-smoothing: antialiased;
   }
   body {
@@ -104,16 +106,16 @@
 
 /* Focus visible */
 :focus-visible {
-  outline: 2px solid var(--color-kavi-purple);
+  outline: 2px solid var(--color-kalpa-purple);
   outline-offset: 2px;
   border-radius: 4px;
 }
-.kavi-header :focus-visible {
+.kalpa-header :focus-visible {
   outline: 2px solid rgba(255, 255, 255, 0.8);
 }
 
 /* Shimmer */
-@keyframes kavi-shimmer {
+@keyframes kalpa-shimmer {
   0% {
     background-position: -400px 0;
   }
@@ -121,14 +123,14 @@
     background-position: 400px 0;
   }
 }
-.kavi-shimmer {
+.kalpa-shimmer {
   background: linear-gradient(90deg, #eeeeee 25%, #f7f7f7 50%, #eeeeee 75%);
   background-size: 800px 100%;
-  animation: kavi-shimmer 1.4s linear infinite;
+  animation: kalpa-shimmer 1.4s linear infinite;
 }
 
 /* Message slide-in */
-@keyframes kavi-msg-in {
+@keyframes kalpa-msg-in {
   from {
     opacity: 0;
     transform: translateY(8px);
@@ -138,12 +140,12 @@
     transform: translateY(0);
   }
 }
-.kavi-msg-in {
-  animation: kavi-msg-in 0.2s ease-out both;
+.kalpa-msg-in {
+  animation: kalpa-msg-in 0.2s ease-out both;
 }
 
 /* Cart pill bounce */
-@keyframes kavi-pop {
+@keyframes kalpa-pop {
   0% {
     transform: scale(1);
   }
@@ -154,12 +156,12 @@
     transform: scale(1);
   }
 }
-.kavi-pop {
-  animation: kavi-pop 0.3s ease-out;
+.kalpa-pop {
+  animation: kalpa-pop 0.3s ease-out;
 }
 
 /* Typing dots */
-@keyframes kavi-bounce {
+@keyframes kalpa-bounce {
   0%,
   80%,
   100% {
@@ -171,18 +173,18 @@
     opacity: 1;
   }
 }
-.kavi-dot {
-  animation: kavi-bounce 1.2s infinite ease-in-out;
+.kalpa-dot {
+  animation: kalpa-bounce 1.2s infinite ease-in-out;
 }
-.kavi-dot:nth-child(2) {
+.kalpa-dot:nth-child(2) {
   animation-delay: 0.2s;
 }
-.kavi-dot:nth-child(3) {
+.kalpa-dot:nth-child(3) {
   animation-delay: 0.4s;
 }
 
 /* Mic pulse */
-@keyframes kavi-mic-pulse {
+@keyframes kalpa-mic-pulse {
   0% {
     box-shadow: 0 0 0 0 rgba(64, 41, 112, 0.4);
   }
@@ -190,12 +192,12 @@
     box-shadow: 0 0 0 10px rgba(64, 41, 112, 0);
   }
 }
-.kavi-mic-pulse {
-  animation: kavi-mic-pulse 1.2s infinite;
+.kalpa-mic-pulse {
+  animation: kalpa-mic-pulse 1.2s infinite;
 }
 
 /* Slide-down banner */
-@keyframes kavi-slide-down {
+@keyframes kalpa-slide-down {
   from {
     opacity: 0;
     transform: translateY(-8px);
@@ -205,7 +207,7 @@
     transform: translateY(0);
   }
 }
-@keyframes kavi-slide-down-right {
+@keyframes kalpa-slide-down-right {
   from {
     opacity: 0;
     transform: translateY(-8px);
@@ -215,17 +217,17 @@
     transform: translateY(0);
   }
 }
-.kavi-slide-down {
-  animation: kavi-slide-down 0.3s ease both;
+.kalpa-slide-down {
+  animation: kalpa-slide-down 0.3s ease both;
 }
 @media (min-width: 640px) {
-  .kavi-slide-down {
-    animation-name: kavi-slide-down-right;
+  .kalpa-slide-down {
+    animation-name: kalpa-slide-down-right;
   }
 }
 
 /* Drawer slide */
-@keyframes kavi-drawer-right {
+@keyframes kalpa-drawer-right {
   from {
     transform: translateX(100%);
   }
@@ -233,7 +235,7 @@
     transform: translateX(0);
   }
 }
-@keyframes kavi-drawer-bottom {
+@keyframes kalpa-drawer-bottom {
   from {
     transform: translateY(100%);
   }
@@ -241,15 +243,15 @@
     transform: translateY(0);
   }
 }
-.kavi-drawer-right {
-  animation: kavi-drawer-right 0.25s ease-out;
+.kalpa-drawer-right {
+  animation: kalpa-drawer-right 0.25s ease-out;
 }
-.kavi-drawer-bottom {
-  animation: kavi-drawer-bottom 0.25s ease-out;
+.kalpa-drawer-bottom {
+  animation: kalpa-drawer-bottom 0.25s ease-out;
 }
 
 /* Modal */
-@keyframes kavi-modal-in {
+@keyframes kalpa-modal-in {
   from {
     opacity: 0;
     transform: scale(0.96);
@@ -259,34 +261,29 @@
     transform: scale(1);
   }
 }
-.kavi-modal-in {
-  animation: kavi-modal-in 0.2s ease-out;
+.kalpa-modal-in {
+  animation: kalpa-modal-in 0.2s ease-out;
 }
-.kavi-scrim-in {
-  animation: kavi-modal-in 0.2s ease-out;
+.kalpa-scrim-in {
+  animation: kalpa-modal-in 0.2s ease-out;
 }
 
 /* Hide scrollbar (for chip rows / carousels) */
-.kavi-no-scrollbar::-webkit-scrollbar {
+.kalpa-no-scrollbar::-webkit-scrollbar {
   display: none;
 }
-.kavi-no-scrollbar {
+.kalpa-no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 
 /* Carousel: smooth iOS momentum */
-.kavi-carousel {
+.kalpa-carousel {
   -webkit-overflow-scrolling: touch;
   scroll-snap-type: x mandatory;
 }
-.kavi-carousel > * {
+.kalpa-carousel > * {
   scroll-snap-align: start;
-}
-
-/* Sinhala body */
-.font-sinhala {
-  font-family: var(--font-sinhala);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -297,31 +294,31 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  .kavi-shimmer {
+  .kalpa-shimmer {
     background: #eeeeee;
     animation: none;
   }
 }
 
 /* Chat input shell: borderless, soft drop shadow on focus */
-.kavi-input-shell {
+.kalpa-input-shell {
   transition:
     box-shadow 0.18s ease,
     background-color 0.18s ease,
     border-color 0.18s ease;
 }
-.kavi-input-shell:hover {
+.kalpa-input-shell:hover {
   background: #ffffff !important;
   border-color: #d9d9d9 !important;
 }
-.kavi-input-shell:focus-within {
+.kalpa-input-shell:focus-within {
   background: #ffffff !important;
   border-color: #402970 !important;
   box-shadow: 0 0 0 3px rgba(64, 41, 112, 0.15);
 }
 
-.kavi-input-shell :focus,
-.kavi-input-shell :focus-visible {
+.kalpa-input-shell :focus,
+.kalpa-input-shell :focus-visible {
   outline: none !important;
 }
 
