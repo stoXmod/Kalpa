@@ -93,7 +93,7 @@ export function ProductDetailPopup({
               src={gallery[imgIdx]}
               alt={product.name}
               draggable={false}
-              className="w-full h-full object-cover cursor-zoom-in"
+              className="w-full h-full object-contain cursor-zoom-in"
               onClick={() => setZoomOpen(true)}
             />
             {gallery.length > 1 && (
