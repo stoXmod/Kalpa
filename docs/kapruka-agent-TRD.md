@@ -350,14 +350,7 @@ export interface SenderDetails {
 }
 
 export type CheckoutPhase =
-  | 'browsing'
-  | 'cart'
-  | 'delivery'
-  | 'sender'
-  | 'gift'
-  | 'confirm'
-  | 'ordered'
-  | 'error'
+  'browsing' | 'cart' | 'delivery' | 'sender' | 'gift' | 'confirm' | 'ordered' | 'error'
 
 export interface ShoppingSession {
   cart: CartItem[] // Max 20 items

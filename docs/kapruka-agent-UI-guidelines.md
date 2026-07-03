@@ -619,7 +619,7 @@ The cart must feel instant and tactile, like dropping items into a physical bask
 | Tap "Add to Cart"           | Button does `scale(0.95)` → bounce back, item count badge on FloatingCartPill increments with a pop animation | Session updates, next Kalpa prompt is aware of new cart contents |
 | Tap `+` (quantity increase) | Number ticks up instantly, price recalculates in real-time                                                    | Session cart updated synchronously                               |
 | Tap `−` (quantity decrease) | Number ticks down, if reaches 0: row fades out and slides up (collapse animation 200ms)                       | Item removed from session cart                                   |
-| Tap 🗑 (delete)             | Row slides left, then collapses upward (200ms slide + 150ms collapse)                                         | Item removed, if cart empty: FloatingCartPill disappears         |
+| Tap 🗑 (delete)              | Row slides left, then collapses upward (200ms slide + 150ms collapse)                                         | Item removed, if cart empty: FloatingCartPill disappears         |
 | Kalpa's next message        | Automatically aware of cart changes — "I see you have the Blueberry Cake in your cart…"                       | `session.cart` is passed in every API call body                  |
 
 **FloatingCartPill animation on new item:**

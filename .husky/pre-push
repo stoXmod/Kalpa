@@ -1,0 +1,6 @@
+#!/bin/sh
+echo "Running Prettier check..."
+bunx prettier --check .
+
+echo "Running ESLint..."
+bun run lint

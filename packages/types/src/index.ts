@@ -129,14 +129,7 @@ export const SenderDetailsSchema = z.object({
 export type SenderDetails = z.infer<typeof SenderDetailsSchema>
 
 export type CheckoutPhase =
-  | 'browsing'
-  | 'cart'
-  | 'delivery'
-  | 'sender'
-  | 'gift'
-  | 'confirm'
-  | 'ordered'
-  | 'error'
+  'browsing' | 'cart' | 'delivery' | 'sender' | 'gift' | 'confirm' | 'ordered' | 'error'
 
 export const SessionSchema = z.object({
   language: z.enum(['en', 'si', 'ta']).default('en'),
