@@ -19,12 +19,15 @@ export function WelcomeScreen({ onSend, disabled }: WelcomeScreenProps) {
 
   return (
     <div className="flex flex-col items-center justify-center gap-4 px-5 py-10 text-center max-w-2xl mx-auto">
-      <div className="relative w-48 h-48 shrink-0 overflow-hidden" aria-hidden>
+      <div
+        className="relative w-[320px] h-[260px] shrink-0 overflow-hidden -mb-4 -mt-6"
+        aria-hidden
+      >
         <Image
           src="/kalpa_char.png"
           alt="Kalpa Character"
           fill
-          className="object-cover object-top scale-[1.15] origin-top"
+          className="object-cover object-top scale-[1.5] origin-[50%_15%]"
           priority
         />
       </div>
