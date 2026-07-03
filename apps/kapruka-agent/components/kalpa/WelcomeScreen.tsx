@@ -20,7 +20,7 @@ export function WelcomeScreen({ onSend, disabled }: WelcomeScreenProps) {
   return (
     <div className="flex flex-col items-center justify-center gap-4 px-5 py-10 text-center max-w-2xl mx-auto">
       <div
-        className="relative w-[320px] h-[260px] shrink-0 overflow-hidden -mb-4 -mt-6"
+        className="relative w-[320px] h-[260px] shrink-0 overflow-hidden -mb-4 -mt-6 kalpa-slide-up-large"
         aria-hidden
       >
         <Image
