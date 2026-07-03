@@ -59,7 +59,12 @@ type Dict = {
   viewDetails: string
   compareSideBySide: string
   pickClosestArea: string
+  pickClosestArea: string
   category: string
+  cartAddedTitle: string
+  cartAddedMore: string
+  cartAddedYes: string
+  cartAddedNo: string
 }
 
 export const t: Record<Lang, Dict> = {
@@ -122,8 +127,12 @@ export const t: Record<Lang, Dict> = {
     clickToView: 'Click to view',
     viewDetails: 'View details',
     compareSideBySide: 'Compare side by side →',
-    pickClosestArea: 'Pick the closest area:',
+    pickClosestArea: 'Pick closest area',
     category: 'Category',
+    cartAddedTitle: 'added to your cart!',
+    cartAddedMore: 'Would you like to add anything else?',
+    cartAddedYes: 'Yes, show me more',
+    cartAddedNo: 'No, checkout →',
   },
   si: {
     phaseBrowsing: 'බ්‍රවුස්',
@@ -184,8 +193,12 @@ export const t: Record<Lang, Dict> = {
     clickToView: 'ක්ලික් කර බලන්න',
     viewDetails: 'විස්තර බලන්න',
     compareSideBySide: 'සංසන්දනය කරන්න →',
-    pickClosestArea: 'ළඟම ප්‍රදේශය තෝරන්න:',
+    pickClosestArea: 'ළඟම ප්‍රදේශය තෝරන්න',
     category: 'වර්ගය',
+    cartAddedTitle: 'කාට්ටුවට එක් කළා!',
+    cartAddedMore: 'ඔබට තවත් යමක් එක් කිරීමට අවශ්‍යද?',
+    cartAddedYes: 'ඔව්, තව පෙන්වන්න',
+    cartAddedNo: 'නැහැ, ගෙවන්න →',
   },
   ta: {
     phaseBrowsing: 'உலாவல்',
@@ -246,7 +259,11 @@ export const t: Record<Lang, Dict> = {
     clickToView: 'பார்க்க கிளிக் செய்யவும்',
     viewDetails: 'விவரங்களை காண்க',
     compareSideBySide: 'ஒப்பிட்டுப் பார்க்க →',
-    pickClosestArea: 'அருகிலுள்ள பகுதியைத் தேர்ந்தெடுக்கவும்:',
+    pickClosestArea: 'அருகிலுள்ள பகுதியைத் தேர்ந்தெடுக்கவும்',
     category: 'வகை',
+    cartAddedTitle: 'உங்கள் கார்ட்டில் சேர்க்கப்பட்டது!',
+    cartAddedMore: 'வேறேதேனும் சேர்க்க விரும்புகிறீர்களா?',
+    cartAddedYes: 'ஆம், மேலும் காட்டு',
+    cartAddedNo: 'இல்லை, வெளியேறு →',
   },
 }
