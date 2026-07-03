@@ -115,11 +115,6 @@ export function ProductDetailPopup({
             <h2 className="text-[18px] font-bold" style={{ color: 'var(--color-kalpa-ink)' }}>
               {product.name}
             </h2>
-            {product.summary && (
-              <p className="text-[13px]" style={{ color: 'var(--color-kalpa-mute)' }}>
-                {product.summary}
-              </p>
-            )}
             <div className="flex items-baseline gap-2">
               <span
                 className="text-[18px] font-bold"
@@ -190,20 +185,28 @@ export function ProductDetailPopup({
             <div className="py-2">
               {activeTab === 'details' && (
                 <div className="text-[13px] leading-relaxed">
-                  {product.description && (
-                    <div className="mb-4">
-                      {product.description_format === 'html' ? (
-                        <div
-                          className="kalpa-markdown"
-                          style={{ color: 'var(--color-kalpa-ink)' }}
-                          dangerouslySetInnerHTML={{ __html: product.description }}
-                        />
+                  {(product.description || product.summary) && (
+                    <div className="mb-4 kalpa-markdown">
+                      {product.description ? (
+                        product.description_format === 'html' ? (
+                          <div
+                            style={{ color: 'var(--color-kalpa-ink)' }}
+                            dangerouslySetInnerHTML={{ __html: product.description }}
+                          />
+                        ) : (
+                          <p
+                            className="whitespace-pre-line"
+                            style={{ color: 'var(--color-kalpa-ink)' }}
+                          >
+                            {product.description}
+                          </p>
+                        )
                       ) : (
                         <p
                           className="whitespace-pre-line"
                           style={{ color: 'var(--color-kalpa-ink)' }}
                         >
-                          {product.description}
+                          {product.summary}
                         </p>
                       )}
                     </div>
