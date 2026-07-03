@@ -137,6 +137,15 @@ export default function KalpaApp() {
   sessionRef.current = session
 
   const { messages, sendMessage, status, setMessages } = useChat({
+    initialMessages: (() => {
+      if (typeof window === 'undefined') return []
+      try {
+        const raw = sessionStorage.getItem('kalpa.messages.v1')
+        return raw ? JSON.parse(raw) : []
+      } catch {
+        return []
+      }
+    })(),
     transport: new DefaultChatTransport({
       api: '/api/chat',
       body: () => ({ session: sanitizeSessionForApi(buildCurrentSession()) }),
@@ -168,6 +177,13 @@ export default function KalpaApp() {
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  // Persist messages to sessionStorage
+  useEffect(() => {
+    if (typeof window !== 'undefined' && messages.length > 0) {
+      sessionStorage.setItem('kalpa.messages.v1', JSON.stringify(messages))
+    }
+  }, [messages])
 
   // ── Checkout Gate Pre-flight ────────────────────────────────────────────────
   // Prevents advancing to 'confirm' phase if data is missing.
@@ -215,6 +231,9 @@ export default function KalpaApp() {
 
   const handleReset = useCallback(() => {
     useKalpa.getState().reset()
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem('kalpa.messages.v1')
+    }
     setMessages([])
   }, [setMessages])
 
