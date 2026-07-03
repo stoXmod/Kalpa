@@ -19,12 +19,14 @@ export function ProductDetailPopup({
   const addToCart = useKalpa((s) => s.addToCart)
   const setCartOpen = useKalpa((s) => s.setCartOpen)
   const [variant, setVariant] = useState(product.variants?.[0]?.id ?? '')
-  const gallery = (product.images?.length ?? 0) > 0 ? product.images : [mainImage(product)]
   const [imgIdx, setImgIdx] = useState(0)
   const [zoomOpen, setZoomOpen] = useState(false)
   const [activeTab, setActiveTab] = useState<'details' | 'qa'>('details')
   const [fullDetails, setFullDetails] = useState<Product | null>(null)
   const [isFetchingDetails, setIsFetchingDetails] = useState(true)
+
+  const displayImages = fullDetails?.images?.length ? fullDetails.images : product.images
+  const gallery = (displayImages?.length ?? 0) > 0 ? displayImages : [mainImage(product)]
 
   useEffect(() => {
     setIsFetchingDetails(true)
