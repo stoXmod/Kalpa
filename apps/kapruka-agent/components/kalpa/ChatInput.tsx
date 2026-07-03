@@ -31,32 +31,7 @@ export function ChatInput({
   const value = isControlled ? controlledValue : internalValue
   const disabled = controlledDisabled ?? false
 
-  const delivery = useKalpa((s) => s.delivery)
-
-  let dynamicDeliveryPlaceholder = tr.inputPlaceholderDelivery
-  if (phase === 'delivery') {
-    if (delivery?.city && delivery?.date) {
-      if (!delivery.address) {
-        dynamicDeliveryPlaceholder = tr.inputPlaceholderAddress
-      } else if (
-        delivery.instructions === undefined ||
-        delivery.instructions === null ||
-        delivery.instructions === ''
-      ) {
-        dynamicDeliveryPlaceholder = tr.inputPlaceholderInstructions
-      }
-    }
-  }
-
-  const placeholders = {
-    browsing: tr.inputPlaceholderBrowsing,
-    cart: tr.inputPlaceholderBrowsing,
-    delivery: dynamicDeliveryPlaceholder,
-    sender: tr.inputPlaceholderSender,
-    gift: tr.inputPlaceholderGift,
-    confirm: tr.inputPlaceholderConfirm,
-    ordered: tr.inputPlaceholderOrdered,
-  } as const
+  const placeholder = inline ? tr.inputPlaceholderBrowsing : tr.inputPlaceholderWrite
 
   useEffect(() => {
     inputRef.current?.focus()
@@ -128,7 +103,7 @@ export function ChatInput({
             value={value}
             onChange={handleChange}
             onKeyDown={onKey}
-            placeholder={placeholders[phase]}
+            placeholder={placeholder}
             rows={1}
             disabled={disabled}
             className="flex-1 resize-none bg-transparent border-0 outline-none focus:ring-0 placeholder:text-[var(--color-kalpa-mute)]"
