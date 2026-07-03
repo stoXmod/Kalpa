@@ -137,15 +137,6 @@ export default function KalpaApp() {
   sessionRef.current = session
 
   const { messages, sendMessage, status, setMessages } = useChat({
-    initialMessages: (() => {
-      if (typeof window === 'undefined') return []
-      try {
-        const raw = sessionStorage.getItem('kalpa.messages.v1')
-        return raw ? JSON.parse(raw) : []
-      } catch {
-        return []
-      }
-    })(),
     transport: new DefaultChatTransport({
       api: '/api/chat',
       body: () => ({ session: sanitizeSessionForApi(buildCurrentSession()) }),
@@ -174,9 +165,23 @@ export default function KalpaApp() {
     },
   } as any)
 
+  // Load messages from sessionStorage on mount
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = sessionStorage.getItem('kalpa.messages.v1')
+        if (raw) {
+          const parsed = JSON.parse(raw)
+          if (parsed && parsed.length > 0) {
+            setMessages(parsed)
+          }
+        }
+      } catch (e) {
+        console.error('Failed to load messages:', e)
+      }
+    }
     setMounted(true)
-  }, [])
+  }, [setMessages])
 
   // Persist messages to sessionStorage
   useEffect(() => {
