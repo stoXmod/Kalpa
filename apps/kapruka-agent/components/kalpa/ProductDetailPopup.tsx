@@ -23,6 +23,16 @@ export function ProductDetailPopup({
   const [imgIdx, setImgIdx] = useState(0)
   const [zoomOpen, setZoomOpen] = useState(false)
   const [activeTab, setActiveTab] = useState<'details' | 'qa'>('details')
+  const [fullDetails, setFullDetails] = useState<Product | null>(null)
+
+  useEffect(() => {
+    fetch(`/api/product/${product.id}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (!data.error) setFullDetails(data)
+      })
+      .catch(console.error)
+  }, [product.id])
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -185,20 +195,26 @@ export function ProductDetailPopup({
             <div className="py-2">
               {activeTab === 'details' && (
                 <div className="text-[13px] leading-relaxed">
-                  {(product.description || product.summary) && (
+                  {(fullDetails?.description ||
+                    product.description ||
+                    fullDetails?.summary ||
+                    product.summary) && (
                     <div className="mb-4 kalpa-markdown">
-                      {product.description ? (
-                        product.description_format === 'html' ? (
+                      {fullDetails?.description || product.description ? (
+                        (fullDetails?.description_format || product.description_format) ===
+                        'html' ? (
                           <div
                             style={{ color: 'var(--color-kalpa-ink)' }}
-                            dangerouslySetInnerHTML={{ __html: product.description }}
+                            dangerouslySetInnerHTML={{
+                              __html: (fullDetails?.description || product.description)!,
+                            }}
                           />
                         ) : (
                           <p
                             className="whitespace-pre-line"
                             style={{ color: 'var(--color-kalpa-ink)' }}
                           >
-                            {product.description}
+                            {fullDetails?.description || product.description}
                           </p>
                         )
                       ) : (
@@ -206,7 +222,7 @@ export function ProductDetailPopup({
                           className="whitespace-pre-line"
                           style={{ color: 'var(--color-kalpa-ink)' }}
                         >
-                          {product.summary}
+                          {fullDetails?.summary || product.summary}
                         </p>
                       )}
                     </div>
@@ -246,11 +262,11 @@ export function ProductDetailPopup({
               )}
               {activeTab === 'qa' && (
                 <div className="text-[13px] leading-relaxed">
-                  {product.qa ? (
+                  {fullDetails?.qa || product.qa ? (
                     <div
                       className="kalpa-markdown"
                       style={{ color: 'var(--color-kalpa-ink)' }}
-                      dangerouslySetInnerHTML={{ __html: product.qa }}
+                      dangerouslySetInnerHTML={{ __html: (fullDetails?.qa || product.qa)! }}
                     />
                   ) : (
                     <p style={{ color: 'var(--color-kalpa-mute)' }}>
