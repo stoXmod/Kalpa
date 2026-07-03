@@ -27,7 +27,7 @@ export function WelcomeScreen({ onSend, disabled }: WelcomeScreenProps) {
           src="/kalpa_char.png"
           alt="Kalpa Character"
           fill
-          className="object-cover object-top scale-[1.5] origin-[50%_15%]"
+          className="object-cover object-top scale-[1.9] origin-[50%_15%]"
           priority
         />
       </div>
