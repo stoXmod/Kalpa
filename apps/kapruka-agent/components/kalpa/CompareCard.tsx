@@ -58,7 +58,7 @@ export function CompareCard({
       </button>
 
       <div className="p-2.5 flex flex-1 flex-col gap-1.5">
-        <div className="flex items-start justify-between gap-1">
+        <div className="flex items-start justify-start gap-1">
           <button
             type="button"
             onClick={() => setOpen(true)}
@@ -67,8 +67,8 @@ export function CompareCard({
           >
             {p.name}
           </button>
-          <div className="shrink-0 pt-0.5">
-            <CopyButton text={`https://www.kapruka.com/buyonline/${p.id}`} tooltip="Copy Link" />
+          <div className="shrink-0 -mt-0.5">
+            <CopyButton text={p.name} tooltip="Copy Title" size={16} />
           </div>
         </div>
         <p className="text-[14px] font-bold" style={{ color: 'var(--color-kalpa-purple)' }}>

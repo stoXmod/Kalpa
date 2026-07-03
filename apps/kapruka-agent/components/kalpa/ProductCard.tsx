@@ -65,19 +65,20 @@ export function ProductCard({
             >
               {badge.text}
             </span>
-            <CopyButton
-              text={`https://www.kapruka.com/buyonline/${product.id}`}
-              tooltip="Copy Link"
-            />
           </div>
-          <button
-            type="button"
-            onClick={onOpen}
-            className="text-left text-[13px] font-semibold leading-snug line-clamp-2 mt-2"
-            style={{ color: 'var(--color-kalpa-ink)' }}
-          >
-            {product.name}
-          </button>
+          <div className="flex items-start justify-start gap-1 mt-2">
+            <button
+              type="button"
+              onClick={onOpen}
+              className="text-left text-[13px] font-semibold leading-snug line-clamp-2"
+              style={{ color: 'var(--color-kalpa-ink)' }}
+            >
+              {product.name}
+            </button>
+            <div className="shrink-0 -mt-0.5">
+              <CopyButton text={product.name} tooltip="Copy Title" size={16} />
+            </div>
+          </div>
           <div className="flex items-baseline gap-1.5 mt-1">
             <span className="text-[15px] font-bold" style={{ color: 'var(--color-kalpa-purple)' }}>
               {formatMoney(product.price)}
