@@ -62,7 +62,8 @@ export function AgentHeader({ onReset }: { onReset?: () => void }) {
         <LanguageSelector />
         <button
           onClick={handleReset}
-          className="inline-flex items-center justify-center sm:gap-1 sm:px-2 h-11 w-11 sm:w-auto sm:min-w-11 text-white/70 hover:text-white text-xs"
+          className="inline-flex items-center justify-center sm:gap-1.5 sm:px-3 h-8 w-8 sm:h-8 sm:w-auto sm:min-w-8 text-[11px] font-bold rounded-full transition-colors hover:opacity-90"
+          style={{ background: 'var(--color-kalpa-yellow)', color: 'var(--color-kalpa-ink)' }}
           aria-label={tr.startOver}
           title={tr.startOver}
         >
