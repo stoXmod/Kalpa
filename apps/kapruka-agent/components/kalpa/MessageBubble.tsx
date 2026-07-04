@@ -3,6 +3,7 @@ import ReactMarkdown from 'react-markdown'
 import type { Message } from '@/state/kalpa-store'
 import type { Lang } from '@/data/i18n'
 import { timeOf } from '@/lib/format'
+import { isLeakedToolCallText } from '@/lib/utils'
 import { ProductCarousel } from './ProductCarousel'
 import { CompareCard } from './CompareCard'
 import { CompareCardSkeleton } from './ProductSkeleton'
@@ -15,7 +16,6 @@ import { CitySearchResult } from './CitySearchResult'
 import { BudgetBundleCard } from './BudgetBundleCard'
 import { IcingTextInput } from './IcingTextInput'
 import { byId, registerProducts, type Product } from '@/data/catalog'
-import { CartAddedBubble } from './CartAddedBubble'
 import { UIMessage as AIMessage } from 'ai'
 import { ToolResultRenderer } from './ToolResultRenderer'
 
@@ -160,6 +160,19 @@ export function MessageBubble({
     // (pre-tool) and step 2 (post-tool). Skip any text part whose trimmed
     // content was already rendered in this message.
     const seenTexts = new Set<string>()
+    // Also guard against the SAME duplicate spanning two separate adjacent
+    // assistant messages (rather than two parts of one message) — pre-seed
+    // with the previous assistant message's own text so an exact repeat is
+    // silently dropped instead of printing the same paragraph twice.
+    if (prevAi && prevAi.role !== 'user' && Array.isArray(prevAi.parts)) {
+      for (const p of prevAi.parts as unknown[]) {
+        const rp = p as Record<string, unknown>
+        if (rp.type === 'text' && typeof rp.text === 'string') {
+          const trimmedPrev = (rp.text as string).trim()
+          if (trimmedPrev) seenTexts.add(trimmedPrev)
+        }
+      }
+    }
     // Dedup tool calls: if the AI calls the same tool with the same input
     // twice across steps (multi-step search repetition), render only the first.
     const seenToolCalls = new Set<string>()
@@ -169,21 +182,6 @@ export function MessageBubble({
     // stepBudget=1 blocks, leaving orphaned product cards with no context).
     let hasRenderedText = false
     let hasProductCards = false
-
-    // Pre-scan: detect if this message contains a product-search tool call.
-    // When true, any __CART_ADDED__ text part will be suppressed — it belongs
-    // to a prior interaction and would appear confusingly above the new results.
-    const hasProductToolInMessage = parts.some(
-      (p) =>
-        (p as Record<string, unknown>).type?.toString().startsWith('tool-') &&
-        (() => {
-          const inv = (p as Record<string, unknown>)?.toolInvocation || p
-          const name =
-            ((inv as Record<string, unknown>)?.toolName as string) ||
-            ((p as Record<string, unknown>)?.type as string)?.replace('tool-', '')
-          return name === 'kapruka_search_products' || name === 'kapruka_get_product'
-        })(),
-    )
 
     // ── Pre-scan: detect comparison pair ───────────────────────────────────
     // Collect ALL completed kapruka_get_product parts upfront. This avoids the
@@ -259,6 +257,12 @@ export function MessageBubble({
         const trimmed = p.text.trim()
         if (!trimmed || seenTexts.has(trimmed)) continue
 
+        // Some providers occasionally leak raw, unparsed tool-call syntax into
+        // the text instead of it being a real function call (observed:
+        // `<|DSML|tool_calls><|DSML|invoke name="kapruka_create_order">...`).
+        // Never show that to the user — drop the whole part silently.
+        if (isLeakedToolCallText(trimmed)) continue
+
         // Drop any text that arrives AFTER the product cards have already rendered.
         // The intro text belongs BEFORE the tool call (Step A of ONE MESSAGE RULE).
         // Text generated in the continuation step after the tool result is a
@@ -267,24 +271,6 @@ export function MessageBubble({
 
         seenTexts.add(trimmed)
         hasRenderedText = true
-
-        // Local cart-added bubble — never sent to LLM, rendered inline with buttons.
-        // Suppress if this same message also contains a product search — the cart
-        // confirmation belongs to the prior turn and would appear confusingly above
-        // the new search results when the AI merges cart-upsell + search into one step.
-        if (trimmed.startsWith('__CART_ADDED__:')) {
-          if (!hasProductToolInMessage) {
-            const productName = trimmed.slice('__CART_ADDED__:'.length)
-            elements.push(
-              <CartAddedBubble
-                key={`cart-added-${i}`}
-                productName={productName}
-                onSendMessage={onSendMessage}
-              />,
-            )
-          }
-          continue
-        }
 
         elements.push(<div key={`text-${i}`}>{renderContent(p.text)}</div>)
       } else if (p.type.startsWith('tool-')) {

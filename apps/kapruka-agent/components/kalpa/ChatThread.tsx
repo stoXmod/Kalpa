@@ -1,18 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
+import { messageHasVisibleContent } from '@/lib/utils'
 import { useKalpa } from '@/state/kalpa-store'
 import { t } from '@/data/i18n'
 import { MessageBubble } from './MessageBubble'
 import { ToolThinking } from './ToolThinking'
+import { CartAddedBubble } from './CartAddedBubble'
 import { UIMessage as AIMessage } from 'ai'
+
+interface CartAddedEntry {
+  id: string
+  afterMessageId: string
+  productName: string
+}
 
 interface ChatThreadProps {
   aiMessages?: AIMessage[]
+  cartBubbles?: CartAddedEntry[]
   isThinking?: boolean
   onSendMessage?: (text: string) => void
 }
 
 export function ChatThread({
   aiMessages = [],
+  cartBubbles = [],
   isThinking = false,
   onSendMessage,
 }: ChatThreadProps) {
@@ -93,64 +103,73 @@ export function ChatThread({
   return (
     <div ref={scrollerRef} className="flex-1 overflow-y-auto kalpa-no-scrollbar">
       <div className="max-w-3xl mx-auto px-4 sm:px-5 pt-4 pb-6 flex flex-col gap-3">
-        {aiMessages
-          // Deduplicate by ID — AI SDK can produce duplicate IDs on stream
-          // reconnect or when setMessages merges local + server messages.
-          // Keep last occurrence so the most up-to-date state wins.
-          .filter((m, i, arr) => arr.findLastIndex((x) => x.id === m.id) === i)
-          .filter((m) => {
-            // Hide silent cart-notification messages sent by the UI on behalf
-            // of the user. They reach the AI but are invisible in the chat.
-            if (m.role !== 'user') {
-              // Also hide agent messages that have no renderable content
-              // (e.g. pure tool-call steps with no visible output like
-              // update_session). These produce empty bubbles with only a
-              // timestamp, which is confusing UX.
-              if (!m.parts || m.parts.length === 0) return false
-              const hasText = m.parts.some(
-                (p: unknown) =>
-                  (p as Record<string, unknown>).type === 'text' &&
-                  (p as Record<string, unknown>).text &&
-                  typeof (p as Record<string, unknown>).text === 'string' &&
-                  ((p as Record<string, unknown>).text as string).trim(),
-              )
-              const hasVisibleTool = m.parts.some((p: unknown) => {
-                const rp = p as Record<string, unknown>
-                if (typeof rp.type !== 'string' || !rp.type.startsWith('tool-')) return false
-                // AI SDK v6: toolName may be on the part directly or encoded in the type string
-                const name = (rp.toolName as string) || (rp.type as string).replace('tool-', '')
-                // These tools render visible UI cards
-                const VISIBLE_TOOLS = new Set([
-                  'kapruka_search_products',
-                  'kapruka_get_product',
-                  'kapruka_list_categories',
-                  'kapruka_list_delivery_cities',
-                  'kapruka_check_delivery',
-                  'kapruka_create_order',
-                  'kapruka_track_order',
-                  'ask_delivery_date',
-                  'show_order_summary',
-                ])
-                return VISIBLE_TOOLS.has(name)
-              })
-              return hasText || hasVisibleTool
-            }
-            const text =
-              m.parts
-                ?.filter((p: unknown) => (p as Record<string, unknown>).type === 'text')
-                .map((p: unknown) => (p as Record<string, unknown>).text ?? '')
-                .join('') ?? ''
-            return !text.startsWith('__cart__:')
-          })
-          .map((m, i, arr) => (
-            <MessageBubble
-              key={m.id}
-              aiMessage={m}
-              prevAi={arr[i - 1]}
-              lang={lang}
-              onSendMessage={onSendMessage}
-            />
-          ))}
+        {(() => {
+          const visibleMessages = aiMessages
+            // Deduplicate by ID — AI SDK can produce duplicate IDs on stream
+            // reconnect or when setMessages merges local + server messages.
+            // Keep last occurrence so the most up-to-date state wins.
+            .filter((m, i, arr) => arr.findLastIndex((x) => x.id === m.id) === i)
+            .filter((m) => {
+              // Hide silent cart-notification messages sent by the UI on behalf
+              // of the user. They reach the AI but are invisible in the chat.
+              if (m.role !== 'user') {
+                // Also hide agent messages that have no renderable content yet
+                // (e.g. pure tool-call steps with no visible output like
+                // update_session). These would otherwise produce empty bubbles
+                // with only a timestamp, which is confusing UX. Shared with the
+                // typing-indicator logic in page.tsx so the two can never drift.
+                return messageHasVisibleContent(
+                  m as unknown as { parts?: Array<Record<string, unknown>> },
+                )
+              }
+              const text =
+                m.parts
+                  ?.filter((p: unknown) => (p as Record<string, unknown>).type === 'text')
+                  .map((p: unknown) => (p as Record<string, unknown>).text ?? '')
+                  .join('') ?? ''
+              return !text.startsWith('__cart__:')
+            })
+
+          const visibleIds = new Set(visibleMessages.map((m) => m.id))
+          // Bubbles anchored to a message id that ended up filtered out or no
+          // longer exists (e.g. added before the very first message) render
+          // at the very end instead of silently vanishing.
+          const orphanedBubbles = cartBubbles.filter((b) => !visibleIds.has(b.afterMessageId))
+
+          return (
+            <>
+              {visibleMessages.map((m, i, arr) => (
+                <div key={m.id} className="contents">
+                  <MessageBubble
+                    aiMessage={m}
+                    prevAi={arr[i - 1]}
+                    lang={lang}
+                    onSendMessage={onSendMessage}
+                  />
+                  {cartBubbles
+                    .filter((b) => b.afterMessageId === m.id)
+                    .map((b) => (
+                      <div key={b.id} className="flex justify-start kalpa-msg-in mt-2">
+                        <div className="max-w-full sm:max-w-[88%] flex flex-col gap-2.5 w-full">
+                          <CartAddedBubble
+                            productName={b.productName}
+                            onSendMessage={onSendMessage}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              ))}
+              {orphanedBubbles.map((b) => (
+                <div key={b.id} className="flex justify-start kalpa-msg-in mt-2">
+                  <div className="max-w-full sm:max-w-[88%] flex flex-col gap-2.5 w-full">
+                    <CartAddedBubble productName={b.productName} onSendMessage={onSendMessage} />
+                  </div>
+                </div>
+              ))}
+            </>
+          )
+        })()}
         {isThinking && <ToolThinking texts={tr.thinkingMessages} />}
         <div ref={endRef} />
       </div>

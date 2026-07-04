@@ -74,9 +74,9 @@ export function PayNowButton({
         <p className="mt-3 text-[13px]" style={{ color: 'var(--color-kalpa-red)' }}>
           This payment link has expired. Start a new order.
         </p>
-      ) : (
+      ) : paymentUrl ? (
         <a
-          href={paymentUrl || 'https://www.kapruka.com/'}
+          href={paymentUrl}
           target="_blank"
           rel="noreferrer"
           className="mt-3 inline-flex w-full items-center justify-center h-11 text-[15px] font-bold"
@@ -88,6 +88,15 @@ export function PayNowButton({
         >
           {tr.payNow}
         </a>
+      ) : (
+        // NEVER fall back to a generic/guessed URL (e.g. the site homepage).
+        // A "Pay now" button that silently opens the wrong page is worse than
+        // no button at all — it looks like it worked while sending the user
+        // nowhere near actual checkout. Surface the failure instead.
+        <p className="mt-3 text-[13px]" style={{ color: 'var(--color-kalpa-red)' }}>
+          Checkout link unavailable right now — ask Kalpa to resend it or say &quot;retry
+          checkout&quot;.
+        </p>
       )}
     </div>
   )

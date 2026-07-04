@@ -36,6 +36,21 @@ export function ChatInput({
     inputRef.current?.focus()
   }, [])
 
+  // Hard guard against double submission. `disabled` is a prop derived from
+  // parent state (isLoading), which only updates on the NEXT render — a
+  // rapid double-fire in the SAME tick (Enter key auto-repeat, or an Enter
+  // keypress immediately followed by a Send button click) can call submit()
+  // twice before `disabled` has a chance to become true, sending the exact
+  // same message as two separate real requests (observed: two concurrent
+  // `ask_delivery_date` calls, two calendars, and a corrupted shared chat
+  // store causing a render crash). This ref closes that window regardless of
+  // render timing, and only re-arms once the parent actually reports we're
+  // free to submit again.
+  const isSubmittingRef = useRef(false)
+  useEffect(() => {
+    if (!disabled) isSubmittingRef.current = false
+  }, [disabled])
+
   // Auto-focus input when user starts typing anywhere on the page
   useEffect(() => {
     function onWindowKeyDown(e: KeyboardEvent) {
@@ -72,6 +87,8 @@ export function ChatInput({
 
   function submit() {
     if (!value?.trim() || disabled) return
+    if (isSubmittingRef.current) return
+    isSubmittingRef.current = true
     if (isControlled && controlledOnSubmit) {
       controlledOnSubmit({ preventDefault: () => {} } as React.FormEvent)
     } else if (onSend) {
@@ -82,7 +99,9 @@ export function ChatInput({
   }
 
   function onKey(e: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    // e.repeat is true for OS-level key auto-repeat when Enter is held down —
+    // ignore those outright rather than relying solely on the submission lock.
+    if (e.key === 'Enter' && !e.shiftKey && !e.repeat) {
       e.preventDefault()
       submit()
     }

@@ -74,6 +74,22 @@ export type SenderDetails = {
   email?: string | null
 }
 
+/**
+ * The last real 'kapruka_create_order' result, persisted once at the moment
+ * the order tool actually succeeds — the single source of truth for both
+ * the in-chat PayNowButton card AND the CartDrawer footer. Neither should
+ * ever re-derive the total or guess a payment link independently; both must
+ * read from here so they can never drift apart or show a fallback link.
+ */
+export type LastOrder = {
+  ref: string
+  total: number
+  deliveryFee: number
+  items: number
+  expiresAt: number
+  paymentUrl?: string
+}
+
 type Store = {
   language: Lang
   setLanguage: (l: Lang) => void
@@ -111,6 +127,9 @@ type Store = {
   restored: boolean
   setRestored: (b: boolean) => void
   reset: () => void
+
+  lastOrder: LastOrder | null
+  setLastOrder: (o: LastOrder | null) => void
 }
 
 const STORAGE_KEY = 'kalpa.session.v1'
@@ -126,6 +145,7 @@ type Persisted = {
   specialNote: string | null
   lastSearchResults: Product[]
   conversationId?: string
+  lastOrder?: LastOrder | null
 }
 
 function load(): Persisted | null {
@@ -195,7 +215,11 @@ export const useKalpa = create<Store>((set, get) => ({
     persist(get)
   },
   clearCart: () => {
-    set((s) => ({ cart: [], phase: s.phase !== 'browsing' ? 'browsing' : s.phase }))
+    set((s) => ({
+      cart: [],
+      phase: s.phase !== 'browsing' ? 'browsing' : s.phase,
+      lastOrder: null,
+    }))
     persist(get)
   },
   setIcing: (productId, text, skipped) => {
@@ -245,6 +269,12 @@ export const useKalpa = create<Store>((set, get) => ({
   restored: !!initial && ((initial.cart?.length ?? 0) > 0 || initial.phase !== 'browsing'),
   setRestored: (b) => set({ restored: b }),
 
+  lastOrder: initial?.lastOrder ?? null,
+  setLastOrder: (lastOrder) => {
+    set({ lastOrder })
+    persist(get)
+  },
+
   reset: () => {
     if (typeof window !== 'undefined') {
       localStorage.removeItem(STORAGE_KEY)
@@ -261,6 +291,7 @@ export const useKalpa = create<Store>((set, get) => ({
       specialNote: null,
       lastSearchResults: [],
       conversationId: randomUUID(),
+      lastOrder: null,
     })
   },
 }))
@@ -276,6 +307,7 @@ function persist(get: () => Store) {
     giftMessage,
     specialNote,
     lastSearchResults,
+    lastOrder,
   } = get()
   const { conversationId } = get()
   save({
@@ -289,6 +321,7 @@ function persist(get: () => Store) {
     specialNote,
     lastSearchResults,
     conversationId,
+    lastOrder,
   })
 }
 
@@ -304,6 +337,17 @@ export function cartProducts(): { item: CartItem; product: Product }[] {
 
 export function cartTotal(): number {
   return cartProducts().reduce((sum, { item, product }) => sum + item.qty * priceAmount(product), 0)
+}
+
+/**
+ * Items total + delivery fee, used anywhere a real, order-inclusive total
+ * needs to be shown (CartDrawer footer, etc.) without a confirmed order yet.
+ * Once a real order exists, prefer `store.lastOrder.total` instead — it's
+ * the authoritative number from the actual 'kapruka_create_order' result.
+ */
+export function cartTotalWithDelivery(): number {
+  const delivery = useKalpa.getState().delivery
+  return cartTotal() + (delivery?.rate_lkr ?? 0)
 }
 
 export { search }

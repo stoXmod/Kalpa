@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { X, Minus, Plus, Trash2, Check, AlertTriangle } from 'lucide-react'
-import { useKalpa, cartTotal } from '@/state/kalpa-store'
+import { useKalpa, cartTotalWithDelivery } from '@/state/kalpa-store'
 import { byId, isCake, mainImage, priceAmount } from '@/data/catalog'
 import { t } from '@/data/i18n'
 import { formatLKR } from '@/lib/format'
@@ -25,6 +25,7 @@ export function CartDrawer() {
   const setQty = useKalpa((s) => s.setQty)
   const removeFromCart = useKalpa((s) => s.removeFromCart)
   const clearCart = useKalpa((s) => s.clearCart)
+  const lastOrder = useKalpa((s) => s.lastOrder)
   const tr = t[lang]
   const [isMobile, setIsMobile] = useState(false)
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null)
@@ -49,7 +50,11 @@ export function CartDrawer() {
 
   if (!open) return null
 
-  const total = cartTotal()
+  // Once a real order exists (phase === 'ordered'), lastOrder is the ONLY
+  // authoritative total/link — it's the actual 'kapruka_create_order' result,
+  // not a re-derived guess. Before that, fall back to items + delivery fee
+  // (still real numbers, just not order-confirmed yet).
+  const total = phase === 'ordered' && lastOrder ? lastOrder.total : cartTotalWithDelivery()
   const count = cart.reduce((n, c) => n + c.qty, 0)
 
   const hint: Record<typeof phase, string> = {
@@ -244,21 +249,31 @@ export function CartDrawer() {
               {hint[phase]}
             </p>
           )}
-          {phase === 'ordered' && (
-            <a
-              href="https://www.kapruka.com/"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center justify-center h-11 text-[14px] font-bold rounded-md"
-              style={{
-                background: 'var(--color-kalpa-yellow)',
-                color: 'var(--color-kalpa-ink)',
-                borderRadius: 6,
-              }}
-            >
-              {tr.payNow}
-            </a>
-          )}
+          {phase === 'ordered' &&
+            (lastOrder?.paymentUrl ? (
+              <a
+                href={lastOrder.paymentUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center h-11 text-[14px] font-bold rounded-md"
+                style={{
+                  background: 'var(--color-kalpa-yellow)',
+                  color: 'var(--color-kalpa-ink)',
+                  borderRadius: 6,
+                }}
+              >
+                {tr.payNow}
+              </a>
+            ) : (
+              // NEVER fall back to a generic link (e.g. the site homepage) —
+              // that silently sends the user to the wrong place while
+              // looking like a working payment button. Surface the failure
+              // instead; the in-chat PayNowButton card is the same real
+              // link once it resolves.
+              <p className="text-[12px] text-center" style={{ color: 'var(--color-kalpa-red)' }}>
+                Checkout link unavailable — use the Pay now button in the chat.
+              </p>
+            ))}
         </footer>
       </aside>
 
