@@ -26,10 +26,6 @@ export function ChatThread({
   const [mountTime] = useState(() => Date.now())
 
   const isThinkingRef = useRef(isThinking)
-  isThinkingRef.current = isThinking
-
-  // Timestamp until which observers must scroll unconditionally (new message window).
-  const forceScrollUntil = useRef(0)
 
   const scrollToBottom = (smooth = false) => {
     endRef.current?.scrollIntoView({
@@ -45,11 +41,6 @@ export function ChatThread({
     prevMessagesLength.current = aiMessages.length
 
     if (isNewMessage || isHydration || isThinking) {
-      // Force observers to scroll for 2s to handle async content (images, product cards)
-      // that renders AFTER the first scrollIntoView call.
-      if (isNewMessage || isThinking) {
-        forceScrollUntil.current = Date.now() + 2000
-      }
       scrollToBottom(!isHydration)
     }
   }, [aiMessages.length, isThinking])
@@ -60,14 +51,19 @@ export function ChatThread({
     const container = scroller?.firstElementChild
     if (!container || !scroller) return
 
+    let lastScrollHeight = scroller.scrollHeight
+
     const resizeObserver = new ResizeObserver(() => {
       const isNearBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 200
       const isInitialPhase = Date.now() - mountTime < 1500
-      const isForced = Date.now() < forceScrollUntil.current
 
-      if (isNearBottom || isThinkingRef.current || isInitialPhase || isForced) {
+      if (isNearBottom || isThinkingRef.current || isInitialPhase) {
         scrollToBottom()
       }
+
+      requestAnimationFrame(() => {
+        lastScrollHeight = scroller.scrollHeight
+      })
     })
 
     resizeObserver.observe(container)
@@ -83,9 +79,7 @@ export function ChatThread({
 
     const mutationObserver = new MutationObserver(() => {
       const isNearBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 300
-      const isForced = Date.now() < forceScrollUntil.current
-
-      if (isNearBottom || isThinkingRef.current || isForced) {
+      if (isNearBottom || isThinkingRef.current) {
         // Small rAF delay ensures the newly inserted element has painted and
         // the scroll container has updated its scrollHeight.
         requestAnimationFrame(() => scrollToBottom())
@@ -120,19 +114,6 @@ export function ChatThread({
                   typeof (p as Record<string, unknown>).text === 'string' &&
                   ((p as Record<string, unknown>).text as string).trim(),
               )
-              // Also keep messages that have an in-flight tool call (state=
-              // "call"). During the transition from streaming text → tool call,
-              // the message briefly has no text and no completed tool result,
-              // which causes it to flash out of the list. Keeping it visible
-              // until the tool result arrives eliminates the flicker.
-              const hasPendingTool = m.parts.some((p: unknown) => {
-                const rp = p as Record<string, unknown>
-                if (typeof rp.type !== 'string' || !rp.type.startsWith('tool-')) return false
-                const inv = (rp.toolInvocation as Record<string, unknown>) || rp
-                return (
-                  (inv?.state as string) === 'call' || (inv?.state as string) === 'partial-call'
-                )
-              })
               const hasVisibleTool = m.parts.some((p: unknown) => {
                 const rp = p as Record<string, unknown>
                 if (typeof rp.type !== 'string' || !rp.type.startsWith('tool-')) return false
@@ -152,7 +133,7 @@ export function ChatThread({
                 ])
                 return VISIBLE_TOOLS.has(name)
               })
-              return hasText || hasVisibleTool || hasPendingTool
+              return hasText || hasVisibleTool
             }
             const text =
               m.parts
