@@ -2,26 +2,45 @@ import { createMCPClient } from '@ai-sdk/mcp'
 import { tool, jsonSchema } from 'ai'
 import { flattenMcpSchema } from './schema-utils'
 
-export async function connectToKaprukaMcp() {
+export async function connectToKaprukaMcp(options?: {
+  onCallTool?: (
+    toolName: string,
+    args: Record<string, unknown>,
+    execute: () => Promise<{ isError?: boolean; content?: unknown }>,
+  ) => Promise<{ isError?: boolean; content?: unknown }>
+}) {
   const url = process.env.KAPRUKA_MCP_URL || 'https://mcp.kapruka.com/mcp'
 
   const mcpClient = await createMCPClient({
     transport: { type: 'http', url },
   })
 
-  // Cast to `any` to access protocol-level methods (@ai-sdk/mcp doesn't export these types)
-  const rawClient = mcpClient as any
+  interface RawMcpClient {
+    listTools(): Promise<{
+      tools: Array<{ name: string; description?: string; inputSchema?: unknown }>
+    }>
+    callTool(args: {
+      name: string
+      arguments: unknown
+      options?: { signal?: AbortSignal }
+    }): Promise<{ isError?: boolean; content?: unknown }>
+  }
+
+  // Cast to RawMcpClient to access protocol-level methods (@ai-sdk/mcp doesn't export these types)
+  const rawClient = mcpClient as unknown as RawMcpClient
 
   return {
     ...mcpClient,
     tools: async () => {
       const definitions = await rawClient.listTools()
 
-      const tools: Record<string, any> = {}
+      const tools: Record<string, unknown> = {}
 
       for (const def of definitions.tools ?? []) {
         const toolName: string = def.name
-        const { schema: flatSchema, wasWrapped } = flattenMcpSchema(def.inputSchema ?? {})
+        const { schema: flatSchema, wasWrapped } = flattenMcpSchema(
+          (def.inputSchema as Record<string, unknown>) ?? {},
+        )
 
         let description = def.description ?? ''
 
@@ -37,34 +56,49 @@ export async function connectToKaprukaMcp() {
           description,
           inputSchema: jsonSchema(flatSchema),
           execute: async (args: unknown, opts?: { abortSignal?: AbortSignal }) => {
-            const mcpArgs = wasWrapped ? { params: args } : args
+            const mcpArgs = (wasWrapped ? { params: args } : args) as Record<string, unknown>
 
             // Retry up to 3 times on rate-limit errors with exponential backoff.
             // Parallel tool calls (e.g. update_session + kapruka_search_products)
             // can trigger rate limiting when both hit the MCP server simultaneously.
-            let result: any
+            let result: { isError?: boolean; content?: unknown } = {}
             let lastError: string | null = null
-            for (let attempt = 0; attempt < 3; attempt++) {
-              if (attempt > 0) {
-                const delayMs = attempt * 1200 // 1.2s, 2.4s
-                console.log(`[mcp] rate-limit retry ${attempt} for ${toolName} in ${delayMs}ms`)
-                await new Promise((r) => setTimeout(r, delayMs))
+
+            const doCall = async () => {
+              let res: { isError?: boolean; content?: unknown } = {}
+              for (let attempt = 0; attempt < 3; attempt++) {
+                if (attempt > 0) {
+                  const delayMs = attempt * 1200 // 1.2s, 2.4s
+                  console.log(`[mcp] rate-limit retry ${attempt} for ${toolName} in ${delayMs}ms`)
+                  await new Promise((r) => setTimeout(r, delayMs))
+                }
+                res = await rawClient.callTool({
+                  name: toolName,
+                  arguments: mcpArgs as Record<string, unknown>,
+                  options: { signal: opts?.abortSignal },
+                })
+                if (!res.isError) break
+                const errText = JSON.stringify(res.content)
+                if (!errText.toLowerCase().includes('rate limit')) break // non-retryable
+                lastError = errText
               }
-              result = await rawClient.callTool({
-                name: toolName,
-                arguments: mcpArgs as any,
-                options: { signal: opts?.abortSignal },
-              })
-              if (!result.isError) break
-              const errText = JSON.stringify(result.content)
-              if (!errText.toLowerCase().includes('rate limit')) break // non-retryable
-              lastError = errText
+              return res
+            }
+
+            try {
+              if (options?.onCallTool) {
+                result = await options.onCallTool(toolName, mcpArgs, doCall)
+              } else {
+                result = await doCall()
+              }
+            } catch (err) {
+              return `Error: ${err instanceof Error ? err.message : String(err)}`
             }
 
             if (result.isError) {
               return `Error: ${lastError ?? JSON.stringify(result.content)}`
             }
-            const text = (result.content as any[])
+            const text = (result.content as Array<{ type?: string; text?: string }>)
               ?.filter((c) => c.type === 'text')
               ?.map((c) => c.text)
               ?.join('\n')
@@ -72,7 +106,7 @@ export async function connectToKaprukaMcp() {
               try {
                 const parsed = JSON.parse(text)
                 if (typeof parsed === 'object' && parsed !== null) {
-                  parsed._ai_instruction =
+                  ;(parsed as Record<string, unknown>)._ai_instruction =
                     'CRITICAL: The UI has rendered this result. DO NOT call this tool again in this turn. Proceed to output text and STOP.'
                 }
                 return parsed

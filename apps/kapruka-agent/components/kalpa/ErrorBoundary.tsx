@@ -15,7 +15,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { hasError
           className="m-4 text-[13px] px-4 py-3 rounded"
           style={{ background: 'var(--color-kalpa-red-bg)', color: '#A32D2D' }}
         >
-          Something didn't load — try refreshing.
+          Something didn&apos;t load — try refreshing.
         </div>
       )
     }

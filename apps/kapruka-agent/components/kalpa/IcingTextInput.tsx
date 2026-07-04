@@ -29,7 +29,7 @@ export function IcingTextInput({
       }}
     >
       <p className="text-[13px]" style={{ color: 'var(--color-kalpa-ink)' }}>
-        🎂 {tr.icingPrompt} <strong>"{productName}"</strong>?
+        🎂 {tr.icingPrompt} <strong>&quot;{productName}&quot;</strong>?
       </p>
       <input
         type="text"

@@ -18,6 +18,14 @@
 import { streamText, stepCountIs, convertToModelMessages } from 'ai'
 import { openrouter } from '@openrouter/ai-sdk-provider'
 import { connectToKaprukaMcp } from '@kapruka/mcp-client'
+import {
+  getSigilClient,
+  AGENT_NAME_DEFLECTION,
+  AGENT_NAME_GREETING,
+  AGENT_NAME_SHOPPING,
+  AGENT_VERSION,
+} from './sigil'
+import { mapInputMessages } from '@grafana/sigil-sdk-js/vercel-ai-sdk'
 
 /**
  * Converts a raw stream error into a friendly chat message shown to the user.
@@ -57,13 +65,14 @@ import { normalizeInput, routeTurn, computeCostUsd, extractTokenUsage } from '@k
 import { getModelForTierAndLanguage } from './config.server'
 import type { getModelRegistry } from './config.server'
 import { emitTurnTelemetry } from './telemetry'
+import type { SanitizableMessage } from '@kapruka/security'
 // import { retrieveProducts } from './retrieve' // disabled — see Stage 2 comment above
 
 export interface HandleTurnParams {
   session: ShoppingSession
-  messages: any[]
+  messages: SanitizableMessage[]
   lastUserText: string
-  standardMessages: any[] // defensive-mapped messages for convertToModelMessages
+  standardMessages: SanitizableMessage[] // defensive-mapped messages for convertToModelMessages
   requestId: string
   turnStartMs: number
   registry: ReturnType<typeof getModelRegistry>
@@ -95,7 +104,7 @@ export async function handleTurn({
   )
 
   // ── Stage 1: Route turn ───────────────────────────────────────────────────
-  const historyLength = messages.filter((m: any) => m.role === 'user').length
+  const historyLength = messages.filter((m: SanitizableMessage) => m.role === 'user').length
   let routing = routeTurn(normalizedInput, historyLength)
   console.log(`[kalpa][${requestId}] ── Stage 1 ──────────────────────────────`)
   console.log(`[kalpa][${requestId}] history:    ${historyLength} user turns`)
@@ -132,18 +141,56 @@ export async function handleTurn({
     const simpleConfig = getModelForTierAndLanguage(registry, 'SIMPLE', effectiveLanguage)
     console.log(`[kalpa][${requestId}] ── OFF-TOPIC deflection ──────────────────`)
     console.log(`[kalpa][${requestId}] model:      ${simpleConfig.modelId}`)
-    const deflectionResult = streamText({
-      model: openrouter(simpleConfig.modelId),
-      system: `You are Kalpa, an AI shopping guide for Kapruka.com.
+    const modelMessages = await convertToModelMessages(
+      standardMessages as unknown as import('ai').UIMessage[],
+    )
+
+    const sigil = getSigilClient()
+    const deflectionSystem = `You are Kalpa, an AI shopping guide for Kapruka.com.
 The user has asked something off-topic.
 Please politely deflect them back to shopping for cakes, flowers and gifts.
-Suggested message: ${getDeflectionMessage()}`,
-      messages: await convertToModelMessages(standardMessages),
+Suggested message: ${getDeflectionMessage()}`
+
+    const recorder = sigil?.startStreamingGeneration({
+      conversationId: session.conversation_id || requestId,
+      agentName: AGENT_NAME_DEFLECTION,
+      agentVersion: AGENT_VERSION,
+      model: { provider: 'openrouter', name: simpleConfig.modelId },
+      systemPrompt: deflectionSystem,
+      tags: { 'kalpa.tier': 'SIMPLE', 'kalpa.intent': 'off_topic_deflection' },
+    })
+
+    let firstTokenDeflection = true
+    const deflectionResult = streamText({
+      model: openrouter(simpleConfig.modelId),
+      system: deflectionSystem,
+      messages: modelMessages,
       maxOutputTokens: simpleConfig.maxOutputTokens,
       maxRetries: 1,
-      onFinish: async ({ totalUsage }) => {
+      onChunk: () => {
+        if (firstTokenDeflection) {
+          firstTokenDeflection = false
+          recorder?.setFirstTokenAt(new Date())
+        }
+      },
+      onFinish: async ({ totalUsage, text, finishReason }) => {
         const usage = extractTokenUsage(totalUsage)
         const cost = computeCostUsd(usage, simpleConfig)
+        recorder?.setResult({
+          input: mapInputMessages([
+            { role: 'system', content: deflectionSystem },
+            ...modelMessages,
+          ]),
+          output: [{ role: 'assistant', content: text || '' }],
+          usage: {
+            inputTokens: usage.inputTokens,
+            outputTokens: usage.outputTokens,
+            totalTokens: usage.inputTokens + usage.outputTokens,
+          },
+          stopReason: finishReason,
+          metadata: { costUsd: cost },
+        })
+        recorder?.end()
         const latencyMs = Date.now() - turnStartMs
         console.log(`[kalpa][${requestId}] ── onFinish (off-topic) ───────────────`)
         console.log(
@@ -178,21 +225,59 @@ Suggested message: ${getDeflectionMessage()}`,
     console.log(`[kalpa][${requestId}] model:      ${simpleConfig.modelId}`)
     console.log(`[kalpa][${requestId}] stepBudget: 1`)
     console.log(`[kalpa][${requestId}] promptLen:  ${(stablePrompt + volatileSuffix).length} chars`)
+
+    const modelMessages = await convertToModelMessages(
+      standardMessages as unknown as import('ai').UIMessage[],
+    )
+    const systemPromptText = `${stablePrompt}\n\n${volatileSuffix}`
+
+    const sigil = getSigilClient()
+    const recorder = sigil?.startStreamingGeneration({
+      conversationId: session.conversation_id || requestId,
+      agentName: AGENT_NAME_GREETING,
+      agentVersion: AGENT_VERSION,
+      model: { provider: 'openrouter', name: simpleConfig.modelId },
+      systemPrompt: systemPromptText,
+      tags: { 'kalpa.tier': 'SIMPLE', 'kalpa.intent': routing.intent },
+    })
+
+    let firstTokenSimple = true
     const simpleResult = streamText({
       model: openrouter(simpleConfig.modelId),
-      system: `${stablePrompt}\n\n${volatileSuffix}`,
-      messages: await convertToModelMessages(standardMessages),
+      system: systemPromptText,
+      messages: modelMessages,
       maxOutputTokens: simpleConfig.maxOutputTokens,
       stopWhen: stepCountIs(1),
       maxRetries: 1,
-      onStepFinish: ({ toolCalls, toolResults, text, usage: stepUsage, finishReason }) => {
+      onChunk: () => {
+        if (firstTokenSimple) {
+          firstTokenSimple = false
+          recorder?.setFirstTokenAt(new Date())
+        }
+      },
+      onStepFinish: ({ toolCalls, text, usage: stepUsage, finishReason }) => {
         console.log(
           `[kalpa][${requestId}] step(SIMPLE) finish=${finishReason} text=${text?.length ?? 0}chars tools=${toolCalls?.length ?? 0} in=${stepUsage?.inputTokens ?? '?'} out=${stepUsage?.outputTokens ?? '?'}`,
         )
       },
-      onFinish: async ({ totalUsage }) => {
+      onFinish: async ({ totalUsage, text, finishReason }) => {
         const usage = extractTokenUsage(totalUsage)
         const cost = computeCostUsd(usage, simpleConfig)
+        recorder?.setResult({
+          input: mapInputMessages([
+            { role: 'system', content: systemPromptText },
+            ...modelMessages,
+          ]),
+          output: [{ role: 'assistant', content: text || '' }],
+          usage: {
+            inputTokens: usage.inputTokens,
+            outputTokens: usage.outputTokens,
+            totalTokens: usage.inputTokens + usage.outputTokens,
+          },
+          stopReason: finishReason,
+          metadata: { costUsd: cost },
+        })
+        recorder?.end()
         const latencyMs = Date.now() - turnStartMs
         console.log(`[kalpa][${requestId}] ── onFinish (SIMPLE) ─────────────────`)
         console.log(
@@ -230,7 +315,27 @@ Suggested message: ${getDeflectionMessage()}`,
 
   // Stage 3 setup: open MCP
   console.log(`[kalpa][${requestId}] ── Stage 3 (${routing.tier}) ──────────────────────`)
-  const mcpClient = await connectToKaprukaMcp()
+  const sigil = getSigilClient()
+  const mcpClient = await connectToKaprukaMcp({
+    onCallTool: async (toolName, mcpArgs, doCall) => {
+      const toolRec = sigil?.startToolExecution({
+        toolName,
+        toolType: 'function',
+        agentName: AGENT_NAME_SHOPPING,
+        agentVersion: AGENT_VERSION,
+      })
+      try {
+        const res = await doCall()
+        toolRec?.setResult({ arguments: mcpArgs, result: res.content })
+        return res
+      } catch (err) {
+        toolRec?.setCallError(err)
+        throw err
+      } finally {
+        toolRec?.end()
+      }
+    },
+  })
   const tools = await mcpClient.tools()
   console.log(
     `[kalpa][${requestId}] MCP:        connected, ${Object.keys(tools).length} tools available`,
@@ -287,16 +392,36 @@ Suggested message: ${getDeflectionMessage()}`,
   console.log(`[kalpa][${requestId}] phase:      ${session.phase}`)
 
   // Stage 3: stream
+  const modelMessages = await convertToModelMessages(
+    standardMessages as unknown as import('ai').UIMessage[],
+  )
+
+  const recorder = sigil?.startStreamingGeneration({
+    conversationId: session.conversation_id || requestId,
+    agentName: AGENT_NAME_SHOPPING,
+    agentVersion: AGENT_VERSION,
+    model: { provider: 'openrouter', name: modelConfig.modelId },
+    systemPrompt: systemPrompt,
+    tags: { 'kalpa.tier': routing.tier, 'kalpa.intent': routing.intent },
+  })
+
+  let firstTokenShopping = true
   const result = streamText({
     model: openrouter(modelConfig.modelId),
     system: systemPrompt,
-    messages: await convertToModelMessages(standardMessages),
-    tools,
+    messages: modelMessages,
+    tools: tools as import('ai').ToolSet,
     stopWhen: stepCountIs(stepBudget),
     maxOutputTokens: modelConfig.maxOutputTokens,
     maxRetries: 3,
+    onChunk: () => {
+      if (firstTokenShopping) {
+        firstTokenShopping = false
+        recorder?.setFirstTokenAt(new Date())
+      }
+    },
     onStepFinish: ({ toolCalls, toolResults, text, usage: stepUsage, finishReason }) => {
-      const toolNames = toolCalls?.map((tc: any) => tc.toolName).join(', ') || 'none'
+      const toolNames = toolCalls?.map((tc) => tc.toolName).join(', ') || 'none'
       console.log(`[kalpa][${requestId}] ── step ─────────────────────────────────`)
       console.log(`[kalpa][${requestId}] finishReason: ${finishReason}`)
       console.log(`[kalpa][${requestId}] text:         ${text?.length ?? 0} chars`)
@@ -304,13 +429,13 @@ Suggested message: ${getDeflectionMessage()}`,
       if (toolCalls?.length) {
         for (const tc of toolCalls) {
           console.log(
-            `[kalpa][${requestId}]   call:     ${tc.toolName}(${JSON.stringify((tc as any).input ?? {}).slice(0, 200)})`,
+            `[kalpa][${requestId}]   call:     ${tc.toolName}(${JSON.stringify(('args' in tc ? tc.args : {}) ?? {}).slice(0, 200)})`,
           )
         }
       }
       if (toolResults?.length) {
         for (const tr of toolResults) {
-          const outputStr = JSON.stringify((tr as any).output ?? tr).slice(0, 300)
+          const outputStr = JSON.stringify(('result' in tr ? tr.result : tr) ?? tr).slice(0, 300)
           console.log(`[kalpa][${requestId}]   result:   ${tr.toolName} → ${outputStr}`)
         }
       }
@@ -318,11 +443,23 @@ Suggested message: ${getDeflectionMessage()}`,
         `[kalpa][${requestId}] stepTokens:   in=${stepUsage?.inputTokens ?? '?'} out=${stepUsage?.outputTokens ?? '?'}`,
       )
     },
-    onFinish: async ({ totalUsage }) => {
+    onFinish: async ({ totalUsage, text, finishReason }) => {
       await mcpClient.close()
       // Stage 4: telemetry — fire-and-forget, never block the stream
       const usage = extractTokenUsage(totalUsage)
       const cost = computeCostUsd(usage, modelConfig)
+      recorder?.setResult({
+        input: mapInputMessages([{ role: 'system', content: systemPrompt }, ...modelMessages]),
+        output: [{ role: 'assistant', content: text || '' }],
+        usage: {
+          inputTokens: usage.inputTokens,
+          outputTokens: usage.outputTokens,
+          totalTokens: usage.inputTokens + usage.outputTokens,
+        },
+        stopReason: finishReason,
+        metadata: { costUsd: cost },
+      })
+      recorder?.end()
       const latencyMs = Date.now() - turnStartMs
       console.log(`[kalpa][${requestId}] ── onFinish (${routing.tier}) ─────────────`)
       console.log(

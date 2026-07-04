@@ -26,6 +26,7 @@ export type Product = {
   category: { id: string; name: string; slug: string; path?: string }
   variants: ProductVariant[]
   images: string[]
+  image_url?: string
   attributes: {
     type: string // 'cakes' triggers IcingTextInput
     subtype: string
@@ -42,10 +43,10 @@ export type Product = {
 }
 
 // Convenience accessors (keep call sites clean)
-export const mainImage = (p: any): string =>
+export const mainImage = (p: Product): string =>
   p.images?.[0] ?? p.image_url ?? 'https://via.placeholder.com/600x600?text=No+Image'
 export const priceAmount = (p: Product): number => p.price?.amount || 0
-export const isCake = (p: any): boolean =>
+export const isCake = (p: Product): boolean =>
   p.attributes?.type === 'cakes' || p.category?.slug === 'cakes'
 
 const img = (seed: string, w = 600) =>
@@ -259,10 +260,10 @@ export const catalog: Product[] = [
 
 export const dynamicCatalog: Map<string, Product> = new Map()
 
-export function registerProducts(products: any[]) {
+export function registerProducts(products: Product[]) {
   for (const p of products) {
     if (p && p.id) {
-      dynamicCatalog.set(p.id, p as Product)
+      dynamicCatalog.set(p.id, p)
     }
   }
 }

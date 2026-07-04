@@ -20,7 +20,6 @@ export function ChatInput({
   onSend,
   disabled: controlledDisabled,
 }: ChatInputProps) {
-  const phase = useKalpa((s) => s.phase)
   const lang = useKalpa((s) => s.language)
   const tr = t[lang]
 

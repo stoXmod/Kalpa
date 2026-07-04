@@ -9,7 +9,13 @@
  *
  * All routing, retrieval, model selection, and telemetry live in handle-turn.ts.
  */
-import { checkRateLimit, sanitizeMessagesForApi, sanitizeSessionForApi } from '@kapruka/security'
+import {
+  checkRateLimit,
+  sanitizeMessagesForApi,
+  sanitizeSessionForApi,
+  type SanitizableMessage,
+  type MessagePart,
+} from '@kapruka/security'
 import { SessionSchema } from '@kapruka/types'
 import { ZodError } from 'zod'
 import { randomUUID } from 'node:crypto'
@@ -24,9 +30,8 @@ export async function POST(req: Request) {
   const requestId = randomUUID()
   const turnStartMs = Date.now()
 
-  // 1. Rate limiting
-  const forwarded = req.headers.get('x-forwarded-for') ?? ''
-  const ip = forwarded.split(',').at(-1)?.trim() || 'anonymous'
+  // 1. Basic rate limiting
+  const ip = req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? 'unknown'
   if (!checkRateLimit(ip)) {
     return new Response('Too many requests', { status: 429 })
   }
@@ -39,7 +44,7 @@ export async function POST(req: Request) {
 
     // 2. Validate + sanitize
     let session: import('@kapruka/types').ShoppingSession
-    let messages: any[]
+    let messages: SanitizableMessage[]
 
     try {
       session = SessionSchema.parse(sanitizeSessionForApi(body.session))
@@ -56,15 +61,15 @@ export async function POST(req: Request) {
 
     // 3. Extract last user text
     const CART_PREFIX = '__cart__:'
-    const userMessages = messages.filter((m: any) => m.role === 'user')
+    const userMessages = messages.filter((m: SanitizableMessage) => m.role === 'user')
     const lastUserMessage = userMessages[userMessages.length - 1] ?? null
 
     let lastUserText = ''
     if (lastUserMessage) {
       if (Array.isArray(lastUserMessage.parts)) {
         lastUserText = lastUserMessage.parts
-          .filter((p: any) => p.type === 'text')
-          .map((p: any) => p.text ?? '')
+          .filter((p: MessagePart) => p.type === 'text')
+          .map((p: MessagePart) => p.text ?? '')
           .join('')
       } else if (typeof lastUserMessage.content === 'string') {
         lastUserText = lastUserMessage.content
@@ -82,20 +87,23 @@ export async function POST(req: Request) {
     // Filter out local-only assistant bubbles (__CART_ADDED__:) before reaching the model.
     // Also strip __cart__: prefix from user message parts so the AI never sees it.
     const standardMessages = messages
-      .filter((m: any) => {
+      .filter((m: SanitizableMessage) => {
         if (m.role !== 'assistant') return true
         const text = Array.isArray(m.parts)
           ? m.parts
-              .filter((p: any) => p.type === 'text')
-              .map((p: any) => p.text ?? '')
+              .filter((p: MessagePart) => p.type === 'text')
+              .map((p: MessagePart) => p.text ?? '')
               .join('')
           : (m.content ?? '')
         return !text.startsWith('__CART_ADDED__:')
       })
-      .map((m: any, index: number, arr: any[]) => {
+      .map((m: SanitizableMessage, index: number, arr: SanitizableMessage[]) => {
         const isLast = index === arr.length - 1
         const cartCount = session.cart
-          ? session.cart.reduce((n: any, c: any) => n + (c.quantity || 0), 0)
+          ? session.cart.reduce(
+              (n: number, c: import('@kapruka/types').CartItem) => n + (c.quantity || 0),
+              0,
+            )
           : 0
         const cartContext =
           isLast && m.role === 'user'
@@ -105,7 +113,7 @@ export async function POST(req: Request) {
         // Strip __cart__: prefix from text parts so the AI sees clean text.
         const parts = (
           Array.isArray(m.parts) ? m.parts : [{ type: 'text', text: m.content || '' }]
-        ).map((p: any) => {
+        ).map((p: MessagePart) => {
           if (p.type === 'text' && typeof p.text === 'string') {
             let text = p.text.startsWith(CART_PREFIX) ? p.text.slice(CART_PREFIX.length) : p.text
             if (isLast && m.role === 'user') {

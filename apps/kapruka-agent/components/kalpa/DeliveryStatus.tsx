@@ -4,7 +4,7 @@ import { t } from '@/data/i18n'
 import { useKalpa } from '@/state/kalpa-store'
 import { formatLKR } from '@/lib/format'
 
-type DeliveryInfo = {
+export type DeliveryInfo = {
   status: 'ok' | 'error'
   city: string
   date: string
@@ -47,6 +47,7 @@ export function DeliveryStatus({
         useKalpa.setState({ cart: newCart })
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [info.status, info.fee, info.city, info.date])
 
   const onAcceptNextDate = () => {
@@ -80,7 +81,7 @@ export function DeliveryStatus({
           {info.fee ? `${formatLKR(info.fee)} · ` : ''}
           {info.city} · {info.date}
         </p>
-        {(info as any).perishable && (
+        {Boolean((info as Record<string, unknown>).perishable) && (
           <div
             className="mt-2 flex gap-2 text-[12px] px-2.5 py-2 rounded"
             style={{

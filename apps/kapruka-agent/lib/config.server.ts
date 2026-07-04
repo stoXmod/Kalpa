@@ -96,7 +96,9 @@ export function getModelForTierAndLanguage(
   tier: Tier,
   language: Language,
 ): ModelConfig {
-  const override = (registry.LANGUAGE_MODEL_OVERRIDES as any)?.[language]?.[tier]
+  const override = (registry.LANGUAGE_MODEL_OVERRIDES as Record<string, Record<string, string>>)?.[
+    language
+  ]?.[tier]
   if (override) {
     return {
       tier,

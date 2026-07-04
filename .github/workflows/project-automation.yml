@@ -20,17 +20,17 @@ on:
     types: [submitted]
 
 env:
-  PROJECT_ID:       "PVT_kwHOA5TtDs4Bal4k"
-  STATUS_FIELD_ID:  "PVTSSF_lAHOA5TtDs4Bal4kzhVcYOs"
-  TODO_ID:          "f75ad846"
-  IN_PROGRESS_ID:   "47fc9ee4"
-  IN_QA_ID:         "bfdd2020"
-  IN_REVIEW_ID:     "a4f2e095"
-  DONE_ID:          "98236657"
+  PROJECT_ID: 'PVT_kwHOA5TtDs4Bal4k'
+  STATUS_FIELD_ID: 'PVTSSF_lAHOA5TtDs4Bal4kzhVcYOs'
+  TODO_ID: 'f75ad846'
+  IN_PROGRESS_ID: '47fc9ee4'
+  IN_QA_ID: 'bfdd2020'
+  IN_REVIEW_ID: 'a4f2e095'
+  DONE_ID: '98236657'
 
 jobs:
   to-in-progress:
-    name: "PR opened → 🏗️ In Progress"
+    name: 'PR opened → 🏗️ In Progress'
     runs-on: ubuntu-latest
     if: github.event_name == 'pull_request' && github.event.action == 'opened'
     steps:
@@ -89,7 +89,7 @@ jobs:
             }
 
   auto-qa:
-    name: "Closes/Fixes/Resolves added → 🏷️ qa-ready + 🔬 In QA"
+    name: 'Closes/Fixes/Resolves added → 🏷️ qa-ready + 🔬 In QA'
     runs-on: ubuntu-latest
     if: |
       github.event_name == 'pull_request' &&
@@ -128,7 +128,7 @@ jobs:
             });
 
   to-in-qa:
-    name: "qa-ready label → 🔬 In QA"
+    name: 'qa-ready label → 🔬 In QA'
     runs-on: ubuntu-latest
     if: |
       github.event_name == 'pull_request' &&
@@ -173,7 +173,7 @@ jobs:
             }
 
   to-in-review:
-    name: "PR approved → 👀 In Review"
+    name: 'PR approved → 👀 In Review'
     runs-on: ubuntu-latest
     if: |
       github.event_name == 'pull_request_review' &&
@@ -217,7 +217,7 @@ jobs:
             }
 
   back-to-in-progress:
-    name: "Changes requested → 🔄 Back to In Progress"
+    name: 'Changes requested → 🔄 Back to In Progress'
     runs-on: ubuntu-latest
     if: |
       github.event_name == 'pull_request_review' &&
@@ -272,7 +272,7 @@ jobs:
             }
 
   to-done:
-    name: "PR merged → ✅ Done"
+    name: 'PR merged → ✅ Done'
     runs-on: ubuntu-latest
     if: |
       github.event_name == 'pull_request' &&
@@ -317,7 +317,7 @@ jobs:
             }
 
   back-to-todo:
-    name: "PR abandoned → 📋 Todo"
+    name: 'PR abandoned → 📋 Todo'
     runs-on: ubuntu-latest
     if: |
       github.event_name == 'pull_request' &&

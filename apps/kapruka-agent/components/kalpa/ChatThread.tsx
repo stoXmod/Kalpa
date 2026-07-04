@@ -23,7 +23,7 @@ export function ChatThread({
   const scrollerRef = useRef<HTMLDivElement>(null)
 
   const prevMessagesLength = useRef(aiMessages.length)
-  const mountTime = useRef(Date.now())
+  const [mountTime] = useState(() => Date.now())
 
   useEffect(() => {
     // If going from 0 to N messages, it's a hydration from localStorage. Snap instantly.
@@ -55,7 +55,7 @@ export function ChatThread({
       // Auto-scroll if the user was already near the bottom before the size changed
       const isNearBottom = lastScrollHeight - scroller.scrollTop - scroller.clientHeight < 150
 
-      const isInitialPhase = Date.now() - mountTime.current < 1500
+      const isInitialPhase = Date.now() - mountTime < 1500
 
       if (isNearBottom || isThinking || isInitialPhase) {
         endRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' })
@@ -69,6 +69,7 @@ export function ChatThread({
 
     observer.observe(container)
     return () => observer.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aiMessages, isThinking])
 
   return (
@@ -88,11 +89,18 @@ export function ChatThread({
               // update_session). These produce empty bubbles with only a
               // timestamp, which is confusing UX.
               if (!m.parts || m.parts.length === 0) return false
-              const hasText = m.parts.some((p: any) => p.type === 'text' && p.text?.trim())
-              const hasVisibleTool = m.parts.some((p: any) => {
-                if (!p.type?.startsWith('tool-')) return false
-                const inv = (p as any).toolInvocation || p
-                const name = inv?.toolName || p.type?.replace('tool-', '')
+              const hasText = m.parts.some(
+                (p: unknown) =>
+                  (p as Record<string, unknown>).type === 'text' &&
+                  (p as Record<string, unknown>).text &&
+                  typeof (p as Record<string, unknown>).text === 'string' &&
+                  ((p as Record<string, unknown>).text as string).trim(),
+              )
+              const hasVisibleTool = m.parts.some((p: unknown) => {
+                const rp = p as Record<string, unknown>
+                if (typeof rp.type !== 'string' || !rp.type.startsWith('tool-')) return false
+                const inv = (rp.toolInvocation as Record<string, unknown>) || rp
+                const name = (inv.toolName as string) || (rp.type as string).replace('tool-', '')
                 // These tools render visible UI cards
                 const VISIBLE_TOOLS = new Set([
                   'kapruka_search_products',
@@ -111,8 +119,8 @@ export function ChatThread({
             }
             const text =
               m.parts
-                ?.filter((p: any) => p.type === 'text')
-                .map((p: any) => p.text ?? '')
+                ?.filter((p: unknown) => (p as Record<string, unknown>).type === 'text')
+                .map((p: unknown) => (p as Record<string, unknown>).text ?? '')
                 .join('') ?? ''
             return !text.startsWith('__cart__:')
           })

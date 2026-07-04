@@ -58,18 +58,15 @@ export function CompareCard({
       </button>
 
       <div className="p-2.5 flex flex-1 flex-col gap-1.5">
-        <div className="flex items-start justify-between gap-1">
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="text-left text-[12px] font-semibold line-clamp-2 hover:underline"
-            style={{ color: 'var(--color-kalpa-ink)' }}
-          >
-            {p.name}
-          </button>
-          <div className="shrink-0 pt-0.5">
-            <CopyButton text={`https://www.kapruka.com/buyonline/${p.id}`} tooltip="Copy Link" />
-          </div>
+        <div
+          className="text-left text-[12px] font-semibold line-clamp-2 hover:underline cursor-pointer mb-1 mt-2"
+          style={{ color: 'var(--color-kalpa-ink)' }}
+          onClick={() => setOpen(true)}
+        >
+          {p.name}
+          <span className="inline-flex items-center ml-1.5 align-text-bottom translate-y-[2px]">
+            <CopyButton text={p.name} tooltip="Copy Title" size={18} />
+          </span>
         </div>
         <p className="text-[14px] font-bold" style={{ color: 'var(--color-kalpa-purple)' }}>
           {formatMoney(p.price)}

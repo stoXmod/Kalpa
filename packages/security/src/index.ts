@@ -7,6 +7,7 @@ import type { ShoppingSession } from '@kapruka/types'
 // Pure functions live in core.ts so tests can import them without hitting the
 // package-level mock that route.test.ts installs on '@kapruka/security'.
 export { sanitiseForPrompt, sanitizeMessagesForApi, isLikelyOffTopic, hasSinhala } from './core'
+export type { SanitizableMessage, MessagePart } from './core'
 
 export function sanitizeSessionForApi(session: any): Partial<ShoppingSession> {
   if (!session) return {}

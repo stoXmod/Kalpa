@@ -14,26 +14,46 @@ export function sanitiseForPrompt(input: string): string {
   return s.trim().slice(0, 200)
 }
 
-export function sanitizeMessagesForApi(messages: any[]): any[] {
+export interface MessagePart {
+  type?: string
+  kind?: string
+  text?: string
+  [key: string]: unknown
+}
+
+export interface SanitizableMessage {
+  id?: string
+  role: string
+  content?: string
+  parts?: MessagePart[]
+  toolInvocations?: unknown[]
+  tool_calls?: unknown[]
+}
+
+export function sanitizeMessagesForApi(
+  messages: SanitizableMessage[] | undefined | null,
+): SanitizableMessage[] {
   if (!messages || !Array.isArray(messages)) return []
 
   return messages
     .slice(-15)
     .filter((m) => {
       const hasContent = typeof m.content === 'string' && m.content.trim().length > 0
-      const hasParts = Array.isArray(m.parts) && m.parts.some((p: any) => p.text?.trim().length > 0)
+      const hasParts =
+        Array.isArray(m.parts) &&
+        m.parts.some((p: MessagePart) => typeof p.text === 'string' && p.text.trim().length > 0)
       const hasToolCalls =
         (Array.isArray(m.toolInvocations) && m.toolInvocations.length > 0) ||
         (Array.isArray(m.tool_calls) && m.tool_calls.length > 0)
       return hasContent || hasParts || hasToolCalls
     })
     .map((m) => {
-      const sanitized: any = {
+      const sanitized: SanitizableMessage = {
         role: m.role,
         id: m.id || `m_${Math.random().toString(36).slice(2, 9)}`,
       }
       if (Array.isArray(m.parts)) {
-        sanitized.parts = m.parts.map((p: any) =>
+        sanitized.parts = m.parts.map((p: MessagePart) =>
           p.type === 'text' || p.kind === 'text' ? { type: 'text', text: p.text || '' } : p,
         )
       } else if (typeof m.content === 'string') {

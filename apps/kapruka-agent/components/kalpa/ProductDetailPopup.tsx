@@ -17,7 +17,7 @@ export function ProductDetailPopup({
   const lang = useKalpa((s) => s.language)
   const tr = t[lang]
   const addToCart = useKalpa((s) => s.addToCart)
-  const setCartOpen = useKalpa((s) => s.setCartOpen)
+
   const [variant, setVariant] = useState(product.variants?.[0]?.id ?? '')
   const [imgIdx, setImgIdx] = useState(0)
   const [zoomOpen, setZoomOpen] = useState(false)

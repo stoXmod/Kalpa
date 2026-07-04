@@ -4,15 +4,14 @@ import { useKalpa } from '@/state/kalpa-store'
 import { LanguageSelector } from './LanguageSelector'
 import { t } from '@/data/i18n'
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
 
 export function AgentHeader({
   onReset,
@@ -118,18 +117,20 @@ export function AgentHeader({
         </button>
       </div>
 
-      <AlertDialog open={showResetConfirm} onOpenChange={setShowResetConfirm}>
-        <AlertDialogContent className="max-w-[92vw] sm:max-w-md rounded-lg">
-          <AlertDialogHeader>
-            <AlertDialogTitle>{tr.resetConfirmTitle}</AlertDialogTitle>
-            <AlertDialogDescription>{tr.resetConfirmBody}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{tr.cancel}</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmReset}>{tr.startOver}</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Dialog open={showResetConfirm} onOpenChange={setShowResetConfirm}>
+        <DialogContent className="max-w-[92vw] sm:max-w-md rounded-lg">
+          <DialogHeader>
+            <DialogTitle>{tr.resetConfirmTitle}</DialogTitle>
+            <DialogDescription>{tr.resetConfirmBody}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0 mt-4 sm:mt-0">
+            <Button variant="outline" onClick={() => setShowResetConfirm(false)}>
+              {tr.cancel}
+            </Button>
+            <Button onClick={confirmReset}>{tr.startOver}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </header>
   )
 }

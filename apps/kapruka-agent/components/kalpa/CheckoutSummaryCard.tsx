@@ -29,8 +29,14 @@ export function CheckoutSummaryCard({ onSendMessage }: CheckoutSummaryCardProps)
   // Build line items from cart + dynamic catalog
   const lineItems = cart.map((c) => {
     const cached = byId(c.productId)
-    const name = (c as any).product?.name ?? cached?.name ?? 'Product'
-    const price = (c as any).product?.price ?? cached?.price
+    const name = (c as Record<string, unknown>).product
+      ? (((c as Record<string, unknown>).product as Record<string, unknown>).name as string)
+      : (cached?.name ?? 'Product')
+    const price = (c as Record<string, unknown>).product
+      ? (((c as Record<string, unknown>).product as Record<string, unknown>).price as {
+          amount: number
+        })
+      : cached?.price
     const unitPrice = price?.amount ?? 0
     return {
       name,
@@ -79,7 +85,7 @@ export function CheckoutSummaryCard({ onSendMessage }: CheckoutSummaryCardProps)
                   </p>
                   {l.icingText && (
                     <p className="text-[11px] mt-0.5" style={{ color: 'var(--color-kalpa-mute)' }}>
-                      Icing: "{l.icingText}"
+                      Icing: &quot;{l.icingText}&quot;
                     </p>
                   )}
                   {l.qty > 1 && (
@@ -184,7 +190,7 @@ export function CheckoutSummaryCard({ onSendMessage }: CheckoutSummaryCardProps)
                 className="text-[13px] italic leading-relaxed"
                 style={{ color: 'var(--color-kalpa-ink)' }}
               >
-                "{giftMessage}"
+                &quot;{giftMessage}&quot;
               </p>
             </section>
           </>

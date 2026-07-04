@@ -1,17 +1,17 @@
 import { expect, test, describe } from 'bun:test'
 import { buildOrderPayload } from './session-utils'
-import { SearchResult } from '@kapruka/types'
+import type { KaprukaSearchResult, ShoppingSession } from '@kapruka/types'
 
-const mockProduct: any = {
+const mockProduct = {
   id: 'cake-001',
   name: 'Chocolate Cake',
   price: { amount: 3500, currency: 'LKR' },
   in_stock: true,
   stock_level: 'medium',
   category: { id: 'cat-cakes', name: 'Cakes', slug: 'cakes' },
-}
+} as KaprukaSearchResult
 
-const validSession: any = {
+const validSession = {
   phase: 'confirm',
   cart: [
     {
@@ -36,7 +36,7 @@ const validSession: any = {
     anonymous: false,
   },
   gift_message: 'Best wishes!',
-}
+} as ShoppingSession
 
 describe('Session Utilities', () => {
   describe('buildOrderPayload', () => {
@@ -57,7 +57,7 @@ describe('Session Utilities', () => {
     test('should throw when delivery_confirmed is false', () => {
       const session = {
         ...validSession,
-        cart: [{ ...validSession.cart[0], delivery_confirmed: false }],
+        cart: [{ ...validSession.cart![0], delivery_confirmed: false }],
       }
       expect(() => buildOrderPayload(session)).toThrow('Delivery not checked for all items.')
     })
@@ -65,7 +65,7 @@ describe('Session Utilities', () => {
     test('should throw on missing delivery address', () => {
       const session = {
         ...validSession,
-        delivery: { ...validSession.delivery, address: '' },
+        delivery: { ...validSession.delivery!, address: '' },
       }
       expect(() => buildOrderPayload(session)).toThrow('Delivery information is incomplete.')
     })
@@ -73,7 +73,7 @@ describe('Session Utilities', () => {
     test('should throw on missing recipient phone', () => {
       const session = {
         ...validSession,
-        recipient: { ...validSession.recipient, phone: '' },
+        recipient: { ...validSession.recipient!, phone: '' },
       }
       expect(() => buildOrderPayload(session)).toThrow('Recipient details are incomplete.')
     })
@@ -88,7 +88,7 @@ describe('Session Utilities', () => {
         ...validSession,
         sender: { name: 'Jane' },
       }
-      const result = buildOrderPayload(session as any)
+      const result = buildOrderPayload(session as ShoppingSession)
       expect(result.sender.anonymous).toBe(false)
     })
   })

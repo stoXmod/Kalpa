@@ -22,11 +22,11 @@ export function PayNowButton({
 }) {
   const lang = useKalpa((s) => s.language)
   const tr = t[lang]
-  const [now, setNow] = useState(Date.now())
+  const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
     onMount?.()
-  }, [])
+  }, [onMount])
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000)

@@ -1,4 +1,6 @@
 import { expect, test, describe, mock, beforeAll, afterAll } from 'bun:test'
+import type { SanitizableMessage } from '@kapruka/security'
+import type { ShoppingSession } from '@kapruka/types'
 
 // Control variables for per-test mock behavior — read by the closures below
 let rateLimitEnabled = true
@@ -11,8 +13,8 @@ describe('POST /api/chat route', () => {
 
   beforeAll(async () => {
     mock.module('ai', () => ({
-      streamText: (_opts: any) => ({
-        toUIMessageStreamResponse: (_cfg?: any) =>
+      streamText: () => ({
+        toUIMessageStreamResponse: () =>
           new Response(
             new ReadableStream({
               start: (c) => {
@@ -24,11 +26,11 @@ describe('POST /api/chat route', () => {
           ),
       }),
       stepCountIs: (n: number) => ({ type: 'stepCount', value: n }),
-      convertToModelMessages: async (msgs: any[]) => msgs,
+      convertToModelMessages: async (msgs: SanitizableMessage[]) => msgs,
     }))
 
     mock.module('@ai-sdk/groq', () => ({
-      groq: (_m: string) => ({ modelId: 'llama-3.3-70b-versatile' }),
+      groq: () => ({ modelId: 'llama-3.3-70b-versatile' }),
     }))
 
     mock.module('@kapruka/mcp-client', () => ({
@@ -39,11 +41,11 @@ describe('POST /api/chat route', () => {
     }))
 
     mock.module('@kapruka/security', () => ({
-      checkRateLimit: (_ip: string) => rateLimitEnabled,
-      isLikelyOffTopic: (_text: string) => offTopic,
+      checkRateLimit: () => rateLimitEnabled,
+      isLikelyOffTopic: () => offTopic,
       getDeflectionMessage: () => 'Please stay on topic.',
-      sanitizeMessagesForApi: (msgs: any[]) => msgs,
-      sanitizeSessionForApi: (s: any) => s,
+      sanitizeMessagesForApi: (msgs: SanitizableMessage[]) => msgs,
+      sanitizeSessionForApi: (s: ShoppingSession) => s,
       sanitiseForPrompt: (s: string) => s,
       hasSinhala: () => false,
     }))
@@ -55,7 +57,15 @@ describe('POST /api/chat route', () => {
     }))
 
     mock.module('@kapruka/types', () => ({
-      SessionSchema: { parse: (s: any) => s },
+      SessionSchema: { parse: (s: unknown) => s },
+    }))
+
+    mock.module('./sigil', () => ({
+      getSigilClient: () => null,
+      AGENT_NAME_DEFLECTION: 'mock-deflection',
+      AGENT_NAME_GREETING: 'mock-greeting',
+      AGENT_NAME_SHOPPING: 'mock-shopping',
+      AGENT_VERSION: '0.0.0',
     }))
 
     const mod = await import('../app/api/chat/route')
@@ -121,19 +131,20 @@ describe('POST /api/chat route', () => {
   test('includes system prompt and tools in streamText call', async () => {
     rateLimitEnabled = true
     offTopic = false
-    let capturedOpts: any = null
+    let capturedOpts: { system?: string; tools?: unknown } | null = null
     mock.module('ai', () => ({
-      streamText: (opts: any) => {
+      streamText: (opts: { system?: string; tools?: unknown }) => {
         capturedOpts = opts
         return { toUIMessageStreamResponse: () => new Response('ok') }
       },
       stepCountIs: (n: number) => ({ type: 'stepCount', value: n }),
-      convertToModelMessages: async (msgs: any[]) => msgs,
+      convertToModelMessages: async (msgs: SanitizableMessage[]) => msgs,
     }))
 
     const { POST: POST2 } = await import('../app/api/chat/route')
     await POST2(makeRequest(validBody))
-    expect(typeof capturedOpts?.system).toBe('string')
-    expect(capturedOpts?.tools).toBeDefined()
+    const opts = capturedOpts as { system?: string; tools?: unknown } | null
+    expect(typeof opts?.system).toBe('string')
+    expect(opts?.tools).toBeDefined()
   })
 })
