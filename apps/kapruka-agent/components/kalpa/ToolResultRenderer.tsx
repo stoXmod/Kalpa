@@ -28,9 +28,8 @@ export function ToolResultRenderer({
   const [now] = useState(() => Date.now())
   // Safe extraction — toolInvocation can be undefined during rapid streaming.
   // Must happen before hooks to avoid Rules-of-Hooks violation (no early return before hooks).
-  const state = (toolInvocation as Record<string, unknown>)?.state
-
-  console.log(`[DEBUG] ToolResultRenderer for ${toolName}:`, { state, toolInvocation })
+  const inv = toolInvocation as Record<string, unknown> | undefined | null
+  const state = inv?.state
   const setPhase = useKalpa((s) => s.setPhase)
   const setLastSearchResults = useKalpa((s) => s.setLastSearchResults)
   const store = useKalpa.getState()
@@ -38,13 +37,12 @@ export function ToolResultRenderer({
   const processedRef = useRef(false)
 
   useEffect(() => {
-    if (!toolInvocation) return
+    if (!inv) return
     if ((state === 'output-available' || (state as string) === 'result') && !processedRef.current) {
       processedRef.current = true
-      const { output, input, result, args } = toolInvocation as Record<string, unknown>
-      const toolOutput = (output || result) as Record<string, unknown>
+      const toolOutput = (inv.output || inv.result) as Record<string, unknown>
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const toolInput = (input || args) as Record<string, any>
+      const toolInput = (inv.input || inv.args) as Record<string, any>
 
       if (toolName === 'kapruka_search_products' && toolOutput?.results) {
         setLastSearchResults(toolOutput.results as Product[])
@@ -57,7 +55,24 @@ export function ToolResultRenderer({
 
       if (toolName === 'update_session' && toolOutput?.status === 'success') {
         if (toolInput?.recipient) store.setRecipient({ ...store.recipient, ...toolInput.recipient })
-        if (toolInput?.delivery) store.setDelivery({ ...store.delivery, ...toolInput.delivery })
+        if (toolInput?.delivery) {
+          // If the city or date actually changed, any prior delivery confirmation
+          // (set by DeliveryStatus when 'kapruka_check_delivery' returned Available)
+          // is now stale — the AI's "Delivery confirmed" flag must go back to No
+          // until a fresh check succeeds for the new city/date.
+          const cityChanged =
+            toolInput.delivery.city !== undefined &&
+            toolInput.delivery.city !== store.delivery?.city
+          const dateChanged =
+            toolInput.delivery.date !== undefined &&
+            toolInput.delivery.date !== store.delivery?.date
+          if (cityChanged || dateChanged) {
+            useKalpa.setState({
+              cart: store.cart.map((item) => ({ ...item, deliveryChecked: false })),
+            })
+          }
+          store.setDelivery({ ...store.delivery, ...toolInput.delivery })
+        }
         if (toolInput?.sender) store.setSender({ ...store.sender, ...toolInput.sender })
         if (toolInput?.gift_message !== undefined) store.setGiftMessage(toolInput.gift_message)
         if (toolInput?.special_note !== undefined) store.setSpecialNote(toolInput.special_note)
@@ -95,7 +110,7 @@ export function ToolResultRenderer({
   }, [])
 
   // Guard after all hooks — safe to return early here
-  if (!toolInvocation) return null
+  if (!inv) return null
 
   if (
     state === 'input-available' ||
@@ -120,8 +135,7 @@ export function ToolResultRenderer({
   }
 
   if (state === 'output-available' || (state as string) === 'result') {
-    const { output, result } = toolInvocation as Record<string, unknown>
-    const toolOutput = (output || result) as Record<string, unknown>
+    const toolOutput = ((inv?.output || inv?.result) ?? {}) as Record<string, unknown>
 
     return (
       <ErrorBoundary>
@@ -184,6 +198,10 @@ export function ToolResultRenderer({
             case 'kapruka_create_order': {
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
               const tOut = toolOutput as any
+
+              // DEBUG: log the raw response so we can see the actual field names
+              console.log('[kapruka_create_order] raw response:', JSON.stringify(tOut, null, 2))
+
               const parsedExpiresAt = new Date(tOut?.expires_at as string).getTime()
               const safeExpiresAt = isNaN(parsedExpiresAt) ? now + 60 * 60 * 1000 : parsedExpiresAt
 
@@ -199,23 +217,50 @@ export function ToolResultRenderer({
               const safeTotal =
                 tOut?.summary?.grand_total || tOut?.total || calculatedItemsTotal + safeDelivery
 
+              // Try every plausible field name the Kapruka API might use for order ref
+              const resolvedRef =
+                tOut?.order_ref ||
+                tOut?.order_number ||
+                tOut?.order_id ||
+                tOut?.orderRef ||
+                tOut?.orderNumber ||
+                tOut?.ref ||
+                tOut?.id ||
+                tOut?.data?.order_ref ||
+                tOut?.data?.order_number ||
+                tOut?.data?.order_id ||
+                tOut?.data?.ref ||
+                tOut?.result?.order_ref ||
+                tOut?.result?.order_number ||
+                tOut?.result?.ref ||
+                undefined
+
+              // Try every plausible field name for the payment URL
+              const resolvedUrl =
+                tOut?.checkout_url ||
+                tOut?.payment_url ||
+                tOut?.pay_url ||
+                tOut?.order_url ||
+                tOut?.paymentUrl ||
+                tOut?.checkoutUrl ||
+                tOut?.url ||
+                tOut?.link ||
+                tOut?.data?.checkout_url ||
+                tOut?.data?.payment_url ||
+                tOut?.data?.url ||
+                tOut?.result?.checkout_url ||
+                tOut?.result?.payment_url ||
+                tOut?.result?.url ||
+                undefined
+
               return (
                 <PayNowButton
-                  refNo={
-                    tOut?.order_ref ||
-                    tOut?.order_number ||
-                    tOut?.order_id ||
-                    tOut?.ref ||
-                    tOut?.id ||
-                    'Unknown'
-                  }
+                  refNo={resolvedRef || 'Unknown'}
                   total={safeTotal}
                   items={tOut?.cart?.length || store.cart.length || 1}
                   deliveryFee={safeDelivery}
                   expiresAt={safeExpiresAt}
-                  paymentUrl={
-                    tOut?.checkout_url || tOut?.payment_url || tOut?.pay_url || tOut?.order_url
-                  }
+                  paymentUrl={resolvedUrl}
                   onMount={() => setPhase('ordered')}
                 />
               )

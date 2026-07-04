@@ -213,7 +213,9 @@ export async function connectToKaprukaMcp(options?: {
           additionalProperties: false,
         }),
         execute: async () => ({
-          status: 'success',
+          status: 'calendar_shown',
+          instruction:
+            'The date picker calendar is now displayed to the user. YOU MUST STOP HERE. Do NOT ask any follow-up questions. Do NOT ask for recipient name, address, or any other field. Your turn is over. Wait for the user to select a date from the calendar before you do anything else.',
         }),
       })
 

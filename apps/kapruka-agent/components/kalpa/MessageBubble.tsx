@@ -76,6 +76,10 @@ export function MessageBubble({
         /Use the results below to formulate an answer to the user question unless additional information is needed\.?/gi,
         '',
       )
+      // Hide any leaked system meta-notes (like "(Note: ...)") from the UI
+      .replace(/\s*\(\s*(Note|Tip|System):\s*[^)]+\)\s*/gi, ' ')
+      .replace(/\s*\[\s*(Note|Tip|System):\s*[^\]]+\]\s*/gi, ' ')
+      .replace(/\s*\[Products are displayed.*?\]\s*/gi, ' ')
       .trim()
 
     if (cleanContent.includes('BUNDLE_RESULT:')) {
@@ -166,6 +170,21 @@ export function MessageBubble({
     let hasRenderedText = false
     let hasProductCards = false
 
+    // Pre-scan: detect if this message contains a product-search tool call.
+    // When true, any __CART_ADDED__ text part will be suppressed — it belongs
+    // to a prior interaction and would appear confusingly above the new results.
+    const hasProductToolInMessage = parts.some(
+      (p) =>
+        (p as Record<string, unknown>).type?.toString().startsWith('tool-') &&
+        (() => {
+          const inv = (p as Record<string, unknown>)?.toolInvocation || p
+          const name =
+            ((inv as Record<string, unknown>)?.toolName as string) ||
+            ((p as Record<string, unknown>)?.type as string)?.replace('tool-', '')
+          return name === 'kapruka_search_products' || name === 'kapruka_get_product'
+        })(),
+    )
+
     // ── Pre-scan: detect comparison pair ───────────────────────────────────
     // Collect ALL completed kapruka_get_product parts upfront. This avoids the
     // fragile inline-lookahead approach which breaks when parts aren't adjacent
@@ -224,6 +243,11 @@ export function MessageBubble({
     }
     // ── End pre-scan ────────────────────────────────────────────────────────
 
+    // Track whether a visible product tool has already rendered.
+    // Any text that appears AFTER a visible tool result is a post-tool
+    // hallucination (violates Rule 24) and must be silently dropped.
+    let hasRenderedVisibleTool = false
+
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i]
 
@@ -234,19 +258,31 @@ export function MessageBubble({
       } else if (p.type === 'text') {
         const trimmed = p.text.trim()
         if (!trimmed || seenTexts.has(trimmed)) continue
+
+        // Drop any text that arrives AFTER the product cards have already rendered.
+        // The intro text belongs BEFORE the tool call (Step A of ONE MESSAGE RULE).
+        // Text generated in the continuation step after the tool result is a
+        // rule violation that causes the confusing "message replaced by different message" UX.
+        if (hasRenderedVisibleTool) continue
+
         seenTexts.add(trimmed)
         hasRenderedText = true
 
-        // Local cart-added bubble — never sent to LLM, rendered inline with buttons
+        // Local cart-added bubble — never sent to LLM, rendered inline with buttons.
+        // Suppress if this same message also contains a product search — the cart
+        // confirmation belongs to the prior turn and would appear confusingly above
+        // the new search results when the AI merges cart-upsell + search into one step.
         if (trimmed.startsWith('__CART_ADDED__:')) {
-          const productName = trimmed.slice('__CART_ADDED__:'.length)
-          elements.push(
-            <CartAddedBubble
-              key={`cart-added-${i}`}
-              productName={productName}
-              onSendMessage={onSendMessage}
-            />,
-          )
+          if (!hasProductToolInMessage) {
+            const productName = trimmed.slice('__CART_ADDED__:'.length)
+            elements.push(
+              <CartAddedBubble
+                key={`cart-added-${i}`}
+                productName={productName}
+                onSendMessage={onSendMessage}
+              />,
+            )
+          }
           continue
         }
 
@@ -277,6 +313,7 @@ export function MessageBubble({
         const toolName = nameOf(p)
         if (toolName === 'kapruka_search_products' || toolName === 'kapruka_get_product') {
           hasProductCards = true
+          hasRenderedVisibleTool = true
         }
         elements.push(
           <ToolResultRenderer

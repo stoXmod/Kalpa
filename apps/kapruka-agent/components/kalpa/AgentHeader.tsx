@@ -85,7 +85,7 @@ export function AgentHeader({
         {hasSession && (
           <button
             onClick={handleReset}
-            className="inline-flex items-center justify-center sm:gap-1.5 sm:px-3 h-8 w-8 sm:h-8 sm:w-auto sm:min-w-8 text-[11px] font-bold rounded-full transition-colors hover:opacity-90"
+            className="ml-2 sm:ml-3 inline-flex items-center justify-center sm:gap-1.5 sm:px-3 h-8 w-8 sm:h-8 sm:w-auto sm:min-w-8 text-[11px] font-bold rounded-full transition-colors hover:opacity-90"
             style={{ background: 'var(--color-kalpa-yellow)', color: 'var(--color-kalpa-ink)' }}
             aria-label={tr.startOver}
             title={tr.startOver}

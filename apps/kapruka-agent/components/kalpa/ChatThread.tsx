@@ -25,52 +25,70 @@ export function ChatThread({
   const prevMessagesLength = useRef(aiMessages.length)
   const [mountTime] = useState(() => Date.now())
 
+  const isThinkingRef = useRef(isThinking)
+
+  const scrollToBottom = (smooth = false) => {
+    endRef.current?.scrollIntoView({
+      behavior: smooth ? 'smooth' : 'auto',
+      block: 'end',
+    })
+  }
+
+  // 1. Handle new messages and hydration (only runs when message count changes or thinking starts)
   useEffect(() => {
-    // If going from 0 to N messages, it's a hydration from localStorage. Snap instantly.
     const isHydration = prevMessagesLength.current === 0 && aiMessages.length > 0
-
-    // If a new message was added (or thinking state changed), we should force scroll
     const isNewMessage = prevMessagesLength.current !== aiMessages.length
-
     prevMessagesLength.current = aiMessages.length
 
-    // Always ensure we are at the bottom when a new message arrives
     if (isNewMessage || isHydration || isThinking) {
-      endRef.current?.scrollIntoView({
-        behavior: isHydration ? 'auto' : 'smooth',
-        block: 'end',
-      })
+      scrollToBottom(!isHydration)
     }
+  }, [aiMessages.length, isThinking])
 
+  // 2. ResizeObserver: catches streaming text growth
+  useEffect(() => {
     const scroller = scrollerRef.current
     const container = scroller?.firstElementChild
     if (!container || !scroller) return
 
-    // Keep track of the scroll height *before* any layout expansion
     let lastScrollHeight = scroller.scrollHeight
 
-    // Observe size changes in the message container (e.g. images loading, text streaming)
-    // to keep it scrolled to the bottom.
-    const observer = new ResizeObserver(() => {
-      // Auto-scroll if the user was already near the bottom before the size changed
-      const isNearBottom = lastScrollHeight - scroller.scrollTop - scroller.clientHeight < 150
-
+    const resizeObserver = new ResizeObserver(() => {
+      const isNearBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 200
       const isInitialPhase = Date.now() - mountTime < 1500
 
-      if (isNearBottom || isThinking || isInitialPhase) {
-        endRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' })
+      if (isNearBottom || isThinkingRef.current || isInitialPhase) {
+        scrollToBottom()
       }
 
-      // Update our tracked height for the next resize event
       requestAnimationFrame(() => {
         lastScrollHeight = scroller.scrollHeight
       })
     })
 
-    observer.observe(container)
-    return () => observer.disconnect()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aiMessages, isThinking])
+    resizeObserver.observe(container)
+    return () => resizeObserver.disconnect()
+  }, [mountTime])
+
+  // 3. MutationObserver: catches any new DOM node inserted (calendar, product cards, etc.)
+  //    that may not trigger a resize on the outer container.
+  useEffect(() => {
+    const scroller = scrollerRef.current
+    const container = scroller?.firstElementChild
+    if (!container || !scroller) return
+
+    const mutationObserver = new MutationObserver(() => {
+      const isNearBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 300
+      if (isNearBottom || isThinkingRef.current) {
+        // Small rAF delay ensures the newly inserted element has painted and
+        // the scroll container has updated its scrollHeight.
+        requestAnimationFrame(() => scrollToBottom())
+      }
+    })
+
+    mutationObserver.observe(container, { childList: true, subtree: true })
+    return () => mutationObserver.disconnect()
+  }, [mountTime])
 
   return (
     <div ref={scrollerRef} className="flex-1 overflow-y-auto kalpa-no-scrollbar">
@@ -99,8 +117,8 @@ export function ChatThread({
               const hasVisibleTool = m.parts.some((p: unknown) => {
                 const rp = p as Record<string, unknown>
                 if (typeof rp.type !== 'string' || !rp.type.startsWith('tool-')) return false
-                const inv = (rp.toolInvocation as Record<string, unknown>) || rp
-                const name = (inv.toolName as string) || (rp.type as string).replace('tool-', '')
+                // AI SDK v6: toolName may be on the part directly or encoded in the type string
+                const name = (rp.toolName as string) || (rp.type as string).replace('tool-', '')
                 // These tools render visible UI cards
                 const VISIBLE_TOOLS = new Set([
                   'kapruka_search_products',
