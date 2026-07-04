@@ -18,14 +18,14 @@ const mukta = Mukta_Malar({
 })
 
 export const metadata: Metadata = {
-  title: 'Kalpa — Your Kapruka Shopping Guide',
+  title: 'Kalpa - Your Kapruka Shopping Guide',
   description:
-    "Shop Sri Lanka's largest e-commerce store with Kalpa, your AI shopping guide. Find gifts, cakes, flowers and more — delivered anywhere in Sri Lanka.",
+    "Shop Sri Lanka's largest e-commerce store with Kalpa, your AI shopping guide. Find gifts, cakes, flowers and more - delivered anywhere in Sri Lanka.",
   openGraph: {
     title: 'Kalpa — Kapruka AI Shopping Guide',
     description:
       "Sri Lanka's first AI shopping agent. Find, compare, and order anything on Kapruka in a conversation.",
-    images: ['https://www.kapruka.com/static/image/logo.jpg?v2'],
+    images: ['/kalpa_og.jpg'],
     type: 'website',
   },
   icons: {
