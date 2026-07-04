@@ -22,6 +22,8 @@ export function BudgetBundleCard({
 
   const products = productIds.map(byId).filter((p): p is NonNullable<typeof p> => !!p)
 
+  const computedTotal = products.reduce((sum, p) => sum + (p.price?.amount || 0), 0)
+
   const addAll = () => {
     products.forEach((p) => addToCart(p.id))
   }
@@ -89,9 +91,9 @@ export function BudgetBundleCard({
           style={{ color: 'var(--color-kalpa-purple)' }}
         >
           <span>Total</span>
-          <span>{formatLKR(itemsTotal)}</span>
+          <span>{formatLKR(computedTotal)}</span>
         </div>
-        {budget !== undefined && itemsTotal > budget && (
+        {budget !== undefined && computedTotal > budget && (
           <div
             className="mt-1 text-[12px]"
             style={{

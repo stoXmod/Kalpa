@@ -129,7 +129,7 @@ export const SenderDetailsSchema = z.object({
 export type SenderDetails = z.infer<typeof SenderDetailsSchema>
 
 export type CheckoutPhase =
-  'browsing' | 'cart' | 'delivery' | 'sender' | 'gift' | 'confirm' | 'ordered' | 'error'
+  'browsing' | 'cart' | 'delivery' | 'sender' | 'gift' | 'confirm' | 'ordered' | 'error' | 'icing'
 
 export const SessionSchema = z.object({
   language: z.enum(['en', 'si', 'ta']).default('en'),
@@ -147,6 +147,7 @@ export const SessionSchema = z.object({
   last_order_attempt_at: z.number().optional().nullable(),
   /** Client-generated UUID for Sigil conversation grouping across turns. */
   conversation_id: z.string().uuid().optional().nullable(),
+  icing_text: z.string().max(120).optional().nullable(),
 })
 
 export type ShoppingSession = z.infer<typeof SessionSchema>

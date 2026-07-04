@@ -76,6 +76,10 @@ export function MessageBubble({
         /Use the results below to formulate an answer to the user question unless additional information is needed\.?/gi,
         '',
       )
+      // Hide any leaked system meta-notes (like "(Note: ...)") from the UI
+      .replace(/\s*\(\s*(Note|Tip|System):\s*[^)]+\)\s*/gi, ' ')
+      .replace(/\s*\[\s*(Note|Tip|System):\s*[^\]]+\]\s*/gi, ' ')
+      .replace(/\s*\[Products are displayed.*?\]\s*/gi, ' ')
       .trim()
 
     if (cleanContent.includes('BUNDLE_RESULT:')) {
@@ -224,6 +228,11 @@ export function MessageBubble({
     }
     // ── End pre-scan ────────────────────────────────────────────────────────
 
+    // Track whether a visible product tool has already rendered.
+    // Any text that appears AFTER a visible tool result is a post-tool
+    // hallucination (violates Rule 24) and must be silently dropped.
+    let hasRenderedVisibleTool = false
+
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i]
 
@@ -234,6 +243,13 @@ export function MessageBubble({
       } else if (p.type === 'text') {
         const trimmed = p.text.trim()
         if (!trimmed || seenTexts.has(trimmed)) continue
+
+        // Drop any text that arrives AFTER the product cards have already rendered.
+        // The intro text belongs BEFORE the tool call (Step A of ONE MESSAGE RULE).
+        // Text generated in the continuation step after the tool result is a
+        // rule violation that causes the confusing "message replaced by different message" UX.
+        if (hasRenderedVisibleTool) continue
+
         seenTexts.add(trimmed)
         hasRenderedText = true
 
@@ -277,6 +293,7 @@ export function MessageBubble({
         const toolName = nameOf(p)
         if (toolName === 'kapruka_search_products' || toolName === 'kapruka_get_product') {
           hasProductCards = true
+          hasRenderedVisibleTool = true
         }
         elements.push(
           <ToolResultRenderer

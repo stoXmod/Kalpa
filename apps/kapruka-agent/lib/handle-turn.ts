@@ -396,6 +396,18 @@ Suggested message: ${getDeflectionMessage()}`
     standardMessages as unknown as import('ai').UIMessage[],
   )
 
+  // Inject a strict rule reminder into the final user message to prevent rule-dilution
+  // as the context window grows, without breaking the system prompt prefix cache.
+  const lastMsg = modelMessages[modelMessages.length - 1]
+  if (lastMsg && lastMsg.role === 'user') {
+    const reminder = `\n\n[SYSTEM REMINDER: Strictly follow your grounding rules. Collect delivery info EXACTLY ONE field at a time in sequence: City → Date → Recipient Name → Address → Sender Name → Recipient Phone → Special Notes → Sender Email. After calling 'ask_delivery_date', END YOUR TURN IMMEDIATELY. VALIDATE phone numbers (10 digits, starting with 07 for Sri Lanka) — if invalid, ask again. ALWAYS ask for sender email before showing summary. NEVER call 'show_order_summary' until city, date, address, recipient name, recipient phone, sender name, and delivery_confirmed are ALL set. If asking for a product, ALWAYS call the search tool. NEVER write bracketed notes. Write like a human.]`
+    if (typeof lastMsg.content === 'string') {
+      lastMsg.content += reminder
+    } else if (Array.isArray(lastMsg.content)) {
+      lastMsg.content.push({ type: 'text', text: reminder })
+    }
+  }
+
   const recorder = sigil?.startStreamingGeneration({
     conversationId: session.conversation_id || requestId,
     agentName: AGENT_NAME_SHOPPING,
