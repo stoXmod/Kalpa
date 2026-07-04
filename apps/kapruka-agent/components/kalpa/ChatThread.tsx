@@ -26,7 +26,6 @@ export function ChatThread({
   const [mountTime] = useState(() => Date.now())
 
   const isThinkingRef = useRef(isThinking)
-  isThinkingRef.current = isThinking
 
   const scrollToBottom = (smooth = false) => {
     endRef.current?.scrollIntoView({
