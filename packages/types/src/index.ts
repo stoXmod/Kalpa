@@ -145,6 +145,8 @@ export const SessionSchema = z.object({
   last_search_results: z.array(z.any()).max(5).default([]),
   order_number: z.string().max(50).optional().nullable(),
   last_order_attempt_at: z.number().optional().nullable(),
+  /** Client-generated UUID for Sigil conversation grouping across turns. */
+  conversation_id: z.string().uuid().optional().nullable(),
 })
 
 export type ShoppingSession = z.infer<typeof SessionSchema>

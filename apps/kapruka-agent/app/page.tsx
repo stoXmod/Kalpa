@@ -61,6 +61,7 @@ function buildCurrentSession() {
     sender: s.sender,
     gift_message: s.giftMessage,
     last_search_results: s.lastSearchResults,
+    conversation_id: s.conversationId,
   }
 }
 

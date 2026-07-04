@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { search, registerProducts, type Product, byId, priceAmount } from '@/data/catalog'
 import type { Lang } from '@/data/i18n'
+import { randomUUID } from '@/lib/uuid'
 
 export type Phase = 'browsing' | 'cart' | 'delivery' | 'sender' | 'gift' | 'confirm' | 'ordered'
 
@@ -104,6 +105,9 @@ type Store = {
   lastSearchResults: Product[]
   setLastSearchResults: (r: Product[]) => void
 
+  /** Client-generated UUID for Sigil conversation grouping across turns. */
+  conversationId: string
+
   restored: boolean
   setRestored: (b: boolean) => void
   reset: () => void
@@ -121,6 +125,7 @@ type Persisted = {
   giftMessage: string | null
   specialNote: string | null
   lastSearchResults: Product[]
+  conversationId?: string
 }
 
 function load(): Persisted | null {
@@ -235,6 +240,8 @@ export const useKalpa = create<Store>((set, get) => ({
     persist(get)
   },
 
+  conversationId: initial?.conversationId || randomUUID(),
+
   restored: !!initial && ((initial.cart?.length ?? 0) > 0 || initial.phase !== 'browsing'),
   setRestored: (b) => set({ restored: b }),
 
@@ -253,6 +260,7 @@ export const useKalpa = create<Store>((set, get) => ({
       giftMessage: null,
       specialNote: null,
       lastSearchResults: [],
+      conversationId: randomUUID(),
     })
   },
 }))
@@ -269,6 +277,7 @@ function persist(get: () => Store) {
     specialNote,
     lastSearchResults,
   } = get()
+  const { conversationId } = get()
   save({
     language,
     phase,
@@ -279,6 +288,7 @@ function persist(get: () => Store) {
     giftMessage,
     specialNote,
     lastSearchResults,
+    conversationId,
   })
 }
 

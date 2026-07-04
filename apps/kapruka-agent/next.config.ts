@@ -1,6 +1,18 @@
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
+  // OTel + Sigil packages are Node.js-only — prevent Next.js from bundling them.
+  serverExternalPackages: [
+    '@grafana/sigil-sdk-js',
+    '@opentelemetry/api',
+    '@opentelemetry/sdk-trace-node',
+    '@opentelemetry/sdk-trace-base',
+    '@opentelemetry/sdk-metrics',
+    '@opentelemetry/exporter-trace-otlp-http',
+    '@opentelemetry/exporter-metrics-otlp-http',
+    '@opentelemetry/resources',
+    '@opentelemetry/semantic-conventions',
+  ],
   transpilePackages: [
     '@kapruka/agent-persona',
     '@kapruka/mcp-client',

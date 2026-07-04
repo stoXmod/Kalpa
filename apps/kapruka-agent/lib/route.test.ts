@@ -60,6 +60,14 @@ describe('POST /api/chat route', () => {
       SessionSchema: { parse: (s: unknown) => s },
     }))
 
+    mock.module('./sigil', () => ({
+      getSigilClient: () => null,
+      AGENT_NAME_DEFLECTION: 'mock-deflection',
+      AGENT_NAME_GREETING: 'mock-greeting',
+      AGENT_NAME_SHOPPING: 'mock-shopping',
+      AGENT_VERSION: '0.0.0',
+    }))
+
     const mod = await import('../app/api/chat/route')
     POST = mod.POST
   })

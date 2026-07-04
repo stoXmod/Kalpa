@@ -2,7 +2,13 @@ import { createMCPClient } from '@ai-sdk/mcp'
 import { tool, jsonSchema } from 'ai'
 import { flattenMcpSchema } from './schema-utils'
 
-export async function connectToKaprukaMcp() {
+export async function connectToKaprukaMcp(options?: {
+  onCallTool?: (
+    toolName: string,
+    args: Record<string, unknown>,
+    execute: () => Promise<{ isError?: boolean; content?: unknown }>,
+  ) => Promise<{ isError?: boolean; content?: unknown }>
+}) {
   const url = process.env.KAPRUKA_MCP_URL || 'https://mcp.kapruka.com/mcp'
 
   const mcpClient = await createMCPClient({
@@ -57,21 +63,36 @@ export async function connectToKaprukaMcp() {
             // can trigger rate limiting when both hit the MCP server simultaneously.
             let result: { isError?: boolean; content?: unknown } = {}
             let lastError: string | null = null
-            for (let attempt = 0; attempt < 3; attempt++) {
-              if (attempt > 0) {
-                const delayMs = attempt * 1200 // 1.2s, 2.4s
-                console.log(`[mcp] rate-limit retry ${attempt} for ${toolName} in ${delayMs}ms`)
-                await new Promise((r) => setTimeout(r, delayMs))
+
+            const doCall = async () => {
+              let res: { isError?: boolean; content?: unknown } = {}
+              for (let attempt = 0; attempt < 3; attempt++) {
+                if (attempt > 0) {
+                  const delayMs = attempt * 1200 // 1.2s, 2.4s
+                  console.log(`[mcp] rate-limit retry ${attempt} for ${toolName} in ${delayMs}ms`)
+                  await new Promise((r) => setTimeout(r, delayMs))
+                }
+                res = await rawClient.callTool({
+                  name: toolName,
+                  arguments: mcpArgs as Record<string, unknown>,
+                  options: { signal: opts?.abortSignal },
+                })
+                if (!res.isError) break
+                const errText = JSON.stringify(res.content)
+                if (!errText.toLowerCase().includes('rate limit')) break // non-retryable
+                lastError = errText
               }
-              result = await rawClient.callTool({
-                name: toolName,
-                arguments: mcpArgs as Record<string, unknown>,
-                options: { signal: opts?.abortSignal },
-              })
-              if (!result.isError) break
-              const errText = JSON.stringify(result.content)
-              if (!errText.toLowerCase().includes('rate limit')) break // non-retryable
-              lastError = errText
+              return res
+            }
+
+            try {
+              if (options?.onCallTool) {
+                result = await options.onCallTool(toolName, mcpArgs, doCall)
+              } else {
+                result = await doCall()
+              }
+            } catch (err) {
+              return `Error: ${err instanceof Error ? err.message : String(err)}`
             }
 
             if (result.isError) {
