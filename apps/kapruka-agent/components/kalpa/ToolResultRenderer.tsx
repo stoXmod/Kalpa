@@ -13,6 +13,81 @@ import { registerProducts, byId, type Product } from '@/data/catalog'
 import { Calendar } from '@/components/ui/calendar'
 import { CheckoutSummaryCard } from './CheckoutSummaryCard'
 
+/**
+ * Resolves the real fields out of a 'kapruka_create_order' tool result,
+ * trying every plausible field name the Kapruka API might use. Used both to
+ * persist the authoritative order (store.setLastOrder) the instant it
+ * succeeds, and to render the in-chat PayNowButton — so the chat card and
+ * anything else reading from the store (e.g. CartDrawer) can never drift
+ * apart or independently guess at a fallback.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function resolveOrderFields(
+  tOut: any,
+  cart: { productId: string; qty: number }[],
+  deliveryRate: number | undefined,
+  now: number,
+) {
+  const parsedExpiresAt = new Date(tOut?.expires_at as string).getTime()
+  const safeExpiresAt = isNaN(parsedExpiresAt) ? now + 60 * 60 * 1000 : parsedExpiresAt
+
+  const safeDelivery = tOut?.summary?.delivery_fee || deliveryRate || 0
+  let calculatedItemsTotal = 0
+  cart.forEach((item) => {
+    const product = byId(item.productId)
+    if (product) {
+      calculatedItemsTotal += product.price.amount * item.qty
+    }
+  })
+
+  const safeTotal = tOut?.summary?.grand_total || tOut?.total || calculatedItemsTotal + safeDelivery
+
+  // Try every plausible field name the Kapruka API might use for order ref
+  const resolvedRef =
+    tOut?.order_ref ||
+    tOut?.order_number ||
+    tOut?.order_id ||
+    tOut?.orderRef ||
+    tOut?.orderNumber ||
+    tOut?.ref ||
+    tOut?.id ||
+    tOut?.data?.order_ref ||
+    tOut?.data?.order_number ||
+    tOut?.data?.order_id ||
+    tOut?.data?.ref ||
+    tOut?.result?.order_ref ||
+    tOut?.result?.order_number ||
+    tOut?.result?.ref ||
+    undefined
+
+  // Try every plausible field name for the payment URL
+  const resolvedUrl =
+    tOut?.checkout_url ||
+    tOut?.payment_url ||
+    tOut?.pay_url ||
+    tOut?.order_url ||
+    tOut?.paymentUrl ||
+    tOut?.checkoutUrl ||
+    tOut?.url ||
+    tOut?.link ||
+    tOut?.data?.checkout_url ||
+    tOut?.data?.payment_url ||
+    tOut?.data?.url ||
+    tOut?.result?.checkout_url ||
+    tOut?.result?.payment_url ||
+    tOut?.result?.url ||
+    undefined
+
+  return {
+    ref: resolvedRef as string | undefined,
+    total: safeTotal as number,
+    deliveryFee: safeDelivery as number,
+    items: (tOut?.cart?.length || cart.length || 1) as number,
+    expiresAt: safeExpiresAt,
+    paymentUrl: resolvedUrl as string | undefined,
+  }
+}
+
 interface ToolResultRendererProps {
   toolName: string
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -94,6 +169,22 @@ export function ToolResultRenderer({
             },
           )
         }
+      }
+
+      if (toolName === 'kapruka_create_order' && toolOutput) {
+        // Persist the ONE real order result the instant it succeeds. This is
+        // the single source of truth for both the in-chat PayNowButton and
+        // the CartDrawer footer — neither should independently guess a total
+        // or fall back to a placeholder payment link.
+        const resolved = resolveOrderFields(toolOutput, store.cart, store.delivery?.rate_lkr, now)
+        store.setLastOrder({
+          ref: resolved.ref || 'Unknown',
+          total: resolved.total,
+          deliveryFee: resolved.deliveryFee,
+          items: resolved.items,
+          expiresAt: resolved.expiresAt,
+          paymentUrl: resolved.paymentUrl,
+        })
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -196,71 +287,27 @@ export function ToolResultRenderer({
               )
 
             case 'kapruka_create_order': {
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              const tOut = toolOutput as any
-
               // DEBUG: log the raw response so we can see the actual field names
-              console.log('[kapruka_create_order] raw response:', JSON.stringify(tOut, null, 2))
+              console.log(
+                '[kapruka_create_order] raw response:',
+                JSON.stringify(toolOutput, null, 2),
+              )
 
-              const parsedExpiresAt = new Date(tOut?.expires_at as string).getTime()
-              const safeExpiresAt = isNaN(parsedExpiresAt) ? now + 60 * 60 * 1000 : parsedExpiresAt
-
-              const safeDelivery = tOut?.summary?.delivery_fee || store.delivery?.rate_lkr || 0
-              let calculatedItemsTotal = 0
-              store.cart.forEach((item) => {
-                const product = byId(item.productId)
-                if (product) {
-                  calculatedItemsTotal += product.price.amount * item.qty
-                }
-              })
-
-              const safeTotal =
-                tOut?.summary?.grand_total || tOut?.total || calculatedItemsTotal + safeDelivery
-
-              // Try every plausible field name the Kapruka API might use for order ref
-              const resolvedRef =
-                tOut?.order_ref ||
-                tOut?.order_number ||
-                tOut?.order_id ||
-                tOut?.orderRef ||
-                tOut?.orderNumber ||
-                tOut?.ref ||
-                tOut?.id ||
-                tOut?.data?.order_ref ||
-                tOut?.data?.order_number ||
-                tOut?.data?.order_id ||
-                tOut?.data?.ref ||
-                tOut?.result?.order_ref ||
-                tOut?.result?.order_number ||
-                tOut?.result?.ref ||
-                undefined
-
-              // Try every plausible field name for the payment URL
-              const resolvedUrl =
-                tOut?.checkout_url ||
-                tOut?.payment_url ||
-                tOut?.pay_url ||
-                tOut?.order_url ||
-                tOut?.paymentUrl ||
-                tOut?.checkoutUrl ||
-                tOut?.url ||
-                tOut?.link ||
-                tOut?.data?.checkout_url ||
-                tOut?.data?.payment_url ||
-                tOut?.data?.url ||
-                tOut?.result?.checkout_url ||
-                tOut?.result?.payment_url ||
-                tOut?.result?.url ||
-                undefined
+              const resolved = resolveOrderFields(
+                toolOutput,
+                store.cart,
+                store.delivery?.rate_lkr,
+                now,
+              )
 
               return (
                 <PayNowButton
-                  refNo={resolvedRef || 'Unknown'}
-                  total={safeTotal}
-                  items={tOut?.cart?.length || store.cart.length || 1}
-                  deliveryFee={safeDelivery}
-                  expiresAt={safeExpiresAt}
-                  paymentUrl={resolvedUrl}
+                  refNo={resolved.ref || 'Unknown'}
+                  total={resolved.total}
+                  items={resolved.items}
+                  deliveryFee={resolved.deliveryFee}
+                  expiresAt={resolved.expiresAt}
+                  paymentUrl={resolved.paymentUrl}
                   onMount={() => setPhase('ordered')}
                 />
               )

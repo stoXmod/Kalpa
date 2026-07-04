@@ -14,8 +14,27 @@ import { useKalpa } from '@/state/kalpa-store'
 import { WelcomeScreen } from '@/components/kalpa/WelcomeScreen'
 import { AppFooter } from '@/components/kalpa/AppFooter'
 import { buildOrderPayload } from '@/lib/session-utils'
+import { messageHasVisibleContent } from '@/lib/utils'
 import { sanitizeSessionForApi } from '@kapruka/security'
 import { byId } from '@/data/catalog'
+
+/**
+ * A locally rendered "Added to cart!" confirmation bubble with Yes/No
+ * quick-reply buttons. This is NEVER sent to the LLM and never lives inside
+ * the AI SDK's own `messages` array — that array is a `useSyncExternalStore`
+ * view onto the SDK's internal Chat instance, which also writes to it
+ * asynchronously while a turn is in flight. Appending our own local-only
+ * bubble directly into that array raced with the SDK's own writes and could
+ * occasionally land BEFORE content that was actually generated first (the
+ * confirmation bubble appearing above the product results it was added
+ * from). Keeping it in fully separate local state and anchoring it to the
+ * id of whatever message preceded it sidesteps that race entirely.
+ */
+type CartAddedEntry = {
+  id: string
+  afterMessageId: string
+  productName: string
+}
 
 /**
  * Build the session payload from current Zustand state.
@@ -148,6 +167,8 @@ export default function KalpaApp() {
   // eslint-disable-next-line react-hooks/refs
   sessionRef.current = session
 
+  const [cartBubbles, setCartBubbles] = useState<CartAddedEntry[]>([])
+
   const { messages, sendMessage, status, setMessages } = useChat({
     transport: new DefaultChatTransport({
       api: '/api/chat',
@@ -182,11 +203,31 @@ export default function KalpaApp() {
   useEffect(() => {
     if (typeof window !== 'undefined') {
       try {
-        const raw = localStorage.getItem('kalpa.messages.v1')
-        if (raw) {
-          const parsed = JSON.parse(raw)
-          if (parsed && parsed.length > 0) {
-            setMessages(parsed)
+        // A placed order is a terminal state — there's nothing left to
+        // "continue". Restoring it made every later visit still believe an
+        // order was locked and refuse new requests, citing an order the
+        // user has no way to see or act on anymore ("your current order...
+        // is already placed and can't be edited" on what felt like a brand
+        // new conversation). Treat a restored 'ordered' session exactly like
+        // no saved session existed at all: full reset, fresh chat.
+        if (useKalpa.getState().phase === 'ordered') {
+          useKalpa.getState().reset()
+          localStorage.removeItem('kalpa.messages.v1')
+          localStorage.removeItem('kalpa.cartBubbles.v1')
+        } else {
+          const raw = localStorage.getItem('kalpa.messages.v1')
+          if (raw) {
+            const parsed = JSON.parse(raw)
+            if (parsed && parsed.length > 0) {
+              setMessages(parsed)
+            }
+          }
+          const rawBubbles = localStorage.getItem('kalpa.cartBubbles.v1')
+          if (rawBubbles) {
+            const parsedBubbles = JSON.parse(rawBubbles)
+            if (Array.isArray(parsedBubbles)) {
+              setCartBubbles(parsedBubbles)
+            }
           }
         }
       } catch (e) {
@@ -203,6 +244,18 @@ export default function KalpaApp() {
     }
   }, [messages])
 
+  // Persist local cart-added bubbles separately from `messages` — they never
+  // go through the AI SDK's message store.
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      if (cartBubbles.length > 0) {
+        localStorage.setItem('kalpa.cartBubbles.v1', JSON.stringify(cartBubbles))
+      } else {
+        localStorage.removeItem('kalpa.cartBubbles.v1')
+      }
+    }
+  }, [cartBubbles])
+
   // ── Checkout Gate Pre-flight ────────────────────────────────────────────────
   // Prevents advancing to 'confirm' phase if data is missing.
   useEffect(() => {
@@ -217,7 +270,36 @@ export default function KalpaApp() {
   }, [phase, session])
 
   const lastMessage = messages[messages.length - 1]
-  const isAssistantStreaming = status === 'streaming' && lastMessage?.role === 'assistant'
+
+  // `messages` and `status` are two SEPARATE useSyncExternalStore
+  // subscriptions onto the AI SDK's Chat instance, and `messages` updates are
+  // throttled while `status` is not. Right when a second (or later) message
+  // is sent, `status` can flip to 'submitted'/'streaming' a render or two
+  // BEFORE the throttled `messages` snapshot catches up — so `lastMessage`
+  // can still be the PREVIOUS turn's already-finished assistant message
+  // (which already has visible content) for a brief window. Without this
+  // guard that stale message would satisfy messageHasVisibleContent() and
+  // hide the typing indicator right as the new turn starts. Recording the
+  // last message id at the moment we submit and requiring the id to have
+  // actually changed closes that window regardless of throttle timing.
+  // (State, not a ref — this value is read during render, and refs may only
+  // be read inside event handlers/effects, never during render.)
+  const [preSubmitLastMessageId, setPreSubmitLastMessageId] = useState<string | undefined>(
+    undefined,
+  )
+
+  // Keep the typing indicator up for the WHOLE turn, not just until the
+  // assistant message object is created. Multi-step tool-calling turns
+  // (e.g. a silent update_session call, then a product search, then text)
+  // create the assistant message on step 1 even when step 1 has nothing
+  // visible yet — hiding the indicator right then leaves a blank gap that
+  // looks like the agent stopped responding. Only actually-rendered
+  // content (text or a visible tool card) should hide it.
+  const isAssistantStreaming =
+    status === 'streaming' &&
+    lastMessage?.role === 'assistant' &&
+    lastMessage.id !== preSubmitLastMessageId &&
+    messageHasVisibleContent(lastMessage as unknown as { parts?: Array<Record<string, unknown>> })
   const isLoading = (status === 'submitted' || status === 'streaming') && !isAssistantStreaming
   const isWelcome = messages.length === 0 && !isLoading
   const lang = useKalpa((s) => s.language)
@@ -227,6 +309,13 @@ export default function KalpaApp() {
   const isLoadingRef = useRef(isLoading)
   // eslint-disable-next-line react-hooks/refs
   isLoadingRef.current = isLoading
+
+  // Ref so onSend can anchor a new cart-added bubble to the CURRENT last
+  // message id without depending on `messages` (which would recreate the
+  // callback on every token while streaming).
+  const messagesRef = useRef(messages)
+  // eslint-disable-next-line react-hooks/refs
+  messagesRef.current = messages
 
   // Gate for silent cart notifications:
   //  - true  → next __cart__: notification may be sent
@@ -257,13 +346,22 @@ export default function KalpaApp() {
     useKalpa.getState().reset()
     if (typeof window !== 'undefined') {
       localStorage.removeItem('kalpa.messages.v1')
+      localStorage.removeItem('kalpa.cartBubbles.v1')
     }
     setMessages([])
+    setCartBubbles([])
   }, [setMessages])
 
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault()
-    if (!input.trim() || isLoading) return
+    // Check the REF, not the `isLoading` state closure — the state only
+    // updates on the next render, so two calls to handleSubmit in the same
+    // tick (or before React re-renders) would both pass a stale `isLoading
+    // === false` check and fire two real requests for the same message.
+    // Setting the ref synchronously right after closes that window.
+    if (!input.trim() || isLoadingRef.current) return
+    isLoadingRef.current = true
+    setPreSubmitLastMessageId(messagesRef.current[messagesRef.current.length - 1]?.id)
     sendMessage({ role: 'user', parts: [{ type: 'text', text: input }] })
     setInput('')
   }
@@ -277,7 +375,7 @@ export default function KalpaApp() {
       if (text.startsWith('__cart__:')) {
         // Drop only if AI is currently streaming (avoids interrupting mid-response).
         // The old cartNotifAllowed gate was designed to prevent duplicate LLM calls,
-        // but now cart adds inject a local bubble (no LLM call), so the gate
+        // but now cart adds render a local bubble (no LLM call), so the gate
         // should NOT close — it would stay shut forever since no stream fires.
         if (isLoadingRef.current) return
 
@@ -287,24 +385,27 @@ export default function KalpaApp() {
         const match = body.match(/^I've added the (.+) to my cart\.$/)
         const productName = match?.[1] ?? body
 
-        // Inject a local assistant bubble with Yes/No quick-reply buttons.
-        // This does NOT go to the LLM — the user's button tap sends the
-        // follow-up message instead. The __CART_ADDED__: prefix is stripped
-        // server-side before messages reach the model.
-        setMessages((prev: Message[]) => [
+        // Record a local-only "Added to cart!" confirmation, anchored to
+        // whatever message is currently last. Rendered by ChatThread right
+        // after that message id, entirely outside the AI SDK's own message
+        // array — see the CartAddedEntry type comment above for why.
+        const anchorId = messagesRef.current[messagesRef.current.length - 1]?.id ?? '__start__'
+        setCartBubbles((prev) => [
           ...prev,
           {
             id: `cart-added-${Date.now()}`,
-            role: 'assistant',
-            content: '',
-            parts: [{ type: 'text', text: `__CART_ADDED__:${productName}` }],
+            afterMessageId: anchorId,
+            productName,
           },
         ])
         return
       }
+      if (isLoadingRef.current) return
+      isLoadingRef.current = true
+      setPreSubmitLastMessageId(messagesRef.current[messagesRef.current.length - 1]?.id)
       sendMessage({ role: 'user', parts: [{ type: 'text', text }] })
     },
-    [sendMessage, setMessages],
+    [sendMessage],
   )
 
   if (!mounted) {
@@ -321,7 +422,12 @@ export default function KalpaApp() {
             <WelcomeScreen onSend={onSend} disabled={isLoading} />
           </div>
         ) : (
-          <ChatThread aiMessages={messages} isThinking={isLoading} onSendMessage={onSend} />
+          <ChatThread
+            aiMessages={messages}
+            cartBubbles={cartBubbles}
+            isThinking={isLoading}
+            onSendMessage={onSend}
+          />
         )}
       </ErrorBoundary>
       {!isWelcome && (
