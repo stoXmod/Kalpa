@@ -100,8 +100,12 @@ export function ProductCarousel({
     el.scrollBy({ left: amount, behavior: 'smooth' })
   }
 
+  // NOTE: arrows are always mounted and toggled via opacity/pointer-events (not
+  // conditional rendering). Mounting/unmounting them here would add/remove DOM
+  // nodes inside the chat thread, which trips ChatThread's MutationObserver and
+  // force-scrolls the whole page to the bottom on every carousel click.
   const arrowBase =
-    'absolute top-1/2 -translate-y-1/2 z-10 h-9 w-9 rounded-full bg-white shadow-[var(--shadow-kalpa-hover)] flex items-center justify-center transition-opacity hidden sm:flex'
+    'absolute top-1/2 -translate-y-1/2 z-10 h-9 w-9 rounded-full bg-white shadow-[var(--shadow-kalpa-hover)] items-center justify-center transition-opacity hidden sm:flex'
 
   if (singleProduct && products[0]) {
     return (
@@ -121,34 +125,36 @@ export function ProductCarousel({
   return (
     <>
       <div className="relative">
-        {canPrev && (
-          <button
-            type="button"
-            aria-label="Previous"
-            onClick={() => scrollBy(-1)}
-            className={`${arrowBase} left-1`}
-            style={{
-              border: '1px solid var(--color-kalpa-line)',
-              color: 'var(--color-kalpa-purple)',
-            }}
-          >
-            <ChevronLeft size={18} />
-          </button>
-        )}
-        {canNext && (
-          <button
-            type="button"
-            aria-label="Next"
-            onClick={() => scrollBy(1)}
-            className={`${arrowBase} right-1`}
-            style={{
-              border: '1px solid var(--color-kalpa-line)',
-              color: 'var(--color-kalpa-purple)',
-            }}
-          >
-            <ChevronRight size={18} />
-          </button>
-        )}
+        <button
+          type="button"
+          aria-label="Previous"
+          aria-hidden={!canPrev}
+          tabIndex={canPrev ? 0 : -1}
+          disabled={!canPrev}
+          onClick={() => scrollBy(-1)}
+          className={`${arrowBase} left-1 ${canPrev ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+          style={{
+            border: '1px solid var(--color-kalpa-line)',
+            color: 'var(--color-kalpa-purple)',
+          }}
+        >
+          <ChevronLeft size={18} />
+        </button>
+        <button
+          type="button"
+          aria-label="Next"
+          aria-hidden={!canNext}
+          tabIndex={canNext ? 0 : -1}
+          disabled={!canNext}
+          onClick={() => scrollBy(1)}
+          className={`${arrowBase} right-1 ${canNext ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+          style={{
+            border: '1px solid var(--color-kalpa-line)',
+            color: 'var(--color-kalpa-purple)',
+          }}
+        >
+          <ChevronRight size={18} />
+        </button>
         <div
           ref={scrollerRef}
           className="kalpa-carousel kalpa-no-scrollbar flex items-stretch gap-3 overflow-x-auto -mx-1 px-1 pb-1 scroll-smooth touch-pan-x select-none cursor-grab"

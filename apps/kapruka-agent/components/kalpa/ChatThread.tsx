@@ -26,6 +26,7 @@ export function ChatThread({
   const [mountTime] = useState(() => Date.now())
 
   const isThinkingRef = useRef(isThinking)
+  isThinkingRef.current = isThinking
 
   const scrollToBottom = (smooth = false) => {
     endRef.current?.scrollIntoView({
@@ -117,8 +118,8 @@ export function ChatThread({
               const hasVisibleTool = m.parts.some((p: unknown) => {
                 const rp = p as Record<string, unknown>
                 if (typeof rp.type !== 'string' || !rp.type.startsWith('tool-')) return false
-                const inv = (rp.toolInvocation as Record<string, unknown>) || rp
-                const name = (inv.toolName as string) || (rp.type as string).replace('tool-', '')
+                // AI SDK v6: toolName may be on the part directly or encoded in the type string
+                const name = (rp.toolName as string) || (rp.type as string).replace('tool-', '')
                 // These tools render visible UI cards
                 const VISIBLE_TOOLS = new Set([
                   'kapruka_search_products',

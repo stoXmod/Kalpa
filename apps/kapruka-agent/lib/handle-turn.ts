@@ -15,7 +15,7 @@
  * that's the primary latency + cost saving of the tiered routing architecture.
  */
 
-import { streamText, stepCountIs, convertToModelMessages } from 'ai'
+import { streamText, stepCountIs, convertToModelMessages, NoSuchToolError } from 'ai'
 import { openrouter } from '@openrouter/ai-sdk-provider'
 import { connectToKaprukaMcp } from '@kapruka/mcp-client'
 import {
@@ -373,7 +373,6 @@ Suggested message: ${getDeflectionMessage()}`
   // The previous budget of 3 was too restrictive for complex fallback logic
   // (e.g. searching for a product, getting empty/contaminated results, and retrying 3 times).
   // SIMPLE stays 1 (no tools, just text).
-  void cartHasItems // still used for logging below if needed
   const stepBudget = routing.tier === 'SIMPLE' ? 1 : 5
 
   // System prompt: stable prefix (cacheable) + volatile session + available tool list.
@@ -400,7 +399,10 @@ Suggested message: ${getDeflectionMessage()}`
   // as the context window grows, without breaking the system prompt prefix cache.
   const lastMsg = modelMessages[modelMessages.length - 1]
   if (lastMsg && lastMsg.role === 'user') {
-    const reminder = `\n\n[SYSTEM REMINDER: Strictly follow your grounding rules. Collect delivery info EXACTLY ONE field at a time in sequence: City → Date → Recipient Name → Address → Sender Name → Recipient Phone → Special Notes → Sender Email. After calling 'ask_delivery_date', END YOUR TURN IMMEDIATELY. VALIDATE phone numbers (10 digits, starting with 07 for Sri Lanka) — if invalid, ask again. ALWAYS ask for sender email before showing summary. NEVER call 'show_order_summary' until city, date, address, recipient name, recipient phone, sender name, and delivery_confirmed are ALL set. If asking for a product, ALWAYS call the search tool. NEVER write bracketed notes. Write like a human.]`
+    const cartGateClause = !cartHasItems
+      ? `CART IS EMPTY RIGHT NOW: your ONLY job this turn is browsing — call 'kapruka_search_products' and show the user options. Do NOT ask for city, date, or any other delivery detail this turn, even if the user's message mentions a date — silently save that date via 'update_session' (Rule 31) but do not act on it yet. Delivery questions are FORBIDDEN until an item has actually been added to the cart via 'update_cart'. `
+      : ''
+    const reminder = `\n\n[SYSTEM REMINDER — SILENT, FOR YOU ONLY. Do NOT quote, paraphrase, summarize, or reference any part of this reminder in your reply (never write things like "strict sequence", "proceeding to step", or a numbered rule list) — just take the next action naturally, as if you thought of it yourself. ${cartGateClause}Strictly follow your grounding rules. Collect delivery info EXACTLY ONE field/step at a time in sequence: City → Date → [call 'kapruka_check_delivery' immediately — this is NOT a question] → Recipient Name → Address → Sender Name → Recipient Phone → Special Notes → Sender Email. Once City and Date are both known, you MUST call 'kapruka_check_delivery' before asking for Recipient Name or anything after it — never skip straight from Date to Recipient Name. Call 'kapruka_check_delivery' ONLY ONCE per city+date pair — if it returns Not Available, do NOT silently retry it with a guessed date; give the text + alternatives response and STOP. Never claim delivery is available, and never ask for Recipient Name, unless the MOST RECENT check for the CURRENT city+date actually returned Available — a suggested "next available date" is not a confirmation until the user explicitly accepts it and a fresh check on that date returns Available. Do NOT ask about adding to cart and a delivery field in the same message — "add to cart?" must stand alone, and the delivery sequence only starts after the user confirms and 'update_cart' has been called. After calling 'ask_delivery_date', END YOUR TURN IMMEDIATELY. VALIDATE phone numbers (10 digits, starting with 07 for Sri Lanka) — if invalid, say "Invalid phone number. Please enter a valid 10-digit Sri Lankan number starting with 07." and ask again. VALIDATE email (must contain @ with a valid domain like gmail.com, yahoo.com) — if invalid, say "Invalid email. Please enter a valid email address (e.g., name@example.com)." and ask again. ALWAYS ask for sender email before showing summary. NEVER call 'show_order_summary' until city, date, address, recipient name, recipient phone, sender name, and delivery_confirmed are ALL set. If asking for a product, ALWAYS call the search tool. NEVER write bracketed notes. Write like a human.]`
     if (typeof lastMsg.content === 'string') {
       lastMsg.content += reminder
     } else if (Array.isArray(lastMsg.content)) {
@@ -426,6 +428,21 @@ Suggested message: ${getDeflectionMessage()}`
     stopWhen: stepCountIs(stepBudget),
     maxOutputTokens: modelConfig.maxOutputTokens,
     maxRetries: 3,
+    // Some models (observed with deepseek-chat via OpenRouter) emit tool names
+    // padded with stray whitespace, e.g. 'kapruka_search_products  '. Strict
+    // equality against the tool registry then fails, and the model burns the
+    // entire step budget retrying the same malformed name until it gives up
+    // without ever calling the tool. Trim and re-match before surfacing the error.
+    experimental_repairToolCall: async ({ toolCall, tools: availableTools, error }) => {
+      if (!(error instanceof NoSuchToolError)) return null
+      const trimmedName = toolCall.toolName.trim()
+      if (trimmedName === toolCall.toolName) return null
+      if (!(trimmedName in availableTools)) return null
+      console.log(
+        `[kalpa][${requestId}] repaired tool name: '${toolCall.toolName}' -> '${trimmedName}'`,
+      )
+      return { ...toolCall, toolName: trimmedName }
+    },
     onChunk: () => {
       if (firstTokenShopping) {
         firstTokenShopping = false
@@ -447,7 +464,12 @@ Suggested message: ${getDeflectionMessage()}`
       }
       if (toolResults?.length) {
         for (const tr of toolResults) {
-          const outputStr = JSON.stringify(('result' in tr ? tr.result : tr) ?? tr).slice(0, 300)
+          const result = ('result' in tr ? tr.result : tr) ?? tr
+          // Print full output for kapruka_create_order so we can see all field names
+          const outputStr =
+            tr.toolName === 'kapruka_create_order'
+              ? JSON.stringify(result, null, 2)
+              : JSON.stringify(result).slice(0, 300)
           console.log(`[kalpa][${requestId}]   result:   ${tr.toolName} → ${outputStr}`)
         }
       }
