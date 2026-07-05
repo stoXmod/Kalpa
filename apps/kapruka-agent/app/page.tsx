@@ -288,27 +288,44 @@ export default function KalpaApp() {
     undefined,
   )
 
-  // Keep the typing indicator up for the WHOLE turn, not just until the
-  // assistant message object is created. Multi-step tool-calling turns
-  // (e.g. a silent update_session call, then a product search, then text)
-  // create the assistant message on step 1 even when step 1 has nothing
-  // visible yet — hiding the indicator right then leaves a blank gap that
-  // looks like the agent stopped responding. Only actually-rendered
-  // content (text or a visible tool card) should hide it.
+  // ── Two DELIBERATELY SEPARATE concepts, not one ──────────────────────────
+  // `isRequestInFlight` is the RAW ground truth: is there an active request
+  // right now, for the ENTIRE duration of the turn (all steps, until the
+  // stream truly finishes)? This is what must gate the input/send button —
+  // it must NOT flip false just because the first sentence became visible.
+  //
+  // Bug history: `isLoading` used to double as both "hide the typing
+  // indicator" AND "block new sends", conflated into one value. The moment
+  // visible content appeared mid-turn, `isAssistantStreaming` became true,
+  // `isLoading` flipped false, which correctly hid the indicator — but ALSO
+  // re-enabled the input and reset the send-guard ref, even though the
+  // request was still actively streaming (more steps/tokens still to come).
+  // A fast user could then send a SECOND message while the FIRST was still
+  // generating — the exact root cause behind every "message jump" /
+  // duplicate-request / crash report seen throughout this app: two
+  // overlapping real requests corrupting the shared AI SDK message store.
+  const isRequestInFlight = status === 'submitted' || status === 'streaming'
+
+  // `isThinking` is the UX-only concern: should the "..." typing indicator
+  // show right now? Hides once real content (text or a visible tool card)
+  // is on screen, even while the turn is still technically in flight
+  // underneath. ONLY ever used for the indicator, never for gating sends.
   const isAssistantStreaming =
     status === 'streaming' &&
     lastMessage?.role === 'assistant' &&
     lastMessage.id !== preSubmitLastMessageId &&
     messageHasVisibleContent(lastMessage as unknown as { parts?: Array<Record<string, unknown>> })
-  const isLoading = (status === 'submitted' || status === 'streaming') && !isAssistantStreaming
-  const isWelcome = messages.length === 0 && !isLoading
+  const isThinking = isRequestInFlight && !isAssistantStreaming
+  const isWelcome = messages.length === 0 && !isRequestInFlight
   const lang = useKalpa((s) => s.language)
 
-  // Ref so onSend's useCallback sees fresh isLoading without re-creating
-  // the function (which would cause prop churn down the tree).
-  const isLoadingRef = useRef(isLoading)
+  // Ref so onSend's useCallback sees fresh isRequestInFlight without
+  // re-creating the function (which would cause prop churn down the tree).
+  // This is the ONLY thing that should ever gate whether a new send is
+  // allowed — it stays true for the entire turn, not just until text shows.
+  const isLoadingRef = useRef(isRequestInFlight)
   // eslint-disable-next-line react-hooks/refs
-  isLoadingRef.current = isLoading
+  isLoadingRef.current = isRequestInFlight
 
   // Ref so onSend can anchor a new cart-added bubble to the CURRENT last
   // message id without depending on `messages` (which would recreate the
@@ -326,31 +343,6 @@ export default function KalpaApp() {
   // by rejecting the exact same text sent again within a short window,
   // regardless of source.
   const lastSentRef = useRef<{ text: string; at: number } | null>(null)
-
-  // Gate for silent cart notifications:
-  //  - true  → next __cart__: notification may be sent
-  //  - false → notification was already sent in this "batch"; drop until AI responds
-  //
-  // Resets only when status transitions FROM 'streaming' → anything else.
-  // This means: rapid add-to-cart clicks send exactly ONE notification per AI
-  // response cycle, even if all clicks happen before streaming starts.
-  // After the AI finishes, the gate reopens, allowing a new notification the
-  // next time the user adds an item (whether immediately or after conversation).
-  const cartNotifAllowed = useRef(true)
-  const prevStatusRef = useRef(status)
-
-  useEffect(() => {
-    if (prevStatusRef.current !== status) {
-      const prevStatus = prevStatusRef.current
-      prevStatusRef.current = status
-      // Reopen gate ONLY when transitioning FROM streaming → idle/error.
-      // If we used `status !== 'streaming'` we'd also fire on idle→submitted,
-      // which resets the gate immediately after the first notification is sent.
-      if (prevStatus === 'streaming' && status !== 'streaming') {
-        cartNotifAllowed.current = true
-      }
-    }
-  }, [status])
 
   const handleReset = useCallback(() => {
     // Abort any in-flight request FIRST. Without this, a response already
@@ -416,11 +408,16 @@ export default function KalpaApp() {
   const onSend = useCallback(
     (text: string) => {
       if (text.startsWith('__cart__:')) {
-        // Drop only if AI is currently streaming (avoids interrupting mid-response).
-        // The old cartNotifAllowed gate was designed to prevent duplicate LLM calls,
-        // but now cart adds render a local bubble (no LLM call), so the gate
-        // should NOT close — it would stay shut forever since no stream fires.
-        if (isLoadingRef.current) return
+        // NO isLoadingRef guard here, deliberately. Cart-added confirmations
+        // live entirely in `cartBubbles` local state — completely separate
+        // from the AI SDK's own `messages` array (see CartAddedEntry comment
+        // above) — so there is nothing to "interrupt" by adding one while a
+        // response is in flight. A guard here used to silently DROP the
+        // confirmation whenever the user clicked "Add to Cart" during an
+        // active AI response, which became far more likely once
+        // isLoadingRef started tracking the full turn duration instead of
+        // just until visible text appears (see isRequestInFlight above) —
+        // exactly the "added to cart message not appearing" bug this fixes.
 
         // Extract product name from the standard format:
         // "__cart__:I've added the {name} to my cart."
@@ -477,13 +474,13 @@ export default function KalpaApp() {
       <ErrorBoundary>
         {isWelcome ? (
           <div className="flex-1 overflow-y-auto flex items-center justify-center">
-            <WelcomeScreen onSend={onSend} disabled={isLoading} />
+            <WelcomeScreen onSend={onSend} disabled={isRequestInFlight} />
           </div>
         ) : (
           <ChatThread
             aiMessages={messages}
             cartBubbles={cartBubbles}
-            isThinking={isLoading}
+            isThinking={isThinking}
             onSendMessage={onSend}
           />
         )}
@@ -494,7 +491,7 @@ export default function KalpaApp() {
           value={input}
           onChange={handleInputChange}
           onSubmit={handleSubmit}
-          disabled={isLoading}
+          disabled={isRequestInFlight}
         />
       )}
       {isWelcome && <AppFooter />}

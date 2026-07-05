@@ -98,11 +98,13 @@ function resolveOrderFields(
     tOut?.result?.payment_link ||
     undefined
 
-  // CRITICAL: Log if either field resolves to undefined — we need the exact
-  // real field names from the API response to add them to the guesses above.
+  // Diagnostic only, NOT a thrown error — console.warn, never console.error
+  // (which triggers Next.js's intrusive full-page dev error overlay for
+  // what's just a log). Log if either field resolves to undefined — we need
+  // the exact real field names from the API response to add them above.
   if (!resolvedRef || !resolvedUrl) {
-    console.error(
-      '[kapruka_create_order] FIELD RESOLUTION FAILED',
+    console.warn(
+      '[kapruka_create_order] field resolution incomplete',
       JSON.stringify(
         {
           refResolved: !!resolvedRef,
@@ -320,12 +322,93 @@ export function ToolResultRenderer({
                 />
               )
 
-            case 'kapruka_check_delivery':
+            case 'kapruka_check_delivery': {
+              // The tool's OWN input arguments are the most reliable source
+              // for "what city/date was actually checked" — that's exactly
+              // what the model asked for, regardless of whether (or how) the
+              // API echoes it back in the output.
+              const checkInput = (inv?.input || inv?.args) as Record<string, unknown> | undefined
+
+              // The real API sometimes returns a PLAIN ERROR STRING instead
+              // of an object — e.g. `"Error (city_not_found): Unknown city
+              // 'Malabe'"` — when the model calls this with an invalid/
+              // unrecognized city name (observed: the model looked up and
+              // confirmed "Malambe" via kapruka_list_delivery_cities, then
+              // still called this with the old misspelling "Malabe" right
+              // after — a model consistency issue, not a client bug). There
+              // is nothing to field-guess out of a string; treat it directly
+              // as the error/reason and skip resolution entirely — trying to
+              // resolve fields out of an error string isn't a "bug" worth
+              // alerting on, it's the tool correctly reporting failure.
+              if (typeof toolOutput === 'string') {
+                const mappedInfo = {
+                  status: 'error' as const,
+                  city: (checkInput?.city as string) || 'Selected City',
+                  date: (checkInput?.date as string) || (checkInput?.delivery_date as string),
+                  reason: toolOutput,
+                }
+                return (
+                  <DeliveryStatus
+                    info={mappedInfo as unknown as DeliveryInfo}
+                    onSendMessage={onSendMessage}
+                  />
+                )
+              }
+
+              const resolvedCity =
+                toolOutput?.city ||
+                toolOutput?.city_name ||
+                toolOutput?.location ||
+                toolOutput?.destination ||
+                checkInput?.city
+
+              const resolvedDate =
+                toolOutput?.checked_date ||
+                toolOutput?.date ||
+                toolOutput?.delivery_date ||
+                checkInput?.date
+
+              const resolvedFee =
+                toolOutput?.rate ||
+                toolOutput?.fee ||
+                toolOutput?.delivery_fee ||
+                toolOutput?.rate_lkr ||
+                toolOutput?.cost ||
+                toolOutput?.price ||
+                toolOutput?.amount ||
+                toolOutput?.shipping_fee ||
+                toolOutput?.shipping_cost ||
+                toolOutput?.courier_fee ||
+                toolOutput?.delivery_cost
+
+              // Diagnostic only — NOT a thrown error, so console.log/warn,
+              // never console.error (which triggers Next.js's intrusive
+              // full-page dev error overlay for what's just a log). Only
+              // fires when the call actually SUCCEEDED (toolOutput.available)
+              // but a field still couldn't be resolved — a genuine call
+              // failure (handled above, as a string) is not a resolution bug.
+              if (toolOutput?.available && (!resolvedCity || resolvedFee === undefined)) {
+                console.warn(
+                  '[kapruka_check_delivery] field resolution incomplete',
+                  JSON.stringify(
+                    {
+                      cityResolved: !!resolvedCity,
+                      feeResolved: resolvedFee !== undefined,
+                      fullResponse: toolOutput,
+                      input: checkInput,
+                      topLevelKeys: Object.keys(toolOutput || {}),
+                    },
+                    null,
+                    2,
+                  ),
+                )
+              }
+
               const mappedInfo = {
                 status: toolOutput?.available ? ('ok' as const) : ('error' as const),
-                city: toolOutput?.city || 'Selected City',
-                date: toolOutput?.checked_date || toolOutput?.date,
-                fee: toolOutput?.rate,
+                city: resolvedCity || 'Selected City',
+                date: resolvedDate,
+                fee: resolvedFee,
                 perishable: !!toolOutput?.perishable_warning,
                 reason: toolOutput?.reason || toolOutput?.perishable_warning,
                 nextAvailable: toolOutput?.next_available_date,
@@ -336,6 +419,7 @@ export function ToolResultRenderer({
                   onSendMessage={onSendMessage}
                 />
               )
+            }
 
             case 'kapruka_create_order': {
               // DEBUG: log the raw response so we can see the actual field names
