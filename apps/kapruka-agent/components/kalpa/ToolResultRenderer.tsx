@@ -20,6 +20,9 @@ import { CheckoutSummaryCard } from './CheckoutSummaryCard'
  * succeeds, and to render the in-chat PayNowButton — so the chat card and
  * anything else reading from the store (e.g. CartDrawer) can never drift
  * apart or independently guess at a fallback.
+ *
+ * If ref or URL resolve to undefined, logs full response to console so we can
+ * add missing field names to the guesses above.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function resolveOrderFields(
@@ -51,13 +54,21 @@ function resolveOrderFields(
     tOut?.orderNumber ||
     tOut?.ref ||
     tOut?.id ||
+    tOut?.reference ||
+    tOut?.refNumber ||
+    tOut?.invoice_id ||
+    tOut?.invoice_number ||
+    tOut?.transactionId ||
+    tOut?.txnId ||
     tOut?.data?.order_ref ||
     tOut?.data?.order_number ||
     tOut?.data?.order_id ||
     tOut?.data?.ref ||
+    tOut?.data?.invoice_id ||
     tOut?.result?.order_ref ||
     tOut?.result?.order_number ||
     tOut?.result?.ref ||
+    tOut?.result?.invoice_id ||
     undefined
 
   // Try every plausible field name for the payment URL
@@ -70,13 +81,42 @@ function resolveOrderFields(
     tOut?.checkoutUrl ||
     tOut?.url ||
     tOut?.link ||
+    tOut?.payment_link ||
+    tOut?.checkout_link ||
+    tOut?.payLink ||
+    tOut?.redirectUrl ||
+    tOut?.redirect_url ||
+    tOut?.continueUrl ||
+    tOut?.continue_url ||
     tOut?.data?.checkout_url ||
     tOut?.data?.payment_url ||
     tOut?.data?.url ||
+    tOut?.data?.payment_link ||
     tOut?.result?.checkout_url ||
     tOut?.result?.payment_url ||
     tOut?.result?.url ||
+    tOut?.result?.payment_link ||
     undefined
+
+  // CRITICAL: Log if either field resolves to undefined — we need the exact
+  // real field names from the API response to add them to the guesses above.
+  if (!resolvedRef || !resolvedUrl) {
+    console.error(
+      '[kapruka_create_order] FIELD RESOLUTION FAILED',
+      JSON.stringify(
+        {
+          refResolved: !!resolvedRef,
+          urlResolved: !!resolvedUrl,
+          fullResponse: tOut,
+          topLevelKeys: Object.keys(tOut || {}),
+          dataKeys: tOut?.data ? Object.keys(tOut.data) : null,
+          resultKeys: tOut?.result ? Object.keys(tOut.result) : null,
+        },
+        null,
+        2,
+      ),
+    )
+  }
 
   return {
     ref: resolvedRef as string | undefined,
@@ -104,10 +144,24 @@ export function ToolResultRenderer({
   // Safe extraction — toolInvocation can be undefined during rapid streaming.
   // Must happen before hooks to avoid Rules-of-Hooks violation (no early return before hooks).
   const inv = toolInvocation as Record<string, unknown> | undefined | null
+  // CRITICAL: Guard against malformed tool parts (can happen during concurrent
+  // double-submit or SDK message store corruption). If inv is completely absent,
+  // still need to call hooks, but skip all rendering/logic.
   const state = inv?.state
-  const setPhase = useKalpa((s) => s.setPhase)
   const setLastSearchResults = useKalpa((s) => s.setLastSearchResults)
   const store = useKalpa.getState()
+
+  // Frozen at mount, used ONLY as the resolveOrderFields() fallback inputs
+  // for THIS component's 'kapruka_create_order' render below. `store` above
+  // is re-fetched fresh on every render — fine for the one-time side-effect
+  // in the useEffect, but the order card's own fallback total calculation
+  // must NOT recompute against a cart that clearCartAfterOrder() already
+  // emptied by the time of a later re-render (same class of bug as
+  // CheckoutSummaryCard going blank after the order was placed).
+  const [orderFallbackSnapshot] = useState(() => {
+    const s = useKalpa.getState()
+    return { cart: s.cart, deliveryRate: s.delivery?.rate_lkr }
+  })
 
   const processedRef = useRef(false)
 
@@ -172,19 +226,16 @@ export function ToolResultRenderer({
       }
 
       if (toolName === 'kapruka_create_order' && toolOutput) {
-        // Persist the ONE real order result the instant it succeeds. This is
-        // the single source of truth for both the in-chat PayNowButton and
-        // the CartDrawer footer — neither should independently guess a total
-        // or fall back to a placeholder payment link.
-        const resolved = resolveOrderFields(toolOutput, store.cart, store.delivery?.rate_lkr, now)
-        store.setLastOrder({
-          ref: resolved.ref || 'Unknown',
-          total: resolved.total,
-          deliveryFee: resolved.deliveryFee,
-          items: resolved.items,
-          expiresAt: resolved.expiresAt,
-          paymentUrl: resolved.paymentUrl,
-        })
+        // The order is placed and the in-chat PayNowButton card (rendered
+        // below, straight from this same tool result) already shows the real
+        // total and payment link — that card is independent of the store.
+        // Everything in the store reverts to true initial state immediately:
+        // cart, phase, recipient, delivery, sender, gift message, special
+        // note, and lastOrder. There is no reason to stage lastOrder into
+        // the store first — clearCartAfterOrder() nulls it in this same
+        // synchronous effect, so the CartDrawer/FloatingCartPill never
+        // observe anything but the fresh, empty state.
+        store.clearCartAfterOrder()
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -201,7 +252,7 @@ export function ToolResultRenderer({
   }, [])
 
   // Guard after all hooks — safe to return early here
-  if (!inv) return null
+  if (!inv || !state) return null
 
   if (
     state === 'input-available' ||
@@ -295,11 +346,19 @@ export function ToolResultRenderer({
 
               const resolved = resolveOrderFields(
                 toolOutput,
-                store.cart,
-                store.delivery?.rate_lkr,
+                orderFallbackSnapshot.cart,
+                orderFallbackSnapshot.deliveryRate,
                 now,
               )
 
+              // NOTE: no onMount->setPhase('ordered') here anymore. The
+              // 'kapruka_create_order' useEffect above already reverts phase
+              // (and the whole cart/recipient/delivery/sender state) back to
+              // 'browsing' via clearCartAfterOrder() the instant the order
+              // succeeds. Setting phase to 'ordered' here would race against
+              // that reset depending on effect ordering and could leave the
+              // session stuck in a locked 'ordered' state instead of the
+              // fresh one the user asked for.
               return (
                 <PayNowButton
                   refNo={resolved.ref || 'Unknown'}
@@ -308,7 +367,6 @@ export function ToolResultRenderer({
                   deliveryFee={resolved.deliveryFee}
                   expiresAt={resolved.expiresAt}
                   paymentUrl={resolved.paymentUrl}
-                  onMount={() => setPhase('ordered')}
                 />
               )
             }

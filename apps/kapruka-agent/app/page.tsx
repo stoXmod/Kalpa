@@ -169,7 +169,7 @@ export default function KalpaApp() {
 
   const [cartBubbles, setCartBubbles] = useState<CartAddedEntry[]>([])
 
-  const { messages, sendMessage, status, setMessages } = useChat({
+  const { messages, sendMessage, status, setMessages, stop } = useChat({
     transport: new DefaultChatTransport({
       api: '/api/chat',
       body: () => ({ session: sanitizeSessionForApi(buildCurrentSession()) }),
@@ -343,14 +343,34 @@ export default function KalpaApp() {
   }, [status])
 
   const handleReset = useCallback(() => {
+    // Abort any in-flight request FIRST. Without this, a response already
+    // being streamed for the OLD session could keep landing after reset and
+    // silently repopulate the freshly-cleared messages/session with stale
+    // content from the session that was just wiped.
+    stop()
+
+    // Full reset of the Zustand session store (cart, phase, recipient,
+    // delivery, sender, gift message, special note, lastOrder, and a fresh
+    // conversationId — the client-side "AI session" grouping id sent to the
+    // server on every request). Also clears its own localStorage key.
     useKalpa.getState().reset()
+
+    // Clear the AI SDK's own chat messages and our local-only cart-added
+    // bubbles, plus their separate localStorage keys.
     if (typeof window !== 'undefined') {
       localStorage.removeItem('kalpa.messages.v1')
       localStorage.removeItem('kalpa.cartBubbles.v1')
     }
     setMessages([])
     setCartBubbles([])
-  }, [setMessages])
+
+    // Re-arm the submission/typing-indicator guards so nothing left over
+    // from the old session (e.g. a stale "already submitting" lock) can
+    // block the very first message of the new one.
+    isLoadingRef.current = false
+    messagesRef.current = []
+    setPreSubmitLastMessageId(undefined)
+  }, [setMessages, stop])
 
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault()

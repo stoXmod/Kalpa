@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 interface CartAddedBubbleProps {
   productName: string
@@ -12,15 +12,26 @@ import { t } from '@/data/i18n'
 
 export function CartAddedBubble({ productName, onSendMessage }: CartAddedBubbleProps) {
   const [answered, setAnswered] = useState(false)
+  // `answered` (React state) only hides the buttons on the NEXT render — a
+  // fast double-click (or clicking Yes then No before the re-render) could
+  // fire onSendMessage twice, sending a genuine duplicate turn to the AI
+  // (observed: two full round-trips for the same "No, proceed to checkout"
+  // click). This ref is checked synchronously inside the handlers, closing
+  // that window regardless of render timing.
+  const answeredRef = useRef(false)
   const lang = useKalpa((s) => s.language)
   const tr = t[lang]
 
   const handleYes = () => {
+    if (answeredRef.current) return
+    answeredRef.current = true
     setAnswered(true)
     onSendMessage?.(tr.cartAddedYes)
   }
 
   const handleNo = () => {
+    if (answeredRef.current) return
+    answeredRef.current = true
     setAnswered(true)
     onSendMessage?.(tr.cartAddedNo)
   }

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, X, AlertTriangle } from 'lucide-react'
 import { t } from '@/data/i18n'
 import { useKalpa } from '@/state/kalpa-store'
@@ -24,6 +24,13 @@ export function DeliveryStatus({
   const lang = useKalpa((s) => s.language)
   const tr = t[lang]
   const updateStore = useKalpa.getState()
+  // Fire-once guard — without it a slow response left this button fully
+  // clickable, and a re-click sent a genuine duplicate "use this date" turn.
+  // React state is checked via a closure that can be stale across two rapid,
+  // separate click dispatches before a re-render lands — acceptedRef is
+  // synchronous and closes that window for real.
+  const [accepted, setAccepted] = useState(false)
+  const acceptedRef = useRef(false)
 
   useEffect(() => {
     if (info.status === 'ok') {
@@ -51,7 +58,10 @@ export function DeliveryStatus({
   }, [info.status, info.fee, info.city, info.date])
 
   const onAcceptNextDate = () => {
+    if (acceptedRef.current) return
     if (info.nextAvailable) {
+      acceptedRef.current = true
+      setAccepted(true)
       const currentDelivery = updateStore.delivery
       if (currentDelivery) {
         updateStore.setDelivery({
@@ -126,7 +136,8 @@ export function DeliveryStatus({
           </span>
           <button
             onClick={onAcceptNextDate}
-            className="text-[12px] font-bold px-3 py-1.5 rounded"
+            disabled={accepted}
+            className="text-[12px] font-bold px-3 py-1.5 rounded disabled:cursor-not-allowed disabled:opacity-50"
             style={{
               background: 'var(--color-kalpa-purple)',
               color: '#fff',

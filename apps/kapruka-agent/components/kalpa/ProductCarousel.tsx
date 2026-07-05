@@ -98,6 +98,19 @@ export function ProductCarousel({
     if (!el) return
     const amount = Math.max(192, Math.floor(el.clientWidth * 0.8)) * dir
     el.scrollBy({ left: amount, behavior: 'smooth' })
+    // Update button states after scroll completes. Smooth scroll takes ~300-400ms;
+    // without this, clicking the button again immediately might show stale canNext/canPrev
+    // state before the first scroll animation finishes. Using scrollend event (modern
+    // browsers) with fallback to setTimeout for older ones.
+    const onScrollEnd = () => {
+      el.removeEventListener('scrollend', onScrollEnd)
+      update()
+    }
+    if (el.addEventListener) {
+      el.addEventListener('scrollend', onScrollEnd, { once: true })
+      // Fallback for browsers without scrollend support
+      setTimeout(() => update(), 400)
+    }
   }
 
   // NOTE: arrows are always mounted and toggled via opacity/pointer-events (not

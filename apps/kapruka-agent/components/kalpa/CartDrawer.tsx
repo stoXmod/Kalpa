@@ -57,8 +57,11 @@ export function CartDrawer() {
   const total = phase === 'ordered' && lastOrder ? lastOrder.total : cartTotalWithDelivery()
   const count = cart.reduce((n, c) => n + c.qty, 0)
 
+  // One distinct hint per shopping-flow phase — shown in the drawer footer
+  // so the user always knows exactly what step they're on and what to do
+  // next, without needing to scroll back through the chat.
   const hint: Record<typeof phase, string> = {
-    browsing: tr.hintCart,
+    browsing: tr.hintBrowsing,
     cart: tr.hintCart,
     delivery: tr.hintDelivery,
     sender: tr.hintSender,

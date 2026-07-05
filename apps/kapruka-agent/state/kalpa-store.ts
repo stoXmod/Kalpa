@@ -104,6 +104,7 @@ type Store = {
   setQty: (productId: string, qty: number) => void
   removeFromCart: (productId: string) => void
   clearCart: () => void
+  clearCartAfterOrder: () => void
   setIcing: (productId: string, text?: string, skipped?: boolean) => void
 
   recipient: RecipientDetails | null
@@ -220,6 +221,28 @@ export const useKalpa = create<Store>((set, get) => ({
       phase: s.phase !== 'browsing' ? 'browsing' : s.phase,
       lastOrder: null,
     }))
+    persist(get)
+  },
+  clearCartAfterOrder: () => {
+    // Full revert to true initial state once a payment link/order is
+    // created: cart, phase, recipient, delivery, sender, gift message,
+    // special note, AND lastOrder (total + payment link) all go back to
+    // fresh defaults. The order itself is NOT lost — the in-chat
+    // PayNowButton card reads straight from the tool result embedded in
+    // that message, completely independent of this store, so it keeps
+    // showing the real total and payment link regardless of this reset.
+    // Only the CartDrawer/FloatingCartPill (which read from this store)
+    // go back to looking like a brand new, empty session.
+    set({
+      cart: [],
+      phase: 'browsing',
+      recipient: null,
+      delivery: null,
+      sender: null,
+      giftMessage: null,
+      specialNote: null,
+      lastOrder: null,
+    })
     persist(get)
   },
   setIcing: (productId, text, skipped) => {
