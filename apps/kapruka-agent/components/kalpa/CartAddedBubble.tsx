@@ -5,12 +5,24 @@ import { useRef, useState } from 'react'
 interface CartAddedBubbleProps {
   productName: string
   onSendMessage?: (text: string) => void
+  // Only the MOST RECENT cart-added bubble should offer Yes/No buttons.
+  // Adding several items in a row creates one of these per item, each with
+  // its own independent `answered` state — without this, every earlier,
+  // now-superseded "would you like to add anything else?" prompt kept
+  // showing its own live buttons, stacking up a wall of stale duplicate
+  // choices as the user kept adding more items. Defaults to true so any
+  // existing/other callers don't silently lose their buttons.
+  isLatest?: boolean
 }
 
 import { useKalpa } from '@/state/kalpa-store'
 import { t } from '@/data/i18n'
 
-export function CartAddedBubble({ productName, onSendMessage }: CartAddedBubbleProps) {
+export function CartAddedBubble({
+  productName,
+  onSendMessage,
+  isLatest = true,
+}: CartAddedBubbleProps) {
   const [answered, setAnswered] = useState(false)
   // `answered` (React state) only hides the buttons on the NEXT render — a
   // fast double-click (or clicking Yes then No before the re-render) could
@@ -44,7 +56,7 @@ export function CartAddedBubble({ productName, onSendMessage }: CartAddedBubbleP
         {tr.cartAddedMore}
       </p>
 
-      {!answered && (
+      {!answered && isLatest && (
         <div className="flex gap-2">
           <button
             onClick={handleYes}

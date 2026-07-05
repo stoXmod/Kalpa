@@ -14,7 +14,6 @@ import { useKalpa } from '@/state/kalpa-store'
 import { WelcomeScreen } from '@/components/kalpa/WelcomeScreen'
 import { AppFooter } from '@/components/kalpa/AppFooter'
 import { buildOrderPayload } from '@/lib/session-utils'
-import { messageHasVisibleContent } from '@/lib/utils'
 import { sanitizeSessionForApi } from '@kapruka/security'
 import { byId } from '@/data/catalog'
 
@@ -269,53 +268,19 @@ export default function KalpaApp() {
     }
   }, [phase, session])
 
-  const lastMessage = messages[messages.length - 1]
-
-  // `messages` and `status` are two SEPARATE useSyncExternalStore
-  // subscriptions onto the AI SDK's Chat instance, and `messages` updates are
-  // throttled while `status` is not. Right when a second (or later) message
-  // is sent, `status` can flip to 'submitted'/'streaming' a render or two
-  // BEFORE the throttled `messages` snapshot catches up — so `lastMessage`
-  // can still be the PREVIOUS turn's already-finished assistant message
-  // (which already has visible content) for a brief window. Without this
-  // guard that stale message would satisfy messageHasVisibleContent() and
-  // hide the typing indicator right as the new turn starts. Recording the
-  // last message id at the moment we submit and requiring the id to have
-  // actually changed closes that window regardless of throttle timing.
-  // (State, not a ref — this value is read during render, and refs may only
-  // be read inside event handlers/effects, never during render.)
-  const [preSubmitLastMessageId, setPreSubmitLastMessageId] = useState<string | undefined>(
-    undefined,
-  )
-
-  // ── Two DELIBERATELY SEPARATE concepts, not one ──────────────────────────
-  // `isRequestInFlight` is the RAW ground truth: is there an active request
-  // right now, for the ENTIRE duration of the turn (all steps, until the
-  // stream truly finishes)? This is what must gate the input/send button —
-  // it must NOT flip false just because the first sentence became visible.
-  //
-  // Bug history: `isLoading` used to double as both "hide the typing
-  // indicator" AND "block new sends", conflated into one value. The moment
-  // visible content appeared mid-turn, `isAssistantStreaming` became true,
-  // `isLoading` flipped false, which correctly hid the indicator — but ALSO
-  // re-enabled the input and reset the send-guard ref, even though the
-  // request was still actively streaming (more steps/tokens still to come).
-  // A fast user could then send a SECOND message while the FIRST was still
-  // generating — the exact root cause behind every "message jump" /
-  // duplicate-request / crash report seen throughout this app: two
-  // overlapping real requests corrupting the shared AI SDK message store.
+  // Bug history: this used to be two values — a raw "request in flight"
+  // flag, and a smarter "hide the indicator once real content is visible"
+  // flag layered on top (via `isAssistantStreaming` + `messageHasVisibleContent`
+  // + a `preSubmitLastMessageId` guard for stale-message races). That extra
+  // layer kept resurfacing the SAME class of bug in different shapes — a gap
+  // where the indicator hides but no content has rendered yet, especially on
+  // the second message onward. Rather than chase another edge case in that
+  // logic, it's gone: `isThinking` is now simply "is a request in flight",
+  // full stop. It stays visible for the ENTIRE turn, even after text starts
+  // streaming in — a minor cosmetic trade (indicator alongside partial text)
+  // for a guarantee that there is never a silent gap again.
   const isRequestInFlight = status === 'submitted' || status === 'streaming'
-
-  // `isThinking` is the UX-only concern: should the "..." typing indicator
-  // show right now? Hides once real content (text or a visible tool card)
-  // is on screen, even while the turn is still technically in flight
-  // underneath. ONLY ever used for the indicator, never for gating sends.
-  const isAssistantStreaming =
-    status === 'streaming' &&
-    lastMessage?.role === 'assistant' &&
-    lastMessage.id !== preSubmitLastMessageId &&
-    messageHasVisibleContent(lastMessage as unknown as { parts?: Array<Record<string, unknown>> })
-  const isThinking = isRequestInFlight && !isAssistantStreaming
+  const isThinking = isRequestInFlight
   const isWelcome = messages.length === 0 && !isRequestInFlight
   const lang = useKalpa((s) => s.language)
 
@@ -366,12 +331,15 @@ export default function KalpaApp() {
     setMessages([])
     setCartBubbles([])
 
-    // Re-arm the submission/typing-indicator guards so nothing left over
-    // from the old session (e.g. a stale "already submitting" lock) can
-    // block the very first message of the new one.
+    // Re-arm the submission guards so nothing left over from the old
+    // session (e.g. a stale "already submitting" lock) can block the very
+    // first message of the new one.
     isLoadingRef.current = false
     messagesRef.current = []
-    setPreSubmitLastMessageId(undefined)
+
+    // Clear any text the user had typed but not yet sent — leftover input
+    // from the old conversation has no business surviving a full reset.
+    setInput('')
   }, [setMessages, stop])
 
   const handleSubmit = (e?: React.FormEvent) => {
@@ -396,7 +364,6 @@ export default function KalpaApp() {
     lastSentRef.current = { text: input, at: now }
 
     isLoadingRef.current = true
-    setPreSubmitLastMessageId(messagesRef.current[messagesRef.current.length - 1]?.id)
     sendMessage({ role: 'user', parts: [{ type: 'text', text: input }] })
     setInput('')
   }
@@ -457,7 +424,6 @@ export default function KalpaApp() {
       lastSentRef.current = { text, at: now }
 
       isLoadingRef.current = true
-      setPreSubmitLastMessageId(messagesRef.current[messagesRef.current.length - 1]?.id)
       sendMessage({ role: 'user', parts: [{ type: 'text', text }] })
     },
     [sendMessage],
