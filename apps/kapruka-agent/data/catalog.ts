@@ -258,12 +258,74 @@ export const catalog: Product[] = [
   },
 ]
 
+/**
+ * Repairs a specific upstream data-quality corruption seen in some real
+ * Kapruka product names/text — NOT a bug in our own code (verified: nothing
+ * in this codebase generates HTML-entity-style text at all). A Unicode
+ * apostrophe/quote character got mis-decoded through Windows-1252 into the
+ * classic 3-character UTF-8-as-Latin1 mojibake (e.g. "â€™" for a right
+ * single quote), and that mojibake was then further mangled by whatever
+ * escaped it upstream using the literal letter "n" instead of "&" before
+ * each numeric character reference — e.g. "Gentleman's" became
+ * "Gentlemann#226;n#8364;n#8482;s" instead of "Gentleman&#226;&#8364;&#8482;s".
+ * Reversing both steps recovers the real character.
+ */
+const MOJIBAKE_ENTITY_PATTERN = /n#(\d{2,5});/g
+
+// Only well-documented, high-confidence UTF-8-as-Windows-1252 mojibake
+// triplets for common punctuation — deliberately NOT guessing at dash
+// variants we can't verify byte-for-byte, to avoid introducing a WRONG
+// replacement for a case we haven't actually seen.
+const MOJIBAKE_MAP: Record<string, string> = {
+  'â€™': '\u2019', // '
+  'â€˜': '\u2018', // '
+  'â€œ': '\u201C', // "
+  'â€¦': '\u2026', // …
+}
+
+export function fixMojibakeText<T extends string | undefined | null>(text: T): T {
+  if (!text || typeof text !== 'string' || !text.includes('#')) return text
+  let fixed = text.replace(MOJIBAKE_ENTITY_PATTERN, (_match, code: string) =>
+    String.fromCharCode(Number(code)),
+  )
+  for (const [bad, good] of Object.entries(MOJIBAKE_MAP)) {
+    fixed = fixed.split(bad).join(good)
+  }
+  return fixed as T
+}
+
 export const dynamicCatalog: Map<string, Product> = new Map()
 
 export function registerProducts(products: Product[]) {
   for (const p of products) {
     if (p && p.id) {
-      dynamicCatalog.set(p.id, p)
+      // Fix mojibake in every visible title/text field, once, right at
+      // ingestion — every render site (product cards, compare, popups,
+      // bundles, variant pickers, category labels) benefits automatically
+      // without needing its own cleanup. Covers the product's own name,
+      // description, summary, and Q&A text, plus every variant's title, the
+      // category name, and the vendor name — anywhere the same upstream
+      // catalog corruption could show up as a title, not just body text.
+      const cleaned: Product = {
+        ...p,
+        name: fixMojibakeText(p.name),
+        summary: fixMojibakeText(p.summary),
+        description: fixMojibakeText(p.description),
+        qa: fixMojibakeText(p.qa),
+        category: {
+          ...p.category,
+          name: fixMojibakeText(p.category?.name),
+        },
+        variants: (p.variants || []).map((v) => ({
+          ...v,
+          name: fixMojibakeText(v.name),
+        })),
+        attributes: {
+          ...p.attributes,
+          vendor: fixMojibakeText(p.attributes?.vendor),
+        },
+      }
+      dynamicCatalog.set(p.id, cleaned)
     }
   }
 }

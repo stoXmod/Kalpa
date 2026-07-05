@@ -74,6 +74,7 @@ export type Dict = {
   clearCart: string
   clearCartConfirmTitle: string
   clearCartConfirmBody: string
+  queuedMessagesCaption: string
 }
 
 export const t: Record<Lang, Dict> = {
@@ -153,6 +154,7 @@ export const t: Record<Lang, Dict> = {
     clearCart: 'Clear Cart',
     clearCartConfirmTitle: 'Clear cart?',
     clearCartConfirmBody: 'Are you sure you want to remove all items from your cart?',
+    queuedMessagesCaption: "Will send once Kalpa's reply is ready",
   },
   si: {
     phaseBrowsing: 'බ්‍රවුස්',
@@ -230,6 +232,7 @@ export const t: Record<Lang, Dict> = {
     clearCart: 'සියල්ල ඉවත් කරන්න',
     clearCartConfirmTitle: 'කරත්තය හිස් කරන්නද?',
     clearCartConfirmBody: 'ඔබගේ කරත්තයෙන් සියලුම අයිතම ඉවත් කිරීමට ඔබට විශ්වාසද?',
+    queuedMessagesCaption: 'කල්ප පිළිතුරු දුන්නට පස්සේ මේවා යවනු ලැබේ',
   },
   ta: {
     phaseBrowsing: 'உலாவல்',
@@ -307,5 +310,6 @@ export const t: Record<Lang, Dict> = {
     clearCart: 'அனைத்தையும் அகற்று',
     clearCartConfirmTitle: 'கூடையை அழிக்கவா?',
     clearCartConfirmBody: 'உங்கள் கூடையில் உள்ள அனைத்து பொருட்களையும் நீக்க விரும்புகிறீர்களா?',
+    queuedMessagesCaption: 'கல்ப பதில் அளித்ததும் இவை அனுப்பப்படும்',
   },
 }

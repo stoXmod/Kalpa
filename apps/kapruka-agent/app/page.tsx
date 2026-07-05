@@ -16,6 +16,8 @@ import { AppFooter } from '@/components/kalpa/AppFooter'
 import { buildOrderPayload } from '@/lib/session-utils'
 import { sanitizeSessionForApi } from '@kapruka/security'
 import { byId } from '@/data/catalog'
+import { t } from '@/data/i18n'
+import { Clock, X } from 'lucide-react'
 
 /**
  * A locally rendered "Added to cart!" confirmation bubble with Yes/No
@@ -168,6 +170,15 @@ export default function KalpaApp() {
 
   const [cartBubbles, setCartBubbles] = useState<CartAddedEntry[]>([])
 
+  // Messages typed and sent WHILE a turn was already in flight. The input
+  // itself is never disabled (feels responsive, unlike blocking the whole
+  // box) — but actually dispatching a second real request mid-turn is
+  // exactly what caused every duplicate-request / message-jump / crash bug
+  // traced through this app. So instead of blocking or dropping, a message
+  // sent mid-turn gets queued here and auto-dispatched, in order, the
+  // instant the current turn finishes.
+  const [queuedMessages, setQueuedMessages] = useState<string[]>([])
+
   const { messages, sendMessage, status, setMessages, stop } = useChat({
     transport: new DefaultChatTransport({
       api: '/api/chat',
@@ -283,6 +294,7 @@ export default function KalpaApp() {
   const isThinking = isRequestInFlight
   const isWelcome = messages.length === 0 && !isRequestInFlight
   const lang = useKalpa((s) => s.language)
+  const tr = t[lang]
 
   // Ref so onSend's useCallback sees fresh isRequestInFlight without
   // re-creating the function (which would cause prop churn down the tree).
@@ -309,6 +321,40 @@ export default function KalpaApp() {
   // regardless of source.
   const lastSentRef = useRef<{ text: string; at: number } | null>(null)
 
+  // The single place both an immediate send and a queued auto-send funnel
+  // through, so the duplicate-send guard above always applies regardless of
+  // which path a message took to get here.
+  const dispatchSend = useCallback(
+    (text: string) => {
+      const now = Date.now()
+      if (
+        lastSentRef.current &&
+        lastSentRef.current.text === text &&
+        now - lastSentRef.current.at < 2000
+      ) {
+        return
+      }
+      lastSentRef.current = { text, at: now }
+      isLoadingRef.current = true
+      sendMessage({ role: 'user', parts: [{ type: 'text', text }] })
+    },
+    [sendMessage],
+  )
+
+  // Auto-dispatch the next queued message the instant the current turn
+  // finishes. Re-runs whenever isRequestInFlight changes, so several queued
+  // messages get sent one after another, in order, never overlapping.
+  const prevRequestInFlightRef = useRef(isRequestInFlight)
+  useEffect(() => {
+    const wasInFlight = prevRequestInFlightRef.current
+    prevRequestInFlightRef.current = isRequestInFlight
+    if (wasInFlight && !isRequestInFlight && queuedMessages.length > 0) {
+      const [next, ...rest] = queuedMessages
+      setQueuedMessages(rest)
+      dispatchSend(next)
+    }
+  }, [isRequestInFlight, queuedMessages, dispatchSend])
+
   const handleReset = useCallback(() => {
     // Abort any in-flight request FIRST. Without this, a response already
     // being streamed for the OLD session could keep landing after reset and
@@ -330,6 +376,7 @@ export default function KalpaApp() {
     }
     setMessages([])
     setCartBubbles([])
+    setQueuedMessages([])
 
     // Re-arm the submission guards so nothing left over from the old
     // session (e.g. a stale "already submitting" lock) can block the very
@@ -344,28 +391,19 @@ export default function KalpaApp() {
 
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault()
-    // Check the REF, not the `isLoading` state closure — the state only
-    // updates on the next render, so two calls to handleSubmit in the same
-    // tick (or before React re-renders) would both pass a stale `isLoading
-    // === false` check and fire two real requests for the same message.
-    // Setting the ref synchronously right after closes that window.
-    if (!input.trim() || isLoadingRef.current) return
+    if (!input.trim()) return
+    const text = input
+    setInput('')
 
-    // Same universal duplicate-send guard as onSend — reject the exact same
-    // text sent again within 2s (see lastSentRef declaration for why).
-    const now = Date.now()
-    if (
-      lastSentRef.current &&
-      lastSentRef.current.text === input &&
-      now - lastSentRef.current.at < 2000
-    ) {
+    // A turn is already in flight — don't block or drop this, queue it.
+    // isLoadingRef is checked (a ref, not the `isRequestInFlight` state
+    // closure) for the same reason as always: it's synchronously fresh,
+    // closing the same-tick race a stale state read could fall into.
+    if (isLoadingRef.current) {
+      setQueuedMessages((prev) => [...prev, text])
       return
     }
-    lastSentRef.current = { text: input, at: now }
-
-    isLoadingRef.current = true
-    sendMessage({ role: 'user', parts: [{ type: 'text', text: input }] })
-    setInput('')
+    dispatchSend(text)
   }
 
   const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -407,26 +445,15 @@ export default function KalpaApp() {
         ])
         return
       }
-      if (isLoadingRef.current) return
-
-      // Reject the exact same text sent again within 2s of the last send —
-      // catches any duplicate that slipped past a per-component click guard,
-      // no matter the source (observed repeatedly: quick-reply button texts
-      // like "No, proceed to checkout →" firing as two full separate turns).
-      const now = Date.now()
-      if (
-        lastSentRef.current &&
-        lastSentRef.current.text === text &&
-        now - lastSentRef.current.at < 2000
-      ) {
+      // A turn is already in flight — queue this quick-reply instead of
+      // dropping it (same reasoning as handleSubmit above).
+      if (isLoadingRef.current) {
+        setQueuedMessages((prev) => [...prev, text])
         return
       }
-      lastSentRef.current = { text, at: now }
-
-      isLoadingRef.current = true
-      sendMessage({ role: 'user', parts: [{ type: 'text', text }] })
+      dispatchSend(text)
     },
-    [sendMessage],
+    [dispatchSend],
   )
 
   if (!mounted) {
@@ -451,14 +478,52 @@ export default function KalpaApp() {
           />
         )}
       </ErrorBoundary>
+      {!isWelcome && queuedMessages.length > 0 && (
+        <div className="shrink-0 px-3 sm:px-5 pb-2 max-w-3xl mx-auto w-full">
+          <div
+            className="rounded-[14px] px-3 py-2.5 flex flex-col gap-2 kalpa-msg-in"
+            style={{
+              background: 'var(--color-kalpa-surface)',
+              border: '1px solid var(--color-kalpa-line)',
+            }}
+          >
+            <div
+              className="flex items-center gap-1.5 text-[11.5px] font-medium"
+              style={{ color: 'var(--color-kalpa-mute)' }}
+            >
+              <Clock className="h-3 w-3 shrink-0" />
+              <span>{tr.queuedMessagesCaption}</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {queuedMessages.map((text, i) => (
+                <span
+                  key={i}
+                  className="inline-flex items-center gap-1.5 max-w-[240px] rounded-full pl-3 pr-1.5 py-1 text-[12px]"
+                  style={{
+                    background: '#fff',
+                    border: '1px solid var(--color-kalpa-line)',
+                    color: 'var(--color-kalpa-ink)',
+                  }}
+                  title={text}
+                >
+                  <span className="truncate">{text}</span>
+                  <button
+                    type="button"
+                    onClick={() => setQueuedMessages((prev) => prev.filter((_, idx) => idx !== i))}
+                    aria-label="Remove queued message"
+                    className="shrink-0 h-4 w-4 inline-flex items-center justify-center rounded-full hover:opacity-70"
+                    style={{ background: 'var(--color-kalpa-line)' }}
+                  >
+                    <X className="h-2.5 w-2.5" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
       {!isWelcome && (
-        <ChatInput
-          key={lang}
-          value={input}
-          onChange={handleInputChange}
-          onSubmit={handleSubmit}
-          disabled={isRequestInFlight}
-        />
+        <ChatInput key={lang} value={input} onChange={handleInputChange} onSubmit={handleSubmit} />
       )}
       {isWelcome && <AppFooter />}
       <FloatingCartPill />

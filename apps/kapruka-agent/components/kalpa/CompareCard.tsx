@@ -18,7 +18,6 @@ export function CompareCard({
   const b = byId(ids[1])
   const lang = useKalpa((s) => s.language)
   const addToCart = useKalpa((s) => s.addToCart)
-  const setCartOpen = useKalpa((s) => s.setCartOpen)
   const tr = t[lang]
   const [open, setOpen] = useState(false)
   if (!a || !b) return null
@@ -106,8 +105,12 @@ export function CompareCard({
         )}
         <button
           onClick={() => {
+            // Matches the carousel's add-to-cart behavior exactly: add the
+            // item and let the inline CartAddedBubble confirmation handle
+            // the "added!" feedback — do NOT also force-open the cart
+            // drawer, which was inconsistent with every other add-to-cart
+            // button in the app.
             addToCart(p.id)
-            setCartOpen(true)
             onSendMessage?.(`__cart__:I've added the ${p.name} to my cart.`)
           }}
           disabled={!p.in_stock}
@@ -144,7 +147,13 @@ export function CompareCard({
           {tr.compareSideBySide}
         </button>
       </div>
-      {open && <CompareDetailPopup products={[a, b]} onClose={() => setOpen(false)} />}
+      {open && (
+        <CompareDetailPopup
+          products={[a, b]}
+          onClose={() => setOpen(false)}
+          onSendMessage={onSendMessage}
+        />
+      )}
     </>
   )
 }
