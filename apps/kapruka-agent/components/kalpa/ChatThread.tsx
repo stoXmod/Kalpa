@@ -135,6 +135,10 @@ export function ChatThread({
           // longer exists (e.g. added before the very first message) render
           // at the very end instead of silently vanishing.
           const orphanedBubbles = cartBubbles.filter((b) => !visibleIds.has(b.afterMessageId))
+          // Only the LAST cart-added bubble (chronologically, since they're
+          // appended in order) should still offer Yes/No buttons — earlier
+          // ones are superseded the moment another item gets added.
+          const lastCartBubbleId = cartBubbles[cartBubbles.length - 1]?.id
 
           return (
             <>
@@ -154,6 +158,7 @@ export function ChatThread({
                           <CartAddedBubble
                             productName={b.productName}
                             onSendMessage={onSendMessage}
+                            isLatest={b.id === lastCartBubbleId}
                           />
                         </div>
                       </div>
@@ -163,7 +168,11 @@ export function ChatThread({
               {orphanedBubbles.map((b) => (
                 <div key={b.id} className="flex justify-start kalpa-msg-in mt-2">
                   <div className="max-w-full sm:max-w-[88%] flex flex-col gap-2.5 w-full">
-                    <CartAddedBubble productName={b.productName} onSendMessage={onSendMessage} />
+                    <CartAddedBubble
+                      productName={b.productName}
+                      onSendMessage={onSendMessage}
+                      isLatest={b.id === lastCartBubbleId}
+                    />
                   </div>
                 </div>
               ))}
