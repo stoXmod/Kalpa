@@ -36,9 +36,21 @@ export function sanitizeSessionForApi(session: any): Partial<ShoppingSession> {
       icing_text: item.icing_text?.slice(0, 100) || null,
     })),
     gift_message: session.gift_message?.slice(0, 300) || null,
-    recipient: session.recipient
+    // `recipient.name` and `sender.name` are REQUIRED by SessionSchema
+    // whenever those objects are non-null (phone/email are optional on
+    // them). If the client-side store ever ends up with a partial object
+    // that's missing `name` — e.g. update_session merged in a phone-only
+    // recipient before a name was ever collected — sending `{ name:
+    // undefined, phone: '...' }` would have `undefined` silently dropped by
+    // JSON.stringify, reaching the server as `{ phone: '...' }` with no
+    // `name` key at all and failing Zod validation with a 400 (observed:
+    // "recipient.name Required"). Checking `.name` truthiness FIRST and
+    // falling back to `null` for the whole object guarantees we never send
+    // a request that can't pass schema validation, regardless of how the
+    // client got into that partial state.
+    recipient: session.recipient?.name
       ? {
-          name: session.recipient.name?.slice(0, 80),
+          name: session.recipient.name.slice(0, 80),
           phone: session.recipient.phone?.slice(0, 20),
         }
       : null,
@@ -51,10 +63,11 @@ export function sanitizeSessionForApi(session: any): Partial<ShoppingSession> {
           instructions: session.delivery.instructions?.slice(0, 200),
         }
       : null,
-    sender: session.sender
+    sender: session.sender?.name
       ? {
-          name: session.sender.name?.slice(0, 80),
+          name: session.sender.name.slice(0, 80),
           anonymous: !!session.sender.anonymous,
+          email: session.sender.email?.slice(0, 100) || null,
         }
       : null,
   }
