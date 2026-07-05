@@ -100,7 +100,7 @@ export const t: Record<Lang, Dict> = {
     inputPlaceholderAddress: 'Enter your full delivery address…',
     inputPlaceholderInstructions: 'Any special instructions? (or type none)…',
     inputPlaceholderWrite: 'Write a message…',
-    welcomeTitle: 'I am Kalpa',
+    welcomeTitle: 'I am Kalpa 👋🏽',
     welcomeSubtitle:
       "In Sri Lankan legend, the Kapruka is a celestial tree that grants your deepest wishes. I am Kalpa, its digital form—tell me what you need, and I'll make it happen.",
     chip1: 'Track my order',
@@ -182,7 +182,7 @@ export const t: Record<Lang, Dict> = {
     inputPlaceholderAddress: 'ඔබේ සම්පූර්ණ ලිපිනය ඇතුළත් කරන්න…',
     inputPlaceholderInstructions: 'විශේෂ උපදෙස් තිබේද? (නැත්නම් none)…',
     inputPlaceholderWrite: 'පණිවිඩයක් ලියන්න…',
-    welcomeTitle: 'මම කල්ප',
+    welcomeTitle: 'මම කල්ප 👋🏽',
     welcomeSubtitle:
       'ඔබේ පැතුම් ඉටු කරන කප්රුකක් ගැන අහලා තියෙනවා නේද? මම ඒ කප්රුකේ ඩිජිටල් ස්වරූපය, කල්ප. ඔබට අවශ්‍ය මොනවාද කියලා මට කියන්න, මම ඒක කරලා දෙන්නම්.',
     chip1: 'මගේ ඇණවුම සොයන්න',
@@ -264,7 +264,7 @@ export const t: Record<Lang, Dict> = {
     inputPlaceholderAddress: 'உங்கள் முழு முகவரியை உள்ளிடவும்…',
     inputPlaceholderInstructions: "சிறப்பு அறிவுறுத்தல்கள் உள்ளதா? (அல்லது 'none')…",
     inputPlaceholderWrite: 'செய்தியை எழுதுங்கள்…',
-    welcomeTitle: 'நான் கல்பா',
+    welcomeTitle: 'நான் கல்பா 👋🏽',
     welcomeSubtitle:
       'இலங்கை இதிகாசங்களில், கப்ருகா என்பது உங்கள் விருப்பங்களை நிறைவேற்றும் ஒரு தெய்வீக மரமாகும். நான் கல்பா, அதன் டிஜிட்டல் வடிவம்—உங்களுக்கு என்ன வேண்டும் என்று சொல்லுங்கள், நான் அதை நிறைவேற்றுகிறேன்.',
     chip1: 'எனது ஆர்டரைக் கண்காணி',
