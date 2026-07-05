@@ -59,7 +59,7 @@ export function WelcomeScreen({ onSend, disabled }: WelcomeScreenProps) {
   return (
     <div className="flex flex-col items-center justify-center gap-4 px-5 py-10 text-center max-w-2xl mx-auto">
       <div
-        className="relative w-[320px] h-[260px] shrink-0 overflow-hidden -mb-4 -mt-6 kalpa-slide-up-large"
+        className="relative w-[240px] h-[195px] shrink-0 overflow-hidden -mb-4 -mt-6 kalpa-slide-up-large"
         aria-hidden
       >
         <Image
@@ -67,7 +67,7 @@ export function WelcomeScreen({ onSend, disabled }: WelcomeScreenProps) {
           alt="Kalpa Character"
           fill
           sizes="(max-width: 768px) 100vw, 320px"
-          className="object-cover object-top scale-[1.9] origin-[50%_15%]"
+          className="object-cover object-top scale-[1] origin-[50%_15%]"
           priority
           draggable={false}
         />
