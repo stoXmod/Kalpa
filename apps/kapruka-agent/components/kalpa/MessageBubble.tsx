@@ -97,6 +97,7 @@ export function MessageBubble({
               itemsTotal={bundle.itemsTotal}
               label={bundle.label}
               budget={bundle.budget}
+              onSendMessage={onSendMessage}
             />
           </>
         )
@@ -207,14 +208,34 @@ export function MessageBubble({
       (p) => p.type?.startsWith('tool-') && nameOf(p) === 'kapruka_get_product',
     )
 
+    // Dedupe by resolved product id (when the call has completed). Compare
+    // detection used to require EXACTLY 2 raw 'kapruka_get_product' parts —
+    // fragile, since the model occasionally makes an extra/duplicate call
+    // for the SAME product within one message (retries, re-confirming,
+    // minor rule slip). That extra call bumped the count to 3+, the strict
+    // `=== 2` check failed silently, and comparison broke entirely — each
+    // call rendered as its own separate product card instead of a compare
+    // card. Deduping by product id first makes this robust to duplicates.
+    const seenCompareProductIds = new Set<string>()
+    const uniqueProductParts: typeof getProductParts = []
+    for (const p of getProductParts) {
+      const out = outputOf(p)
+      const pid = out?.id as string | undefined
+      if (pid) {
+        if (seenCompareProductIds.has(pid)) continue
+        seenCompareProductIds.add(pid)
+      }
+      uniqueProductParts.push(p)
+    }
+
     // IDs of parts consumed by the compare card — skip in main loop
     const compareConsumedIds = new Set<string>()
     let compareCardNode: React.ReactNode = null
     let compareCardInserted = false
 
-    if (getProductParts.length === 2) {
-      const pA = getProductParts[0]
-      const pB = getProductParts[1]
+    if (uniqueProductParts.length >= 2) {
+      const pA = uniqueProductParts[0]
+      const pB = uniqueProductParts[1]
       const idA = callIdOf(pA)
       const idB = callIdOf(pB)
 
@@ -414,6 +435,7 @@ export function MessageBubble({
                   itemsTotal={p.itemsTotal}
                   label={p.label}
                   budget={p.budget}
+                  onSendMessage={onSendMessage}
                 />
               )
             if (p.kind === 'icing') {

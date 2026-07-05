@@ -41,12 +41,14 @@ function CompareColumn({
   addToCart,
   onClose,
   setZoom,
+  onSendMessage,
 }: {
   p: Product
   tr: Dict
   addToCart: (id: string) => void
   onClose: () => void
   setZoom: (v: { p: Product; idx: number }) => void
+  onSendMessage?: (text: string) => void
 }) {
   const gallery = p.images.length > 0 ? p.images : [mainImage(p)]
   const [imgIdx, setImgIdx] = useState(0)
@@ -134,7 +136,12 @@ function CompareColumn({
         )}
         <button
           onClick={() => {
+            // Matches the carousel's add-to-cart behavior: add the item and
+            // send the same cart-added notification so the inline
+            // CartAddedBubble confirmation shows, consistent with every
+            // other add-to-cart button in the app.
             addToCart(p.id)
+            onSendMessage?.(`__cart__:I've added the ${p.name} to my cart.`)
             onClose()
           }}
           disabled={!p.in_stock}
@@ -155,9 +162,11 @@ function CompareColumn({
 export function CompareDetailPopup({
   products,
   onClose,
+  onSendMessage,
 }: {
   products: [Product, Product]
   onClose: () => void
+  onSendMessage?: (text: string) => void
 }) {
   const lang = useKalpa((s) => s.language)
   const tr = t[lang]
@@ -238,6 +247,7 @@ export function CompareDetailPopup({
               addToCart={addToCart}
               onClose={onClose}
               setZoom={setZoom}
+              onSendMessage={onSendMessage}
             />
             <CompareColumn
               p={b}
@@ -245,6 +255,7 @@ export function CompareDetailPopup({
               addToCart={addToCart}
               onClose={onClose}
               setZoom={setZoom}
+              onSendMessage={onSendMessage}
             />
           </div>
 

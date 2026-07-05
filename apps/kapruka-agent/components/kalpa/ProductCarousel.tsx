@@ -130,7 +130,13 @@ export function ProductCarousel({
             onAddToCart={onAddToCart}
           />
         </div>
-        {openId && <ProductDetailPopup product={byId(openId)!} onClose={() => setOpenId(null)} />}
+        {openId && (
+          <ProductDetailPopup
+            product={byId(openId)!}
+            onClose={() => setOpenId(null)}
+            onSendMessage={onSendMessage}
+          />
+        )}
       </>
     )
   }
@@ -210,7 +216,13 @@ export function ProductCarousel({
           )}
         </div>
       </div>
-      {openId && <ProductDetailPopup product={byId(openId)!} onClose={() => setOpenId(null)} />}
+      {openId && (
+        <ProductDetailPopup
+          product={byId(openId)!}
+          onClose={() => setOpenId(null)}
+          onSendMessage={onSendMessage}
+        />
+      )}
     </>
   )
 }

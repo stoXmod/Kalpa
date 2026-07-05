@@ -10,12 +10,14 @@ export function BudgetBundleCard({
 
   label = 'Budget pick',
   budget,
+  onSendMessage,
 }: {
   productIds: string[]
   itemsTotal: number
 
   label?: string
   budget?: number
+  onSendMessage?: (text: string) => void
 }) {
   const [openId, setOpenId] = useState<string | null>(null)
   const addToCart = useKalpa((s) => s.addToCart)
@@ -25,7 +27,12 @@ export function BudgetBundleCard({
   const computedTotal = products.reduce((sum, p) => sum + (p.price?.amount || 0), 0)
 
   const addAll = () => {
+    // Matches every other add-to-cart button: adds the items and sends the
+    // same cart-added notification format so the inline CartAddedBubble
+    // confirmation shows. One combined notification naming the bundle
+    // (rather than one per item) since this is an "add all" action.
     products.forEach((p) => addToCart(p.id))
+    onSendMessage?.(`__cart__:I've added the ${label} to my cart.`)
   }
 
   return (
@@ -125,6 +132,7 @@ export function BudgetBundleCard({
         <ProductDetailPopup
           product={products.find((p) => p.id === openId)!}
           onClose={() => setOpenId(null)}
+          onSendMessage={onSendMessage}
         />
       )}
     </div>

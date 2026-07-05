@@ -35,7 +35,20 @@ export function ChatThread({
   const prevMessagesLength = useRef(aiMessages.length)
   const [mountTime] = useState(() => Date.now())
 
+  // This must be resynced on EVERY render, not just captured once at mount —
+  // ChatThread mounts exactly once per conversation (when leaving the
+  // welcome screen), so a bare `useRef(isThinking)` freezes at whatever
+  // `isThinking` happened to be at that ONE moment and never updates again.
+  // Every scroll-observer callback below relies on this being live to force
+  // a scroll while a response is actively generating, regardless of
+  // scroll position — without the resync, that bypass silently never
+  // fires again after the very first render, leaving auto-scroll dependent
+  // ONLY on the imprecise `isNearBottom` proximity check, which can easily
+  // miss (long messages, viewport size, etc.) — exactly the "sometimes
+  // doesn't scroll to bottom while a message is being written" symptom.
   const isThinkingRef = useRef(isThinking)
+  // eslint-disable-next-line react-hooks/refs
+  isThinkingRef.current = isThinking
 
   const scrollToBottom = (smooth = false) => {
     endRef.current?.scrollIntoView({
@@ -96,7 +109,14 @@ export function ChatThread({
       }
     })
 
-    mutationObserver.observe(container, { childList: true, subtree: true })
+    // characterData catches React updating an existing text node's content
+    // IN PLACE (common during streaming) — childList alone only catches
+    // whole nodes being added/removed, missing that case entirely.
+    mutationObserver.observe(container, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    })
     return () => mutationObserver.disconnect()
   }, [mountTime])
 

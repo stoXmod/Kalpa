@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, X, Star } from 'lucide-react'
-import { mainImage, type Product } from '@/data/catalog'
+import { mainImage, fixMojibakeText, type Product } from '@/data/catalog'
 import { useKalpa } from '@/state/kalpa-store'
 import { t } from '@/data/i18n'
 import { formatMoney } from '@/lib/format'
@@ -10,9 +10,11 @@ import { ImageLightbox } from './ImageLightbox'
 export function ProductDetailPopup({
   product,
   onClose,
+  onSendMessage,
 }: {
   product: Product
   onClose: () => void
+  onSendMessage?: (text: string) => void
 }) {
   const lang = useKalpa((s) => s.language)
   const tr = t[lang]
@@ -33,7 +35,32 @@ export function ProductDetailPopup({
     fetch(`/api/product/${product.id}`)
       .then((res) => res.json())
       .then((data) => {
-        if (!data.error) setFullDetails(data)
+        // This full-details fetch bypasses registerProducts() entirely — it
+        // goes straight to /api/product/[id], not through the catalog
+        // registration path where mojibake gets cleaned up. Clean it here
+        // too, or the expanded "View details" description/summary/Q&A text
+        // would still show the raw upstream corruption.
+        if (!data.error) {
+          setFullDetails({
+            ...data,
+            name: fixMojibakeText(data.name),
+            summary: fixMojibakeText(data.summary),
+            description: fixMojibakeText(data.description),
+            qa: fixMojibakeText(data.qa),
+            category: data.category
+              ? { ...data.category, name: fixMojibakeText(data.category.name) }
+              : data.category,
+            variants: Array.isArray(data.variants)
+              ? data.variants.map((v: Product['variants'][number]) => ({
+                  ...v,
+                  name: fixMojibakeText(v.name),
+                }))
+              : data.variants,
+            attributes: data.attributes
+              ? { ...data.attributes, vendor: fixMojibakeText(data.attributes.vendor) }
+              : data.attributes,
+          })
+        }
       })
       .catch(console.error)
       .finally(() => setIsFetchingDetails(false))
@@ -362,7 +389,12 @@ export function ProductDetailPopup({
         >
           <button
             onClick={() => {
+              // Matches the carousel's add-to-cart behavior: add the item
+              // and send the same cart-added notification so the inline
+              // CartAddedBubble confirmation shows, consistent with every
+              // other add-to-cart button in the app.
               addToCart(product.id)
+              onSendMessage?.(`__cart__:I've added the ${product.name} to my cart.`)
               onClose()
             }}
             disabled={!variantInStock}

@@ -95,7 +95,18 @@ export function ChatInput({
       onSend(value)
       setInternalValue('')
     }
-    requestAnimationFrame(() => inputRef.current?.focus())
+    // Re-arm on the very next frame — NOT via the `disabled`-changes effect
+    // below alone. This input is no longer disabled during a turn (the
+    // queue feature relies on staying interactive), so `disabled` can now
+    // sit permanently at `false` and never fire that effect again after the
+    // very first submit — which silently blocked every send after the
+    // first. This guard only ever needed to survive one JS tick (blocking a
+    // genuine same-tick double-fire); re-arming next frame still does that
+    // while never permanently locking out future, legitimate sends.
+    requestAnimationFrame(() => {
+      isSubmittingRef.current = false
+      inputRef.current?.focus()
+    })
   }
 
   function onKey(e: React.KeyboardEvent<HTMLTextAreaElement>) {
