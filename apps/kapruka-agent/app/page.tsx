@@ -317,6 +317,16 @@ export default function KalpaApp() {
   // eslint-disable-next-line react-hooks/refs
   messagesRef.current = messages
 
+  // Universal duplicate-send guard, independent of which UI component fired
+  // the send. Every per-component fire-once guard (CartAddedBubble,
+  // CitySearchResult, CategoryGrid, CheckoutSummaryCard, DeliveryStatus) has
+  // its own local click guard, but each is only as good as that ONE
+  // component instance — this catches ANY duplicate that slips through any
+  // of them (stale HMR bundle, an untested new component, a genuine race)
+  // by rejecting the exact same text sent again within a short window,
+  // regardless of source.
+  const lastSentRef = useRef<{ text: string; at: number } | null>(null)
+
   // Gate for silent cart notifications:
   //  - true  → next __cart__: notification may be sent
   //  - false → notification was already sent in this "batch"; drop until AI responds
@@ -380,6 +390,19 @@ export default function KalpaApp() {
     // === false` check and fire two real requests for the same message.
     // Setting the ref synchronously right after closes that window.
     if (!input.trim() || isLoadingRef.current) return
+
+    // Same universal duplicate-send guard as onSend — reject the exact same
+    // text sent again within 2s (see lastSentRef declaration for why).
+    const now = Date.now()
+    if (
+      lastSentRef.current &&
+      lastSentRef.current.text === input &&
+      now - lastSentRef.current.at < 2000
+    ) {
+      return
+    }
+    lastSentRef.current = { text: input, at: now }
+
     isLoadingRef.current = true
     setPreSubmitLastMessageId(messagesRef.current[messagesRef.current.length - 1]?.id)
     sendMessage({ role: 'user', parts: [{ type: 'text', text: input }] })
@@ -421,6 +444,21 @@ export default function KalpaApp() {
         return
       }
       if (isLoadingRef.current) return
+
+      // Reject the exact same text sent again within 2s of the last send —
+      // catches any duplicate that slipped past a per-component click guard,
+      // no matter the source (observed repeatedly: quick-reply button texts
+      // like "No, proceed to checkout →" firing as two full separate turns).
+      const now = Date.now()
+      if (
+        lastSentRef.current &&
+        lastSentRef.current.text === text &&
+        now - lastSentRef.current.at < 2000
+      ) {
+        return
+      }
+      lastSentRef.current = { text, at: now }
+
       isLoadingRef.current = true
       setPreSubmitLastMessageId(messagesRef.current[messagesRef.current.length - 1]?.id)
       sendMessage({ role: 'user', parts: [{ type: 'text', text }] })
