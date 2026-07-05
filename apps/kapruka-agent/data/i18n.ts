@@ -28,6 +28,7 @@ export type Dict = {
   chip4: string
   chip5: string
   chip6: string
+  hintBrowsing: string
   hintCart: string
   hintDelivery: string
   hintSender: string
@@ -108,6 +109,7 @@ export const t: Record<Lang, Dict> = {
     chip4: 'Looking for a gift for my girlfriend',
     chip5: 'Looking for a gift for my boyfriend',
     chip6: 'What are the gifts within my budget range?',
+    hintBrowsing: 'Browse and add an item to your cart',
     hintCart: 'Tell me your delivery city and date to continue',
     hintDelivery: 'Checking delivery options…',
     hintSender: 'Just need your name and phone to place the order',
@@ -189,6 +191,7 @@ export const t: Record<Lang, Dict> = {
     chip4: 'මගේ පෙම්වතියට තෑග්ගක් සොයනවා',
     chip5: 'මගේ පෙම්වතාට තෑග්ගක් සොයනවා',
     chip6: 'මගේ අයවැයට ගැලපෙන තෑගි මොනවාද?',
+    hintBrowsing: 'භාණ්ඩ බලලා ඔබේ කරත්තයට එකතු කරන්න',
     hintCart: 'ඉදිරියට යාමට නගරය සහ දිනය කියන්න',
     hintDelivery: 'බෙදාහැරීම පරීක්ෂා කරයි…',
     hintSender: 'ඇණවුම සඳහා නම සහ දුරකථන අංකය අවශ්‍යයි',
@@ -270,6 +273,7 @@ export const t: Record<Lang, Dict> = {
     chip4: 'எனது காதலிக்கு பரிசு தேடுகிறேன்',
     chip5: 'எனது காதலனுக்கு பரிசு தேடுகிறேன்',
     chip6: 'என் பட்ஜெட்டிற்குள் உள்ள பரிசுகள் என்ன?',
+    hintBrowsing: 'பொருட்களைப் பார்த்து உங்கள் கார்ட்டில் சேருங்கள்',
     hintCart: 'தொடர நகரம் மற்றும் தேதியைச் சொல்லுங்கள்',
     hintDelivery: 'டெலிவரி சரிபார்க்கப்படுகிறது…',
     hintSender: 'ஆர்டர் வைக்க பெயரும் எண்ணும் தேவை',

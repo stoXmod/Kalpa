@@ -1,5 +1,6 @@
 'use client'
 
+import { useRef, useState } from 'react'
 import { useKalpa } from '@/state/kalpa-store'
 import { byId } from '@/data/catalog'
 import { formatLKR } from '@/lib/format'
@@ -20,11 +21,36 @@ function formatDate(d: string | null | undefined): string {
 }
 
 export function CheckoutSummaryCard({ onSendMessage }: CheckoutSummaryCardProps) {
-  const cart = useKalpa((s) => s.cart)
-  const recipient = useKalpa((s) => s.recipient)
-  const delivery = useKalpa((s) => s.delivery)
-  const sender = useKalpa((s) => s.sender)
-  const giftMessage = useKalpa((s) => s.giftMessage)
+  // Fire-once guard — CRITICAL here specifically. Without this, a slow
+  // response left "Confirm & Place Order" fully clickable, and a second
+  // click (real duplicate, not a race) triggered a second genuine
+  // 'kapruka_create_order' call — an actual duplicate order, not just a
+  // duplicate chat message. React state alone is checked via a closure that
+  // can be stale across two rapid, separate click dispatches before a
+  // re-render lands — clickedRef is synchronous and closes that window.
+  const [clicked, setClicked] = useState<'confirm' | 'edit' | null>(null)
+  const clickedRef = useRef<'confirm' | 'edit' | null>(null)
+
+  // FROZEN SNAPSHOT, not a live subscription. This card renders once per
+  // 'show_order_summary' tool call and must keep showing exactly what was
+  // being confirmed at that moment. If it read the store reactively, placing
+  // the order (which resets cart/recipient/delivery/sender/giftMessage back
+  // to initial state via clearCartAfterOrder()) would retroactively blank
+  // out this already-shown card — the "Placing order…" button would sit
+  // above a summary that suddenly shows LKR 0 / empty fields, right as the
+  // user watches. The lazy useState initializer runs exactly once, on this
+  // component's first mount, capturing the state as it was right then.
+  const [snapshot] = useState(() => {
+    const s = useKalpa.getState()
+    return {
+      cart: s.cart,
+      recipient: s.recipient,
+      delivery: s.delivery,
+      sender: s.sender,
+      giftMessage: s.giftMessage,
+    }
+  })
+  const { cart, recipient, delivery, sender, giftMessage } = snapshot
 
   // Build line items from cart + dynamic catalog
   const lineItems = cart.map((c) => {
@@ -200,15 +226,27 @@ export function CheckoutSummaryCard({ onSendMessage }: CheckoutSummaryCardProps)
 
         {/* CTA */}
         <button
-          onClick={() => onSendMessage?.('Yes, confirm my order and place it.')}
-          className="w-full h-11 rounded-lg text-[15px] font-bold transition-opacity active:opacity-80"
+          onClick={() => {
+            if (clickedRef.current) return
+            clickedRef.current = 'confirm'
+            setClicked('confirm')
+            onSendMessage?.('Yes, confirm my order and place it.')
+          }}
+          disabled={!!clicked}
+          className="w-full h-11 rounded-lg text-[15px] font-bold transition-opacity active:opacity-80 disabled:cursor-not-allowed disabled:opacity-60"
           style={{ background: 'var(--color-kalpa-yellow)', color: 'var(--color-kalpa-ink)' }}
         >
-          ✅ Confirm & Place Order
+          {clicked === 'confirm' ? 'Placing order…' : '✅ Confirm & Place Order'}
         </button>
         <button
-          onClick={() => onSendMessage?.('I need to change something in my order.')}
-          className="w-full h-9 rounded-lg text-[13px] font-medium transition-opacity active:opacity-80"
+          onClick={() => {
+            if (clickedRef.current) return
+            clickedRef.current = 'edit'
+            setClicked('edit')
+            onSendMessage?.('I need to change something in my order.')
+          }}
+          disabled={!!clicked}
+          className="w-full h-9 rounded-lg text-[13px] font-medium transition-opacity active:opacity-80 disabled:cursor-not-allowed disabled:opacity-60"
           style={{
             background: 'transparent',
             color: 'var(--color-kalpa-mute)',

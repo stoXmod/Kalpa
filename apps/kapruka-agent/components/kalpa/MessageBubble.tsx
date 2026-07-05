@@ -279,8 +279,13 @@ export function MessageBubble({
         // Guard: toolInvocation can be undefined/null during rapid streaming
         if (!toolInvocation) continue
 
+        // Double-guard: if toolName or input somehow can't be extracted, skip
+        // (can happen during SDK message corruption from concurrent tool calls)
+        const toolName = nameOf(p)
+        if (!toolName) continue
+
         // Skip duplicate tool calls (same tool + same input across steps).
-        const toolCallKey = `${toolInvocation.toolName}:${JSON.stringify(toolInvocation.input ?? {})}`
+        const toolCallKey = `${toolName}:${JSON.stringify(toolInvocation.input ?? {})}`
         if (seenToolCalls.has(toolCallKey)) continue
         seenToolCalls.add(toolCallKey)
 
@@ -296,7 +301,6 @@ export function MessageBubble({
           continue
         }
 
-        const toolName = nameOf(p)
         if (toolName === 'kapruka_search_products' || toolName === 'kapruka_get_product') {
           hasProductCards = true
           hasRenderedVisibleTool = true
