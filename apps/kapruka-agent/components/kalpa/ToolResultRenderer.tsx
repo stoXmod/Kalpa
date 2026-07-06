@@ -532,7 +532,8 @@ export function ToolResultRenderer({
                 tOut.activities ||
                 tOut.order_events ||
                 tOut.logs ||
-                tOut.events
+                tOut.events ||
+                tOut.progress
 
               let events: { label: string; timestamp?: string }[] | undefined
               if (Array.isArray(rawEventsArray)) {
@@ -546,7 +547,8 @@ export function ToolResultRenderer({
                     entry?.status_text ??
                     entry?.note ??
                     entry?.activity ??
-                    entry?.status) as string | undefined
+                    entry?.status ??
+                    entry?.step) as string | undefined
                   const timestamp = (entry?.timestamp ??
                     entry?.date ??
                     entry?.time ??

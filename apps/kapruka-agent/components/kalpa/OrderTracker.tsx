@@ -77,7 +77,7 @@ function formatStepDate(raw: string): string {
   const hh = colomboParts.find((p) => p.type === 'hour')?.value
   const mm = colomboParts.find((p) => p.type === 'minute')?.value
   const ss = colomboParts.find((p) => p.type === 'second')?.value
-  const isExactMidnight = hh === '24' && mm === '00' && ss === '00'
+  const isExactMidnight = (hh === '00' || hh === '24') && mm === '00' && ss === '00'
 
   if (isExactMidnight) {
     return d.toLocaleDateString('en-US', {
