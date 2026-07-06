@@ -25,6 +25,35 @@ import { CheckoutSummaryCard } from './CheckoutSummaryCard'
  * add missing field names to the guesses above.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
+/**
+ * Maps a 'kapruka_track_order' status string to one of the 5 DISPLAYED
+ * tracker steps (Placed, Confirmed, Preparing, Out for delivery, Delivered).
+ * The previous version matched against a 4-item enum
+ * ['received','confirmed','shipped','delivered'] via .indexOf() — one
+ * status short of the 5 displayed steps, so a status of 'delivered'
+ * (.indexOf → 3) mapped to display index 3, "Out for delivery", instead of
+ * index 4, "Delivered" — the order showed as still out for delivery even
+ * after the model's own text confirmed it had arrived. Matching against
+ * several plausible aliases per step (case/spacing-insensitive) is robust
+ * to whatever the real API's exact status string turns out to be.
+ */
+const TRACK_STEP_ALIASES: string[][] = [
+  ['received', 'placed', 'pending', 'order_placed', 'new', 'created'],
+  ['confirmed', 'accepted', 'order_confirmed'],
+  ['preparing', 'processing', 'in_preparation', 'packed', 'packing', 'in_progress'],
+  ['shipped', 'out_for_delivery', 'dispatched', 'in_transit', 'on_the_way', 'out_for_shipping'],
+  ['delivered', 'completed', 'done', 'delivered_successfully'],
+]
+
+function resolveTrackStepIndex(status: unknown): number {
+  if (typeof status !== 'string' || !status) return -1
+  const normalized = status
+    .toLowerCase()
+    .trim()
+    .replace(/[\s-]+/g, '_')
+  return TRACK_STEP_ALIASES.findIndex((aliases) => aliases.includes(normalized))
+}
+
 function resolveOrderFields(
   tOut: any,
   cart: { productId: string; qty: number }[],
@@ -458,13 +487,127 @@ export function ToolResultRenderer({
             case 'kapruka_track_order': {
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
               const tOut = toolOutput as any
+
+              // ALWAYS log the raw response — helps confirm the exact
+              // status string values and whether a per-step timeline field
+              // exists at all, without waiting for another visible bug.
+              console.log('[kapruka_track_order] raw response:', JSON.stringify(tOut, null, 2))
+
+              // For an invalid/unrecognized order number the real API can
+              // return a plain error string (same pattern seen from
+              // 'kapruka_check_delivery', e.g. "Error (order_not_found):
+              // ..."), an `{ error: ... }` object, or simply omit
+              // `order_number`/`status` entirely. Any of those used to still
+              // render the OrderTracker card with `refNo: undefined` and
+              // `step: -1` — a blank "STATUS UPDATE" card with no real data.
+              // Skip rendering entirely for a failed lookup; the model's own
+              // text response explains what went wrong.
+              const trackFailed =
+                typeof tOut === 'string' || !!tOut?.error || !tOut?.order_number || !tOut?.status
+
+              if (trackFailed) {
+                console.warn(
+                  '[kapruka_track_order] lookup failed or unrecognized shape, skipping card:',
+                  JSON.stringify(tOut, null, 2),
+                )
+                return null
+              }
+
+              // A comparable tracking UI built on the SAME Kapruka backend
+              // confirms the real API returns a rich, full activity log — many
+              // more than 5 events, each with its own free-text label (e.g.
+              // "Kapruka Flower Shop, Flower Arrangement is preparing") and
+              // timestamp, spanning multiple vendors/warehouses for a
+              // multi-item order. Try every plausible array field name and
+              // per-entry field name; if a usable list of labeled events is
+              // found, show ALL of them — not collapsed into 5 generic
+              // milestones.
+              const rawEventsArray: Record<string, unknown>[] | undefined =
+                tOut.timeline ||
+                tOut.history ||
+                tOut.status_history ||
+                tOut.tracking_history ||
+                tOut.tracking_events ||
+                tOut.activity_log ||
+                tOut.activities ||
+                tOut.order_events ||
+                tOut.logs ||
+                tOut.events
+
+              let events: { label: string; timestamp?: string }[] | undefined
+              if (Array.isArray(rawEventsArray)) {
+                const mapped = rawEventsArray.map((entry) => {
+                  const label = (entry?.label ??
+                    entry?.title ??
+                    entry?.description ??
+                    entry?.message ??
+                    entry?.text ??
+                    entry?.event ??
+                    entry?.status_text ??
+                    entry?.note ??
+                    entry?.activity ??
+                    entry?.status) as string | undefined
+                  const timestamp = (entry?.timestamp ??
+                    entry?.date ??
+                    entry?.time ??
+                    entry?.datetime ??
+                    entry?.created_at ??
+                    entry?.occurred_at ??
+                    entry?.at) as string | undefined
+                  return label ? { label, timestamp } : undefined
+                })
+                events = mapped.filter(Boolean) as { label: string; timestamp?: string }[]
+                if (events.length === 0) events = undefined
+              }
+
+              // Fallback (no rich event array found): map each entry's status
+              // to one of the 5 fixed steps, or guess flat per-step date
+              // fields directly on the order object.
+              let stepDates: (string | undefined)[] | undefined
+              if (!events) {
+                if (Array.isArray(rawEventsArray)) {
+                  stepDates = [undefined, undefined, undefined, undefined, undefined]
+                  for (const entry of rawEventsArray) {
+                    const entryStatus = entry?.status ?? entry?.state ?? entry?.stage
+                    const entryDate = (entry?.timestamp ??
+                      entry?.date ??
+                      entry?.time ??
+                      entry?.occurred_at ??
+                      entry?.at) as string | undefined
+                    const idx = resolveTrackStepIndex(entryStatus)
+                    if (idx >= 0 && entryDate) stepDates[idx] = entryDate
+                  }
+                } else {
+                  const FLAT_DATE_FIELDS: string[][] = [
+                    ['placed_at', 'placed_date', 'order_date', 'ordered_at', 'created_at'],
+                    ['confirmed_at', 'confirmed_date', 'confirmation_date'],
+                    ['preparing_at', 'processing_at', 'packed_at', 'prepared_at'],
+                    [
+                      'shipped_at',
+                      'shipped_date',
+                      'dispatched_at',
+                      'out_for_delivery_at',
+                      'out_for_delivery_date',
+                    ],
+                    ['delivered_at', 'delivered_date', 'delivery_date', 'completed_at'],
+                  ]
+                  const flatDates = FLAT_DATE_FIELDS.map(
+                    (names) => names.map((n) => tOut[n]).find((v) => v) as string | undefined,
+                  )
+                  if (flatDates.some(Boolean)) stepDates = flatDates
+                }
+              }
+
               return (
                 <OrderTracker
-                  refNo={tOut?.order_number}
-                  step={['received', 'confirmed', 'shipped', 'delivered'].indexOf(tOut?.status)}
+                  refNo={tOut.order_number}
+                  status={typeof tOut.status === 'string' ? tOut.status : undefined}
+                  step={resolveTrackStepIndex(tOut.status)}
                   items={tOut?.items}
+                  stepDates={stepDates}
+                  events={events}
                   onReorder={() =>
-                    onSendMessage?.(`I'd like to reorder items from order ${tOut?.order_number}`)
+                    onSendMessage?.(`I'd like to reorder items from order ${tOut.order_number}`)
                   }
                 />
               )
