@@ -475,6 +475,7 @@ export default function KalpaApp() {
             cartBubbles={cartBubbles}
             isThinking={isThinking}
             onSendMessage={onSend}
+            hasQueuedMessages={queuedMessages.length > 0}
           />
         )}
       </ErrorBoundary>

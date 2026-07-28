@@ -18,6 +18,7 @@ interface ChatThreadProps {
   cartBubbles?: CartAddedEntry[]
   isThinking?: boolean
   onSendMessage?: (text: string) => void
+  hasQueuedMessages?: boolean
 }
 
 export function ChatThread({
@@ -25,6 +26,7 @@ export function ChatThread({
   cartBubbles = [],
   isThinking = false,
   onSendMessage,
+  hasQueuedMessages = false,
 }: ChatThreadProps) {
   const lang = useKalpa((s) => s.language)
   const tr = t[lang]
@@ -120,6 +122,29 @@ export function ChatThread({
     return () => mutationObserver.disconnect()
   }, [mountTime])
 
+  // Once the in-progress reply already has visible TEXT streaming in, the
+  // standalone "..." indicator is redundant and reads as stuck sitting below
+  // already-visible words — hide it. Deliberately checks TEXT only, not any
+  // visible content (see VISIBLE_TOOL_NAMES / messageHasVisibleContent) —
+  // hiding on a tool-only card would reopen the exact silent-gap bug
+  // `isThinking` was simplified to avoid (e.g. search results render, then a
+  // later step generates text with nothing on screen for several seconds).
+  // Exception: if messages are queued (see page.tsx), the indicator is
+  // forced back on even over visible text — otherwise a user watching the
+  // reply finish, with the dots already gone, sends another message and it
+  // silently queues (still mid-turn under the hood) with no visible cue why.
+  const lastAiMessage = aiMessages[aiMessages.length - 1]
+  const lastMessageHasVisibleText =
+    lastAiMessage?.role === 'assistant' &&
+    (lastAiMessage.parts ?? []).some((p: unknown) => {
+      const part = p as Record<string, unknown>
+      return (
+        part.type === 'text' &&
+        typeof part.text === 'string' &&
+        (part.text as string).trim().length > 0
+      )
+    })
+
   return (
     <div ref={scrollerRef} className="flex-1 overflow-y-auto kalpa-no-scrollbar">
       <div className="max-w-3xl mx-auto px-4 sm:px-5 pt-4 pb-6 flex flex-col gap-3">
@@ -199,7 +224,9 @@ export function ChatThread({
             </>
           )
         })()}
-        {isThinking && <ToolThinking texts={tr.thinkingMessages} />}
+        {isThinking && (!lastMessageHasVisibleText || hasQueuedMessages) && (
+          <ToolThinking texts={tr.thinkingMessages} />
+        )}
         <div ref={endRef} />
       </div>
     </div>
