@@ -478,7 +478,14 @@ Suggested message: ${getDeflectionMessage()}`
       )
     },
     onFinish: async ({ totalUsage, text, finishReason }) => {
-      await mcpClient.close()
+      // Fire-and-forget: closing the MCP session sends a DELETE to the
+      // remote server. Awaiting it here would block onFinish, which in turn
+      // blocks the stream's flush() from completing — the client's useChat
+      // status stays 'streaming' (typing indicator stuck) even though the
+      // reply text already fully arrived, until this DELETE resolves.
+      mcpClient.close().catch((err) => {
+        console.warn(`[kalpa][${requestId}] mcpClient.close() failed:`, err)
+      })
       // Stage 4: telemetry — fire-and-forget, never block the stream
       const usage = extractTokenUsage(totalUsage)
       const cost = computeCostUsd(usage, modelConfig)
